@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, Outlet } from "react-router-dom";
 import { GuestRoute, ProtectedRoute } from "./ProtectedRoutes";
 import PublicLayout from "@/components/layouts/PublicLayout";
 import AuthLayout from "@/components/layouts/AuthLayout";
+import DashboardLayout from "@/components/layouts/DashboardLayout";
 
 export const router = createBrowserRouter([
 
@@ -39,7 +40,7 @@ export const router = createBrowserRouter([
     path: "/admin",
     element: (
       <ProtectedRoute allowedRoles={["admin"]}>
-        <Outlet /> {/* هنبدله بـ <DashboardLayout role="admin" /> */}
+        <DashboardLayout role={"admin"}/>
       </ProtectedRoute>
     ),
     children: [
@@ -65,7 +66,7 @@ export const router = createBrowserRouter([
     path: "/mentor",
     element: (
       <ProtectedRoute allowedRoles={["mentor"]}>
-        <Outlet /> {/* هنبدله بـ <DashboardLayout role="mentor" /> */}
+        <DashboardLayout role={"mentor"}/>
       </ProtectedRoute>
     ),
     children: [
@@ -85,7 +86,7 @@ export const router = createBrowserRouter([
     path: "/student",
     element: (
       <ProtectedRoute allowedRoles={["student"]}>
-        <Outlet /> {/* هنبدله بـ <DashboardLayout role="student" /> */}
+        <DashboardLayout role={"student"}/>
       </ProtectedRoute>
     ),
     children: [
