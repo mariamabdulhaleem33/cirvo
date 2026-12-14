@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -57,6 +58,12 @@
   --color-text-hint: #4f3fe3;
   --color-text-placeholder: #838996;
   --color-card: #0E1530;
+}
+
+@theme {
+  --font-logo:'Readex Pro', sans-serif;
+  --font-sans: "Inter", sans-serif;
+  
 }
 
 @utility bg-button-gradient {

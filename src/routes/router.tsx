@@ -1,8 +1,13 @@
-import { createBrowserRouter, Navigate, Outlet } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import { GuestRoute, ProtectedRoute } from "./ProtectedRoutes";
 import PublicLayout from "@/components/layouts/PublicLayout";
 import AuthLayout from "@/components/layouts/AuthLayout";
 import DashboardLayout from "@/components/layouts/DashboardLayout";
+import SignIn from "@/pages/auth/SignIn";
+import RegisterCompany from "@/pages/auth/RegisterCompany";
+import ForgotPassword from "@/pages/auth/ForgotPassword";
+import ResetPassword from "@/pages/auth/ResetPassword";
+import Success from "@/pages/auth/Success";
 
 export const router = createBrowserRouter([
 
@@ -22,16 +27,17 @@ export const router = createBrowserRouter([
   {
     path: "/auth",
     element: (
-      <GuestRoute>
+      <GuestRoute >
         <AuthLayout/>
       </GuestRoute>
     ),
     children: [
       { index: true, element: <Navigate to="signin" replace /> },
-      { path: "signin", element: <span>Sign In Page</span> },
-      { path: "register-company", element: <div>Register Company Page</div> },
-      { path: "forgot-password", element: <div>Reset Password Page</div> },
-      { path: "success", element: <div>Reset Password Success Page</div> },
+      { path: "signin", element: <SignIn /> },
+      { path: "register-company", element: <RegisterCompany /> },
+      { path: "forgot-password", element: <ForgotPassword/>},
+      { path: "reset-password", element: <ResetPassword/>},
+      { path: "success", element: <Success/> },
 
     ],
   },

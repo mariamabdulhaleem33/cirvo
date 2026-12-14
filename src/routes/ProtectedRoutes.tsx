@@ -37,5 +37,5 @@ export function GuestRoute({ children }: GuestRouteProps) {
     return <Navigate to={getRoleHomeRoute(role)} replace />;
   }
 
-  return <>{children}</>;
+  return <div>{children}</div>;
 }

@@ -1,9 +1,10 @@
 import { Outlet } from "react-router-dom";
+import ArtPanel from "../auth/ArtPanel";
 
 export default function AuthLayout() {
   return (
     <div className="flex min-h-screen">
-        <div>left side</div>
+        <ArtPanel/>
         <Outlet/>
     </div>
   )}
