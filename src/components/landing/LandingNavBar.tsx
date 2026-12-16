@@ -37,7 +37,7 @@ export default function LandingNavbar({
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full h-15 bg-bg-secondary/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-50 w-full h-15 bg-bg-secondary">
       <div className="mx-auto h-full px-8 py-4 flex items-center justify-between">
         <Link to="/" onClick={() => handleNavClick("/")} className="shrink-0">
           <img src={Logo} className="w-25" alt="cirvo Logo" />

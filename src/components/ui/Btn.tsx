@@ -29,7 +29,7 @@ export default function Btn({
   ) : (
     <Link
       to={LinkTo || ""}
-      className={`${btnStyle} border border-text-sub bg-none text-text-sub  flex justify-center items-center `}
+      className={`${btnStyle} border border-text-sub bg-none text-text-sub  flex justify-center items-center`}
     >
       {LinkLabel}
     </Link>
