@@ -136,9 +136,9 @@ export function AuthForm({
 
       {config.footerLinkLabel && config.footerLinkTo && (
         <Btn
-          type="footer"
-          footerLinkLabel={config.footerLinkLabel}
-          footerLinkTo={config.footerLinkTo}
+          type="secondary"
+          LinkLabel={config.footerLinkLabel}
+          LinkTo={config.footerLinkTo}
         />
       )}
 

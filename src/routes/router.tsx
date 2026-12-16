@@ -8,6 +8,13 @@ import RegisterCompany from "@/pages/auth/RegisterCompany";
 import ForgotPassword from "@/pages/auth/ForgotPassword";
 import ResetPassword from "@/pages/auth/ResetPassword";
 import Success from "@/pages/auth/Success";
+import Home from "@/pages/landing/Home";
+import Help from "@/pages/landing/Help";
+import Contact from "@/pages/landing/Contact";
+import Pricing from "@/pages/landing/Pricing";
+import Security from "@/pages/landing/Security";
+import Features from "@/pages/landing/Features";
+import About from "@/pages/landing/About";
 
 export const router = createBrowserRouter([
 
@@ -15,13 +22,13 @@ export const router = createBrowserRouter([
     path: "/",
     element: <PublicLayout/>,
     children: [
-      { index: true, element: <div>Home Page</div> },
-      { path: "features", element: <div>Features Page</div> },
-      { path: "about", element: <div>About Page</div> },
-      { path: "pricing", element: <div>Pricing Page</div> },
-      { path: "security", element: <div>Security Page</div> },
-      { path: "help", element: <div>Help Page</div> },
-      { path: "contact", element: <div>Contact Page</div> },
+      { index: true, element: <Home/> },
+      { path: "features", element: <Features/> },
+      { path: "about", element: <About/> },
+      { path: "pricing", element: <Pricing/> },
+      { path: "security", element: <Security/> },
+      { path: "help", element: <Help/> },
+      { path: "contact", element: <Contact/> },
     ],
   },
   {

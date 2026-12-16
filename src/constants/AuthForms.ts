@@ -54,7 +54,7 @@ export const AUTH_FORMS_CONFIG: Record<AuthFormKey, AuthFormConfig> = {
         name: "phone-number",
         label: "Phone number",
         type: "tel",
-        placeholder: "+20 100 000 0000",
+        placeholder: "XX XXX XXX XXXX",
       },
       {
         name: "password",
@@ -91,7 +91,7 @@ export const AUTH_FORMS_CONFIG: Record<AuthFormKey, AuthFormConfig> = {
         name: "phone-number",
         label: "Phone number",
         type: "tel",
-        placeholder: "+20 100 000 0000",
+        placeholder: "XX XXX XXX XXXX",
       },
     ],
   },

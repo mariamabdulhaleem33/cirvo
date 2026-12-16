@@ -1,21 +1,21 @@
 import { Button } from "@base-ui/react";
 import { Link } from "react-router-dom";
 
-const btnStyle= "w-full h-11 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity cursor-pointer";
+const btnStyle= "w-full h-10 rounded-lg text-sm font-medium hover:opacity-80 transition-opacity cursor-pointer p-2";
 
 interface BtnProps {
-  type: "main" | "footer";
+  type: "main" | "secondary";
   label?: string;
-  footerLinkLabel?: string;
-  footerLinkTo?: string;
+  LinkLabel?: string;
+  LinkTo?: string;
   isLoading?: boolean;
 }
 
 export default function Btn({
   type,
   label,
-  footerLinkLabel,
-  footerLinkTo,
+  LinkLabel,
+  LinkTo,
   isLoading,
 }: BtnProps) {
   return type === "main" ? (
@@ -28,10 +28,10 @@ export default function Btn({
     </Button>
   ) : (
     <Link
-      to={footerLinkTo || ""}
-      className={`${btnStyle} border border-text-sub bg-none text-text-sub  flex justify-center items-center p-2`}
+      to={LinkTo || ""}
+      className={`${btnStyle} border border-text-sub bg-none text-text-sub  flex justify-center items-center `}
     >
-      {footerLinkLabel}
+      {LinkLabel}
     </Link>
   );
 }
