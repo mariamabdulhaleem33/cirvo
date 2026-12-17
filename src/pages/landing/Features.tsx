@@ -5,8 +5,8 @@ import DetailsComparisonSection from "@/components/landing/features/DetailsCompa
 export default function Features() {
   return (
     <main className="w-full">
-      <SixPartsSection />
       <FeaturesHeroSection />
+      <SixPartsSection />
       <DetailsComparisonSection />
     </main>
   );

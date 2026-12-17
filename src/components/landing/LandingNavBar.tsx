@@ -1,12 +1,10 @@
 import Logo from "@/assets/images/Logo.png";
-import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { Moon, Sun } from "lucide-react";
 import { LANDING_NAV_ITEMS } from "@/constants/landing/Nav";
 import Btn from "../ui/Btn";
 
 interface LandingNavbarProps {
-  activeHref?: string;
   onSelectNav?: (href: string) => void;
   language?: "en" | "ar";
   onToggleLanguage?: () => void;
@@ -14,32 +12,19 @@ interface LandingNavbarProps {
   onToggleTheme?: () => void;
 }
 
-const normalizePath = (path: string) =>
-  path === "/home" || path === "" ? "/" : path;
-
 export default function LandingNavbar({
-  activeHref,
   onSelectNav,
   language = "en",
   onToggleLanguage,
   isDark = false,
   onToggleTheme,
 }: LandingNavbarProps) {
-  const { pathname } = useLocation();
-  const [active, setActive] = useState<string>(
-    normalizePath(activeHref ?? pathname),
-  );
-
-  const handleNavClick = (href: string) => {
-    const normalized = normalizePath(href);
-    setActive(normalized);
-    onSelectNav?.(href);
-  };
+  const { pathname, hash } = useLocation();
 
   return (
     <header className="sticky top-0 z-50 w-full h-15 bg-bg-secondary">
       <div className="mx-auto h-full px-8 py-4 flex items-center justify-between">
-        <Link to="/" onClick={() => handleNavClick("/")} className="shrink-0">
+        <Link to="/" onClick={() => onSelectNav?.("/")} className="shrink-0">
           <img src={Logo} className="w-25" alt="cirvo Logo" />
         </Link>
 
@@ -48,24 +33,29 @@ export default function LandingNavbar({
           className="flex items-center justify-start gap-8"
         >
           {LANDING_NAV_ITEMS.map((item) => {
-            const normalizedItemHref = normalizePath(item.href);
-            const isActive =
-              active === normalizedItemHref ||
-              normalizePath(pathname) === normalizedItemHref;
+            const isHashLink = item.href.includes("#");
+            const itemHash = isHashLink ? `#${item.href.split("#")[1]}` : "";
 
             return (
-              <Link
+              <NavLink
                 key={item.href}
                 to={item.href}
-                onClick={() => handleNavClick(item.href)}
-                className={`text-sm font-medium transition-colors ${
-                  isActive
-                    ? "text-button-gradient hover:text-button-gradient/30 font-semibold"
-                    : "text-text-sub hover:text-button-gradient"
-                }`}
+                end={item.href === "/" || item.href === "/home"}
+                onClick={() => onSelectNav?.(item.href)}
+                className={({ isActive }) => {
+                  const reallyActive = isHashLink
+                    ? pathname === "/" && hash === itemHash
+                    : isActive && (item.href !== "/" || hash === "");
+
+                  return `text-sm font-medium transition-colors ${
+                    reallyActive
+                      ? "text-button-gradient hover:text-button-gradient/30 font-semibold"
+                      : "text-text-sub hover:text-button-gradient"
+                  }`;
+                }}
               >
                 {item.label}
-              </Link>
+              </NavLink>
             );
           })}
         </nav>
