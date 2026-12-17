@@ -35,6 +35,8 @@ export default function LandingNavbar({
           {LANDING_NAV_ITEMS.map((item) => {
             const isHashLink = item.href.includes("#");
             const itemHash = isHashLink ? `#${item.href.split("#")[1]}` : "";
+            const isHomeItem = item.href === "/" || item.href === "/home";
+            const isOnHome = pathname === "/" || pathname === "/home";
 
             return (
               <NavLink
@@ -44,8 +46,10 @@ export default function LandingNavbar({
                 onClick={() => onSelectNav?.(item.href)}
                 className={({ isActive }) => {
                   const reallyActive = isHashLink
-                    ? pathname === "/" && hash === itemHash
-                    : isActive && (item.href !== "/" || hash === "");
+                    ? isOnHome && hash === itemHash
+                    : isHomeItem
+                      ? isOnHome
+                      : isActive;
 
                   return `text-sm font-medium transition-colors ${
                     reallyActive

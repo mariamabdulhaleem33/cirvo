@@ -5,7 +5,7 @@ import VirtualOfficeScene from "@/components/ui/VirtualOfficeScene";
 
 export default function HeroSection() {
   return (
-    <section className="w-full bg-linear-to-r from-[#f7f7fc] via-[#f2f4fd] to-[#d9e8fc] py-14">
+    <section className="w-full bg-hero-section py-14">
       <div className="max-w-7xl mx-auto px-8 flex items-center justify-between gap-12">
         <div className="w-[46%] flex flex-col items-start space-y-6">
           <h1 className="text-[3.25rem] leading-[1.08] font-bold tracking-tight text-text-ink">

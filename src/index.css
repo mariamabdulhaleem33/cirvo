@@ -69,6 +69,11 @@
 @utility bg-button-gradient {
   background: linear-gradient(90deg, #7E68FF 0%, #1AA5D3 49.52%, #2F8BFF 100%);
 }
+
+@utility bg-hero-section{
+  background: linear-gradient(to right, #f7f7fc, #f2f4fd, #d9e8fc);
+}
+
 @utility text-button-gradient {
   background: linear-gradient(90deg, #7E68FF 0%, #1AA5D3 49.52%, #2F8BFF 100%);
   -webkit-background-clip: text;

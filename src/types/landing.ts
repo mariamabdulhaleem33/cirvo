@@ -140,4 +140,44 @@ export interface CirvoComparisonRowItem {
   detail: string;
 }
 
-// 
+// About
+export interface AboutStatItem {
+  id: string;
+  value: string;
+  label: string;
+}
+
+export type PrincipleIconType = "shield" | "lock" | "star";
+
+export interface PrincipleBarItem {
+  id: string;
+  label: string;
+  percent: number;
+  colorClass: string;
+}
+
+export interface PrincipleItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: PrincipleIconType;
+  iconBgClass: string;
+  iconColorClass: string;
+  headline: string;
+  headlineMuted?: string;
+  productLabel: string;
+  productDescription: string;
+  bars: PrincipleBarItem[];
+}
+
+export type TeamStatusTone = "available" | "focusing" | "call";
+
+export interface TeamMemberItem {
+  id: string;
+  initials: string;
+  statusLabel: string;
+  statusTone: TeamStatusTone;
+  name: string;
+  role: string;
+  bio: string;
+}

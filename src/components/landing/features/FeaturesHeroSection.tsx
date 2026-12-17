@@ -4,7 +4,7 @@ import { FEATURES_HERO_DATA } from "@/constants/landing/Features";
 
 export default function FeaturesHeroSection() {
   return (
-    <section className="w-full bg-linear-to-r from-[#f7f7fc] via-[#f2f4fd] to-[#d9e8fc] pt-10 pb-16">
+    <section className="w-full bg-hero-section pt-10 pb-16">
       <div className="max-w-5xl mx-auto px-6 sm:px-8 flex flex-col items-center text-center space-y-5">
         <span className="inline-flex items-center rounded-full bg-[#eceaff] px-3.5 py-1 text-[11px] font-medium text-[#5446e5]">
           {FEATURES_HERO_DATA.pill}
