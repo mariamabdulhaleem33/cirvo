@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
-import { PRICING_HEADER, PRICING_PLANS } from "@/constants/Landing";
+import { PRICING_HEADER, PRICING_PLANS } from "@/constants/landing/LandingHome";
 
 export default function PricingSection() {
   return (
@@ -78,12 +78,16 @@ export default function PricingSection() {
                       >
                         <Check
                           className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${
-                            isHighlighted ? "text-text-ink-light" : "text-text-hint"
+                            isHighlighted
+                              ? "text-text-ink-light"
+                              : "text-text-hint"
                           }`}
                         />
                         <span
                           className={
-                            isHighlighted ? "text-text-ink-light" : "text-text-ink"
+                            isHighlighted
+                              ? "text-text-ink-light"
+                              : "text-text-ink"
                           }
                         >
                           {feature}

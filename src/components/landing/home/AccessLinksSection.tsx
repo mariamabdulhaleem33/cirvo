@@ -1,8 +1,7 @@
-
 import {
   ACCESS_LINKS_FEATURE,
   ICON_MAP,
-} from "@/constants/Landing";
+} from "@/constants/landing/LandingHome";
 import Btn from "../../ui/Btn";
 
 export default function AccessLinksSection() {

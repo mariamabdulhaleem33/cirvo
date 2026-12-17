@@ -29,7 +29,7 @@
 //   );
 // }
 
-import { ROLES_DATA } from "@/constants/Landing";
+import { ROLES_DATA } from "@/constants/landing/LandingHome";
 
 export default function RolesSection() {
   return (

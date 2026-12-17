@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
-import { HERO_DATA } from "@/constants/Landing";
-import officeSceneSrc from "@/assets/images/VirtualOfficeScene.png";
+import { HERO_DATA } from "@/constants/landing/LandingHome";
 import Btn from "../../ui/Btn";
-
+import VirtualOfficeScene from "@/components/ui/VirtualOfficeScene";
 
 export default function HeroSection() {
   return (
@@ -32,12 +31,8 @@ export default function HeroSection() {
         </div>
 
         <div className="w-[54%] flex justify-end">
-          <div className="relative w-full max-w-155 rounded-3xl overflow-hidden bg-[#081242] shadow-xl">
-              <img
-                src={officeSceneSrc}
-                alt="Cirvo virtual office"
-                className="w-full h-auto object-cover block"
-              />
+          <div className="relative w-full max-w-155  overflow-hidden ">
+            <VirtualOfficeScene/>
 
             <div className="absolute top-4 left-4 rounded-xl bg-white/95 px-3.5 py-2 shadow-md flex items-start gap-2">
               <span className="mt-1.5 w-2 h-2 rounded-full bg-emerald-500 shrink-0" />

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Btn from "../ui/Btn";
-import { AUTH_FORMS_CONFIG } from "@/constants/AuthForms";
+import { AUTH_FORMS_CONFIG } from "@/constants/auth/AuthForms";
 import type { AuthFieldConfig, AuthFormKey } from "@/types/auth";
 import { OtpField } from "./OtpField";
 import { PhoneField } from "./PhoneField";

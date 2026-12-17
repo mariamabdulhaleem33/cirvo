@@ -1,5 +1,8 @@
 import { Video } from "lucide-react";
-import { DRIVE_RECORDINGS_FEATURE, STATUS_STYLES } from "@/constants/Landing";
+import {
+  DRIVE_RECORDINGS_FEATURE,
+  STATUS_STYLES,
+} from "@/constants/landing/LandingHome";
 import Check from "@/components/ui/Check";
 export default function DriveRecordingsSection() {
   return (
@@ -70,7 +73,7 @@ export default function DriveRecordingsSection() {
                 key={bullet}
                 className="flex items-start gap-3 text-sm leading-relaxed text-text-ink"
               >
-                <Check/>
+                <Check />
                 <span>{bullet}</span>
               </li>
             ))}

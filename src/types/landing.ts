@@ -1,7 +1,10 @@
+// Landing NavBar
 export interface LandingNavItem {
   label: string;
   href: string;
 }
+
+// Home Page
 
 export type RecordingStatusType = "uploaded" | "uploading" | "retrying";
 
@@ -67,3 +70,74 @@ export interface ExploreCardItem {
   to: string;
   icon: ExploreCardIconType;
 }
+
+//  Features
+export interface RoomAvatarItem {
+  initials: string;
+  bg: string;
+  ringPurple?: boolean;
+}
+
+export interface VirtualRoomCard {
+  id: string;
+  name: string;
+  meta: string;
+  badgeStyle?: "dark" | "plain";
+  lockMeta?: boolean;
+  avatars: RoomAvatarItem[];
+  mentorPair?: {
+    leftLabel: string;
+    rightLabel: string;
+  };
+}
+
+export interface AttendanceTimelineItem {
+  id: string;
+  label: string;
+  time: string;
+  dotClass: string;
+}
+
+export interface ScheduleFloatingBlock {
+  id: string;
+  day: string;
+  topClass: string;
+  heightClass: string;
+  colorClass: string;
+}
+
+export interface DriveMiniRow {
+  id: string;
+  title: string;
+  status: "Uploaded" | "Uploading";
+  progress?: number;
+}
+
+export interface AccessMiniRow {
+  id: string;
+  title: string;
+  meta: string;
+  icon: "lock" | "globe" | "key";
+}
+
+export interface ComparisonRowItem {
+  id: string;
+  label: string;
+  detail: string;
+}
+
+export type UsualRowIconType = "link" | "clock" | "shield" | "chart";
+
+export interface UsualComparisonRowItem {
+  id: string;
+  label: string;
+  detail: string;
+  icon: UsualRowIconType;
+}
+
+export interface CirvoComparisonRowItem {
+  id: string;
+  detail: string;
+}
+
+// 

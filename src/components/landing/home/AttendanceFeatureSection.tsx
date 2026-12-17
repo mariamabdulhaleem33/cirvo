@@ -1,5 +1,5 @@
 import Check from "@/components/ui/Check";
-import { ATTENDANCE_FEATURE } from "@/constants/Landing";
+import { ATTENDANCE_FEATURE } from "@/constants/landing/LandingHome";
 
 export default function AttendanceFeatureSection() {
   return (
@@ -20,7 +20,7 @@ export default function AttendanceFeatureSection() {
                 key={bullet}
                 className="flex items-start gap-3 text-sm leading-relaxed text-text-ink"
               >
-                <Check/>
+                <Check />
                 <span>{bullet}</span>
               </li>
             ))}

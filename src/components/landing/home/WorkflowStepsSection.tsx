@@ -1,4 +1,4 @@
-import { WORKFLOW_STEPS } from "@/constants/Landing";
+import { WORKFLOW_STEPS } from "@/constants/landing/LandingHome";
 
 export default function WorkflowStepsSection() {
   return (
@@ -9,7 +9,8 @@ export default function WorkflowStepsSection() {
             From schedule to report, without anyone filling a sheet
           </h2>
           <p className="text-sm text-text-sub max-w-xl">
-            Attendance is calculated from what actually happens in the office, not from what was planned.
+            Attendance is calculated from what actually happens in the office,
+            not from what was planned.
           </p>
         </div>
 

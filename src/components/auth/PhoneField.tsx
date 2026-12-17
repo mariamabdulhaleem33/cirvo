@@ -1,9 +1,8 @@
-import { COUNTRY_CODES } from "@/constants/AuthForms";
+import { COUNTRY_CODES } from "@/constants/auth/AuthForms";
 import type { FieldProps } from "@/types/auth";
 import { Label } from "../ui/label";
 import { ChevronDown } from "lucide-react";
 import { Input } from "../ui/input";
-
 
 interface PhoneFieldProps extends FieldProps {
   countryCode: string;
@@ -23,7 +22,10 @@ export function PhoneField({
   return (
     <div className="space-y-2 w-full flex flex-col items-start">
       {field.label && (
-        <Label htmlFor={field.name} className="text-xs font-medium text-text-ink">
+        <Label
+          htmlFor={field.name}
+          className="text-xs font-medium text-text-ink"
+        >
           {field.label}
         </Label>
       )}

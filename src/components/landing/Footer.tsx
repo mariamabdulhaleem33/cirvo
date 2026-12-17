@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import Logo from "@/assets/images/Logo.png";
-import { FOOTER_COLUMNS } from "@/constants/Landing";
+import { FOOTER_COLUMNS } from "@/constants/landing/LandingHome";
 
 export default function Footer() {
   return (

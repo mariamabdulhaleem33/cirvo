@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { TESTIMONIALS_DATA } from "@/constants/Landing";
+import { TESTIMONIALS_DATA } from "@/constants/landing/LandingHome";
 
 const SHARED_STROKE_GRADIENT = "from-[#7b5dfa] via-[#3263f7] to-[#17a6e8]";
 

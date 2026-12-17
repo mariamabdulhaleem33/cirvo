@@ -1,14 +1,24 @@
-import type { AccessLinkIconType, AccessLinkItem, DriveRecordingItem, ExploreCardIconType, ExploreCardItem, FaqItem, LandingNavItem, PricingPlanItem, RecordingStatusType, RoleCardItem, TestimonialItem } from "@/types/landing";
-import { Globe, HelpCircle, Link2, Lock, Shield, TrendingUp, User } from "lucide-react";
-
-export const LANDING_NAV_ITEMS: LandingNavItem[] = [
-  { label: "Home", href: "/home" },
-  { label: "Features", href: "features" },
-  { label: "About", href: "about" },
-  { label: "Pricing", href: "pricing" },
-  { label: "Security", href: "security" },
-  { label: "Help", href: "help" },
-];
+import type {
+  AccessLinkIconType,
+  AccessLinkItem,
+  DriveRecordingItem,
+  ExploreCardIconType,
+  ExploreCardItem,
+  FaqItem,
+  PricingPlanItem,
+  RecordingStatusType,
+  RoleCardItem,
+  TestimonialItem,
+} from "@/types/landing";
+import {
+  Globe,
+  HelpCircle,
+  Link2,
+  Lock,
+  Shield,
+  TrendingUp,
+  User,
+} from "lucide-react";
 
 export const HERO_DATA = {
   title: "The office your team walks into, and the attendance that proves it.",
@@ -38,22 +48,26 @@ export const WORKFLOW_STEPS = [
   {
     step: "1",
     title: "Schedule",
-    description: "Set days, hours, timezone and a grace period for each mentor and student.",
+    description:
+      "Set days, hours, timezone and a grace period for each mentor and student.",
   },
   {
     step: "2",
     title: "Join",
-    description: "Members sign in with their phone and walk into the virtual office.",
+    description:
+      "Members sign in with their phone and walk into the virtual office.",
   },
   {
     step: "3",
     title: "Measure",
-    description: "Joins, heartbeats, disconnects and breaks become verified connected time.",
+    description:
+      "Joins, heartbeats, disconnects and breaks become verified connected time.",
   },
   {
     step: "4",
     title: "Report",
-    description: "Daily, weekly and monthly reports per team, mentor and student, exportable to CSV.",
+    description:
+      "Daily, weekly and monthly reports per team, mentor and student, exportable to CSV.",
   },
 ];
 
@@ -202,13 +216,11 @@ export const ROLES_DATA = {
     },
     {
       name: "Student",
-      description:
-        "Joins permitted spaces, sees own schedule and attendance.",
+      description: "Joins permitted spaces, sees own schedule and attendance.",
     },
     {
       name: "Guest",
-      description:
-        "Limited room, time and features through a guest link.",
+      description: "Limited room, time and features through a guest link.",
     },
   ] satisfies RoleCardItem[],
 };
@@ -217,7 +229,6 @@ export const PRICING_HEADER = {
   title: "Priced per seat, billed simply",
   subtitle: "Every plan includes the virtual office, attendance and audit log.",
 };
-
 
 export const PRICING_PLANS: PricingPlanItem[] = [
   {
@@ -328,25 +339,15 @@ export const TESTIMONIALS_DATA = {
       initials: "LM",
       avatarBg: "bg-[#8a430b]",
     },
-     {
-      id: "laila-mansour",
+    {
+      id: "mariam-mansour",
       quote:
         "The grace period and audit log settle any attendance dispute in a minute.",
-      author: "Laila Mansour",
+      author: "mariam Mansour",
       role: "Academy director, Qimma Tech",
       initials: "LM",
       avatarBg: "bg-[#8a430b]",
     },
-      {
-      id: "laila-mansour",
-      quote:
-        "The grace period and audit log settle any attendance dispute in a minute.",
-      author: "Laila Mansour",
-      role: "Academy director, Qimma Tech",
-      initials: "LM",
-      avatarBg: "bg-[#8a430b]",
-    },
-    
   ] satisfies TestimonialItem[],
 };
 
@@ -372,8 +373,7 @@ export const EXPLORE_CARDS: ExploreCardItem[] = [
   {
     id: "help-center",
     title: "Help center",
-    description:
-      "Step-by-step guides for admins, mentors and students.",
+    description: "Step-by-step guides for admins, mentors and students.",
     linkLabel: "Open the help center",
     to: "/help",
     icon: "help",

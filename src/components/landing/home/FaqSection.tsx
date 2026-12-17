@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { FAQ_ITEMS } from "@/constants/Landing";
+import { FAQ_ITEMS } from "@/constants/landing/LandingHome";
 
 export default function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(-1);

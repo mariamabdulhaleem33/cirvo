@@ -2,7 +2,7 @@ import Logo from "@/assets/images/Logo.png";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Moon, Sun } from "lucide-react";
-import { LANDING_NAV_ITEMS } from "@/constants/Landing";
+import { LANDING_NAV_ITEMS } from "@/constants/landing/Nav";
 import Btn from "../ui/Btn";
 
 interface LandingNavbarProps {

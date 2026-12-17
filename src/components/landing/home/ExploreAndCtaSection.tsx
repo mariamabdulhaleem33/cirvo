@@ -5,7 +5,7 @@ import {
   CARD_ICON_MAP,
   EXPLORE_CARDS,
   FINAL_CTA_BANNER,
-} from "@/constants/Landing";
+} from "@/constants/landing/LandingHome";
 import Btn from "@/components/ui/Btn";
 
 export default function ExploreAndCtaSection() {

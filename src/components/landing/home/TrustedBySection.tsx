@@ -1,4 +1,4 @@
-import { TRUSTED_BY_ORGS } from "@/constants/Landing";
+import { TRUSTED_BY_ORGS } from "@/constants/landing/LandingHome";
 
 export default function TrustedBySection() {
   return (
