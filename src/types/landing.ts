@@ -37,7 +37,8 @@ export interface PricingPlanItem {
   name: string;
   subtitle: string;
   badge?: string;
-  price: string;
+  pricePerMon: string;
+  pricePerYear: string;
   period: string;
   features: string[];
   ctaLabel: string;
@@ -180,4 +181,23 @@ export interface TeamMemberItem {
   name: string;
   role: string;
   bio: string;
+}
+
+// Pricing
+export type BillingCycle = "month" | "year";
+
+export type ComparisonCellValue = string | "Included" | "Not listed";
+
+export interface ComparisonRowItem {
+  id: string;
+  label: string;
+  starter: ComparisonCellValue;
+  academy: ComparisonCellValue;
+  institution: ComparisonCellValue;
+}
+
+export interface ComparisonGroupItem {
+  id: string;
+  title: string;
+  rows: ComparisonRowItem[];
 }

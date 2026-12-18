@@ -235,7 +235,8 @@ export const PRICING_PLANS: PricingPlanItem[] = [
     id: "starter",
     name: "Starter",
     subtitle: "For a single cohort getting started.",
-    price: "$0",
+    pricePerMon: "$0",
+    pricePerYear: "$0",
     period: "/ seat / month",
     features: [
       "Up to 15 members",
@@ -251,7 +252,8 @@ export const PRICING_PLANS: PricingPlanItem[] = [
     name: "Academy",
     subtitle: "For mentors and students across several teams.",
     badge: "Most teams",
-    price: "$8",
+    pricePerMon: "$8",
+    pricePerYear: "$79",
     period: "/ seat / month",
     features: [
       "Unlimited members",
@@ -268,7 +270,8 @@ export const PRICING_PLANS: PricingPlanItem[] = [
     id: "institution",
     name: "Institution",
     subtitle: "For schools and companies with compliance needs.",
-    price: "$14",
+    pricePerMon: "$14",
+    pricePerYear: "$149",
     period: "/ seat / month",
     features: [
       "Everything in Academy",
