@@ -201,3 +201,64 @@ export interface ComparisonGroupItem {
   title: string;
   rows: ComparisonRowItem[];
 }
+
+//  Security
+export type SecurityIconType =
+  | "lock-key"
+  | "shield"
+  | "audit-log"
+  | "drive"
+  | "phone"
+  | "retention";
+
+export interface SecurityFeatureItem {
+  id: string;
+  title: string;
+  description: string;
+  icon: SecurityIconType;
+  iconBgClass: string;
+  iconColorClass: string;
+}
+
+export interface SecurityChecklistColumn {
+  id: string;
+  items: string[];
+}
+
+export type ContactInfoIconType = "mail" | "phone" | "clock" | "globe";
+
+export interface ContactInfoCardItem {
+  id: string;
+  label: string;
+  value: string;
+  icon: ContactInfoIconType;
+  iconBgClass: string;
+  iconColorClass: string;
+}
+
+// Help
+export type HelpCategoryIconType =
+  | "star"
+  | "office"
+  | "attendance"
+  | "reports"
+  | "drive"
+  | "billing";
+
+export interface HelpCategoryItem {
+  id: string;
+  title: string;
+  description: string;
+  articleCount: number;
+  icon: HelpCategoryIconType;
+  iconBgClass: string;
+  iconColorClass: string;
+  keywords: string[];
+}
+
+export interface MostReadArticleItem {
+  id: string;
+  title: string;
+  categoryId: string;
+  summary: string;
+}

@@ -10,11 +10,11 @@ import ResetPassword from "@/pages/auth/ResetPassword";
 import Success from "@/pages/auth/Success";
 import Home from "@/pages/landing/Home";
 import Help from "@/pages/landing/Help";
-import Contact from "@/pages/landing/Contact";
 import Pricing from "@/pages/landing/Pricing";
 import Security from "@/pages/landing/Security";
 import Features from "@/pages/landing/Features";
 import About from "@/pages/landing/About";
+import Contact from "@/pages/landing/Contact";
 
 export const router = createBrowserRouter([
 
@@ -26,9 +26,8 @@ export const router = createBrowserRouter([
       { path: "features", element: <Features/> },
       { path: "about", element: <About/> },
       { path: "pricing", element: <Pricing/> },
-      { path: "security", element: <Security/> },
+      { path: "security", element: <Security/> ,children:[{  path: "contact", element: <Contact/> }]},
       { path: "help", element: <Help/> },
-      { path: "contact", element: <Contact/> },
     ],
   },
   {
