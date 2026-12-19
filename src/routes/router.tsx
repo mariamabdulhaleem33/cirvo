@@ -15,36 +15,39 @@ import Security from "@/pages/landing/Security";
 import Features from "@/pages/landing/Features";
 import About from "@/pages/landing/About";
 import Contact from "@/pages/landing/Contact";
+import Overview from "@/pages/dashboard/admin/Overview";
 
 export const router = createBrowserRouter([
-
   {
     path: "/",
-    element: <PublicLayout/>,
+    element: <PublicLayout />,
     children: [
-      { index: true, element: <Home/> },
-      { path: "features", element: <Features/> },
-      { path: "about", element: <About/> },
-      { path: "pricing", element: <Pricing/> },
-      { path: "security", element: <Security/> ,children:[{  path: "contact", element: <Contact/> }]},
-      { path: "help", element: <Help/> },
+      { index: true, element: <Home /> },
+      { path: "features", element: <Features /> },
+      { path: "about", element: <About /> },
+      { path: "pricing", element: <Pricing /> },
+      {
+        path: "security",
+        element: <Security />,
+        children: [{ path: "contact", element: <Contact /> }],
+      },
+      { path: "help", element: <Help /> },
     ],
   },
   {
     path: "/auth",
     element: (
-      <GuestRoute >
-        <AuthLayout/>
+      <GuestRoute>
+        <AuthLayout />
       </GuestRoute>
     ),
     children: [
       { index: true, element: <Navigate to="signin" replace /> },
       { path: "signin", element: <SignIn /> },
       { path: "register-company", element: <RegisterCompany /> },
-      { path: "forgot-password", element: <ForgotPassword/>},
-      { path: "reset-password", element: <ResetPassword/>},
-      { path: "success", element: <Success/> },
-
+      { path: "forgot-password", element: <ForgotPassword /> },
+      { path: "reset-password", element: <ResetPassword /> },
+      { path: "success", element: <Success /> },
     ],
   },
 
@@ -52,12 +55,12 @@ export const router = createBrowserRouter([
     path: "/admin",
     element: (
       <ProtectedRoute allowedRoles={["admin"]}>
-        <DashboardLayout role={"admin"}/>
+        <DashboardLayout role={"admin"} />
       </ProtectedRoute>
     ),
     children: [
       { index: true, element: <Navigate to="overview" replace /> },
-      { path: "overview", element: <div>Admin Overview</div> },
+      { path: "overview", element: <Overview /> },
       { path: "virtual-office", element: <div>Virtual Office</div> },
       { path: "messages", element: <div>Messages</div> },
       { path: "attendance", element: <div>Today's Attendance</div> },
@@ -78,7 +81,7 @@ export const router = createBrowserRouter([
     path: "/mentor",
     element: (
       <ProtectedRoute allowedRoles={["mentor"]}>
-        <DashboardLayout role={"mentor"}/>
+        <DashboardLayout role={"mentor"} />
       </ProtectedRoute>
     ),
     children: [
@@ -98,7 +101,7 @@ export const router = createBrowserRouter([
     path: "/student",
     element: (
       <ProtectedRoute allowedRoles={["student"]}>
-        <DashboardLayout role={"student"}/>
+        <DashboardLayout role={"student"} />
       </ProtectedRoute>
     ),
     children: [
