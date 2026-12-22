@@ -863,7 +863,7 @@ export const FINAL_CTA_BANNER: { en: FinalCtaContent; ar: FinalCtaContent } = {
     },
     secondaryCta: {
       label: "Compare plans",
-      to: "/#pricing",
+      to: "/pricing",
     },
   },
   ar: {
@@ -875,7 +875,7 @@ export const FINAL_CTA_BANNER: { en: FinalCtaContent; ar: FinalCtaContent } = {
     },
     secondaryCta: {
       label: "قارن الخطط",
-      to: "/#pricing",
+      to: "/pricing",
     },
   },
 };

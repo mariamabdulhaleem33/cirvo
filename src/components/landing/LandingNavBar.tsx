@@ -19,14 +19,14 @@ export default function LandingNavbar({ onSelectNav }: LandingNavbarProps) {
   const renderLink = (item: { label: string; href: string }, onClick?: () => void) => {
     const isHashLink = item.href.includes("#");
     const itemHash = isHashLink ? `#${item.href.split("#")[1]}` : "";
-    const isHomeItem = item.href === "/" || item.href === "/home";
-    const isOnHome = pathname === "/" || pathname === "/home";
+    const isHomeItem = item.href === "/";
+    const isOnHome = pathname === "/";
 
     return (
       <NavLink
         key={item.href}
         to={item.href}
-        end={item.href === "/" || item.href === "/home"}
+        end={item.href === "/"}
         onClick={() => {
           onSelectNav?.(item.href);
           onClick?.();

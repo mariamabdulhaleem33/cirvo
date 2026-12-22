@@ -92,7 +92,7 @@ export function SessionRowCard({ session }: SessionRowCardProps) {
             <Btn
               type="secondary"
               LinkLabel={t("Details", "التفاصيل")}
-              LinkTo={session.detailsTo ?? `/mentor/sessions/${session.id}`}
+              LinkTo={session.detailsTo ?? "/mentor/virtual-office"}
               width="w-auto"
               className="border-[#d1d5db] text-text-ink bg-white dark:bg-bg-secondary hover:bg-slate-50 hover:opacity-100"
             />

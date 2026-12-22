@@ -57,14 +57,26 @@ export default function Btn({
     );
   }
 
+  const secondaryClasses = `${btnStyle} ${width} border border-text-sub dark:border-white/25 bg-none text-text-sub dark:text-slate-300 ${className}`;
+
+  if (LinkTo && LinkTo !== "#") {
+    return (
+      <Link to={LinkTo} onClick={onClick} className={secondaryClasses}>
+        {ico}
+        {LinkLabel}
+      </Link>
+    );
+  }
+
   return (
-    <Link
-      to={LinkTo || ""}
+    <Button
+      type="button"
       onClick={onClick}
-      className={`${btnStyle} ${width} border border-text-sub dark:border-white/25 bg-none text-text-sub dark:text-slate-300 ${className}`}
+      disabled={isLoading}
+      className={secondaryClasses}
     >
       {ico}
       {LinkLabel}
-    </Link>
+    </Button>
   );
 }

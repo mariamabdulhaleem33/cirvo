@@ -35,7 +35,7 @@ export default function StudentHome() {
           <Btn
             type="main"
             label={t("Enter the office", "ادخل المكتب")}
-            LinkTo="/student/office"
+            LinkTo="/student/virtual-office"
             width="w-auto"
           />
         }

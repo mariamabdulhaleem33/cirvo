@@ -62,7 +62,7 @@ export const MENTOR_SESSIONS_BY_RANGE: Record<
       attendanceSummary: "4 expected",
       status: "upcoming",
       accent: "amber",
-      detailsTo: "/mentor/sessions/wed-2-review",
+      detailsTo: "/mentor/virtual-office?session=wed-2-review",
     },
     {
       id: "thu-3-cohort",
@@ -72,7 +72,7 @@ export const MENTOR_SESSIONS_BY_RANGE: Record<
       attendanceSummary: "8 expected",
       status: "upcoming",
       accent: "purple",
-      detailsTo: "/mentor/sessions/thu-3-cohort",
+      detailsTo: "/mentor/virtual-office?session=thu-3-cohort",
     },
   ],
   next_week: [],
