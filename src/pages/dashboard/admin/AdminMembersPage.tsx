@@ -67,7 +67,7 @@ export default function AdminMembersPage() {
           </h1>
           <p className="text-sm text-text-sub">46 members across 3 teams</p>
         </div>
-        <div className="w-1/4">
+        <div className="w-full sm:w-auto sm:min-w-44">
           <Btn
             type="main"
             label="Invite member"
@@ -85,11 +85,13 @@ export default function AdminMembersPage() {
           onTeamChange={setSelectedTeam}
         />
 
-        <MembersTable
-          members={filteredMembers}
-          onRoleChange={handleRoleChange}
-          onRevokeSessions={handleRevokeSessions}
-        />
+        <div className="min-w-0 overflow-x-auto">
+          <MembersTable
+            members={filteredMembers}
+            onRoleChange={handleRoleChange}
+            onRevokeSessions={handleRevokeSessions}
+          />
+        </div>
       </div>
 
       <InviteMembersModal

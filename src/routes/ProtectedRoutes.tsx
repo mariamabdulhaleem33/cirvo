@@ -1,8 +1,8 @@
-import { getRoleHomeRoute } from "@/lib/auth";
-import { useMeQuery } from "@/hooks/queries/useAuth";
-import type { UserRole } from "@/types/auth";
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
+import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
+import { getRoleHomeRoute } from "@/lib/auth";
+import type { UserRole } from "@/types/auth";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -22,22 +22,26 @@ export function ProtectedRoute({
   allowedRoles,
 }: ProtectedRouteProps) {
   const location = useLocation();
-  const { authState, isLoading, isFetching, isError } = useMeQuery(true);
+  const { data: currentUser, isLoading, isFetching, isError } =
+    useCurrentUserQuery();
+
+  const role = currentUser?.role as UserRole | undefined;
+  const isAuthenticated = Boolean(currentUser);
 
   if (isError) {
     return <Navigate to="/auth/signin" state={{ from: location }} replace />;
   }
 
-  if (isLoading || (isFetching && !authState.user)) {
+  if (isLoading || (isFetching && !currentUser)) {
     return <AuthLoadingFallback />;
   }
 
-  if (!authState.isAuthenticated || !authState.role) {
+  if (!isAuthenticated || !role) {
     return <Navigate to="/auth/signin" state={{ from: location }} replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(authState.role)) {
-    return <Navigate to={getRoleHomeRoute(authState.role)} replace />;
+  if (allowedRoles && !allowedRoles.includes(role)) {
+    return <Navigate to={getRoleHomeRoute(role)} replace />;
   }
 
   return <>{children}</>;
@@ -48,14 +52,17 @@ interface GuestRouteProps {
 }
 
 export function GuestRoute({ children }: GuestRouteProps) {
-  const { authState, isLoading, isError } = useMeQuery(true);
+  const { data: currentUser, isLoading, isError } = useCurrentUserQuery();
+
+  const role = currentUser?.role as UserRole | undefined;
+  const isAuthenticated = Boolean(currentUser);
 
   if (isLoading) {
     return <AuthLoadingFallback />;
   }
 
-  if (!isError && authState.isAuthenticated && authState.role) {
-    return <Navigate to={getRoleHomeRoute(authState.role)} replace />;
+  if (!isError && isAuthenticated && role) {
+    return <Navigate to={getRoleHomeRoute(role)} replace />;
   }
 
   return <>{children}</>;

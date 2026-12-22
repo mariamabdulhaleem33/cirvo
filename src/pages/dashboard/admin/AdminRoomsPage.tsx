@@ -61,7 +61,7 @@ export default function AdminRoomsPage() {
             Masar HQ workspace · room access is enforced by the server
           </p>
         </div>
-        <div className="w-1/4">
+        <div className="w-full sm:w-auto sm:min-w-44">
           <Btn
             type="main"
             label="New room"

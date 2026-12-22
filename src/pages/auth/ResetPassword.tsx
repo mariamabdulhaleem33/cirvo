@@ -1,37 +1,96 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { useResetPasswordMutation } from "@/hooks/queries/useAuth";
+import { localizeAuthMessage } from "@/lib/authMessages";
+import { normalizePhone } from "@/lib/utils";
+import { authFormResetPasswordSchema } from "@/validation/authSchemas";
+
+interface ResetLocationState {
+  phone?: string;
+  toastMessage?: string;
+}
 
 export default function ResetPassword() {
   const navigate = useNavigate();
   const location = useLocation();
+  const state = (location.state as ResetLocationState | null) ?? {};
+
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const resetMutation = useResetPasswordMutation();
+  const shownToastRef = useRef(false);
 
-  const phone = (location.state as { phone?: string } | null)?.phone ?? "";
+  const phone =
+    state.phone ??
+    normalizePhone((location.state as Record<string, string>) ?? {});
 
-  const handleSubmit = async (values: Record<string, string>) => {
-    setErrorMessage(null);
-
+  useEffect(() => {
     if (!phone) {
       navigate("/auth/forgot-password", { replace: true });
-      return;
     }
+  }, [phone, navigate]);
+
+  useEffect(() => {
+    if (!state.toastMessage || shownToastRef.current) return;
+
+    shownToastRef.current = true;
+    toast.success(state.toastMessage, { id: "forgot-password-sent" });
+
+    navigate(location.pathname, {
+      replace: true,
+      state: { phone: state.phone },
+    });
+  }, [state.toastMessage, state.phone, location.pathname, navigate]);
+
+  const handleSubmit = async (values: Record<string, string>) => {
+    if (!phone) return;
+    setErrorMessage(null);
 
     const password = values["new-password"] ?? "";
+    const passwordConfirmation = values["confirm-password"] ?? "";
 
     try {
-      await resetMutation.mutateAsync({
+      const res = await resetMutation.mutateAsync({
         phone,
-        code: values.otp ?? "",
+        code: (values["otp"] ?? "").trim(),
         password,
-        password_confirmation: password,
+        password_confirmation: passwordConfirmation,
       });
-      navigate("/auth/signin", { replace: true });
+
+      const successMessage = localizeAuthMessage(
+        res?.message,
+        "Password reset successfully."
+      );
+
+      navigate("/auth/success", {
+        replace: true,
+        state: { toastMessage: successMessage },
+      });
     } catch (err) {
-      const apiErr = err as { message?: string };
-      setErrorMessage(apiErr.message ?? "Failed to reset password.");
+      const apiErr = err as {
+        response?: {
+          data?: {
+            message?: string;
+            errors?: Record<string, string[]>;
+          };
+        };
+        message?: string;
+      };
+
+      const rawError =
+        apiErr?.response?.data?.errors?.code?.[0] ??
+        apiErr?.response?.data?.errors?.password?.[0] ??
+        apiErr?.response?.data?.errors?.phone?.[0] ??
+        apiErr?.response?.data?.message ??
+        apiErr?.message;
+
+      const message = localizeAuthMessage(
+        rawError,
+        "Failed to reset password."
+      );
+      setErrorMessage(message);
+      toast.error(message, { id: "reset-password-error" });
     }
   };
 
@@ -39,6 +98,7 @@ export default function ResetPassword() {
     <div className="flex w-full">
       <AuthForm
         formKey="reset-password"
+        schema={authFormResetPasswordSchema}
         onSubmit={handleSubmit}
         isLoading={resetMutation.isPending}
         errorMessage={errorMessage}

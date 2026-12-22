@@ -45,6 +45,19 @@ export function AuthForm({
     Record<string, boolean>
   >({});
 
+  const defaultValues = useMemo<Record<string, string>>(() => {
+    const base: Record<string, string> = {};
+    config.fields.forEach((field) => {
+      base[field.name] = "";
+    });
+    if (initialValues) {
+      Object.entries(initialValues).forEach(([key, val]) => {
+        base[key] = typeof val === "string" ? val : "";
+      });
+    }
+    return base;
+  }, [config.fields, initialValues]);
+
   const resolver = useMemo<Resolver<FieldValues> | undefined>(() => {
     if (!schema) return undefined;
     return zodResolver(schema as never) as unknown as Resolver<FieldValues>;
@@ -59,16 +72,16 @@ export function AuthForm({
   } = useForm<FieldValues>({
     resolver,
     mode: "onTouched",
-    defaultValues: initialValues ?? {},
+    defaultValues,
   });
 
   const watchedValues = watch();
 
   useEffect(() => {
-    reset(initialValues ?? {});
+    reset(defaultValues);
     setCountryCode("+20");
     setVisiblePasswords({});
-  }, [formKey, initialValues, reset]);
+  }, [formKey, defaultValues, reset]);
 
   useEffect(() => {
     if (!onValuesChange) return;
@@ -80,7 +93,7 @@ export function AuthForm({
   }, [watchedValues, onValuesChange]);
 
   const handleChange = (name: string, value: string) => {
-    setValue(name as Path<FieldValues>, value, {
+    setValue(name as Path<FieldValues>, value ?? "", {
       shouldDirty: true,
       shouldValidate: true,
     });

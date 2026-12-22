@@ -6,26 +6,17 @@ import {
   DASHBOARD_NAV_BY_ROLE,
   ICON_MAP,
 } from "@/constants/dashboard/navigation";
-import { useLogoutMutation, useMeQuery } from "@/hooks/queries/useAuth";
+import { useLogoutMutation } from "@/hooks/queries/useAuth";
 import {
-  clearSavedOrgId,
-  extractAuthUser,
-  resolveActiveMembership,
-} from "@/lib/auth";
+  getInitials,
+  useCurrentUserQuery,
+} from "@/hooks/queries/useCurrentUser";
+import { clearSavedOrgId } from "@/lib/auth";
 import type { UserRole } from "@/types/auth";
 
 interface DashboardSidebarProps {
   role: UserRole;
   onLogout?: () => void | Promise<void>;
-}
-
-function getInitials(value?: string): string {
-  if (!value) return "U";
-  const parts = value.trim().split(/\s+/);
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 export default function DashboardSidebar({
@@ -34,15 +25,16 @@ export default function DashboardSidebar({
 }: DashboardSidebarProps) {
   const navigate = useNavigate();
   const logoutMutation = useLogoutMutation();
-  const { data: meData } = useMeQuery(true);
+  const { data: currentUser } = useCurrentUserQuery();
 
   const groups = DASHBOARD_NAV_BY_ROLE[role] ?? [];
-  const user = extractAuthUser(meData);
-  const activeMembership = resolveActiveMembership(user?.memberships ?? []);
 
-  const orgName = activeMembership?.organization?.name ?? "Mentorship HQ";
-  const timezone = activeMembership?.organization?.timezone ?? "Africa/Cairo";
-  const userName = user?.name ?? "User";
+  const orgName = currentUser?.organizationName ?? "Mentorship HQ";
+  const timezone = currentUser?.timezone ?? "Africa/Cairo";
+  const userName = currentUser?.name ?? "User";
+  const userInitials = currentUser?.initials ?? getInitials(userName);
+  const avatarColor = currentUser?.avatar?.color;
+  const displayRole = currentUser?.role ?? role;
 
   const handleLogoutClick = async () => {
     if (logoutMutation.isPending) return;
@@ -80,7 +72,7 @@ export default function DashboardSidebar({
                 {orgName}
               </p>
               <p className="text-[11px] text-text-sub truncate capitalize">
-                {role} · {timezone}
+                {displayRole} · {timezone}
               </p>
             </div>
           </div>
@@ -142,14 +134,21 @@ export default function DashboardSidebar({
 
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-full bg-[#eef0ff] text-[#4f46e5] text-xs font-bold flex items-center justify-center shrink-0">
-              {getInitials(userName)}
+            <span
+              className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                avatarColor ? "text-white" : "bg-[#eef0ff] text-[#4f46e5]"
+              }`}
+              style={avatarColor ? { backgroundColor: avatarColor } : undefined}
+            >
+              {userInitials}
             </span>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-text-ink truncate">
                 {userName}
               </p>
-              <p className="text-[10px] text-text-sub capitalize">{role}</p>
+              <p className="text-[10px] text-text-sub capitalize">
+                {displayRole}
+              </p>
             </div>
           </div>
 

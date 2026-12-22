@@ -2,12 +2,23 @@ export type UserRole = "admin" | "mentor" | "student";
 
 export type MembershipStatus = "active" | "invited" | "suspended" | (string & {});
 
-export interface AuthAvatar {
-  color?: string;
-  face?: string | null;
-  skin?: string;
-  hair?: string;
-  hair_color?: string;
+export interface UserAvatar {
+  color: string;
+  face: string | null;
+  skin: string;
+  hair: string;
+  hair_color: string;
+}
+
+export interface UserOrganization {
+  id: string;
+  name: string;
+  slug: string;
+  timezone: string;
+  status: string;
+  min_attendance_percent: number;
+  ai_transcripts_available: boolean;
+  created_at: string;
 }
 
 export interface OrganizationRules {
@@ -25,53 +36,30 @@ export interface OrganizationSettings {
   };
 }
 
-export interface AuthOrganization {
+export interface UserMembership {
   id: string;
-  name: string;
-  slug?: string;
-  timezone?: string;
-  status?: string;
-  min_attendance_percent?: number;
-  ai_transcripts_available?: boolean;
-  rules?: OrganizationRules;
-  settings?: OrganizationSettings;
-  created_at?: string;
+  role: string;
+  status: string;
+  sessions_revoked_at: string | null;
+  organization: UserOrganization;
+  created_at: string;
 }
 
-export interface AuthMembership {
-  id: string;
-  role: UserRole;
-  status: MembershipStatus;
-  sessions_revoked_at?: string | null;
-  organization: AuthOrganization;
-  created_at?: string;
-}
-
-export interface AuthUser {
+export interface CurrentUserData {
   id: string;
   name: string;
   phone: string;
-  email?: string | null;
-  is_platform_admin?: boolean;
-  two_factor_enabled?: boolean;
-  two_factor_required?: boolean;
-  challenge_token?: string;
-  avatar?: AuthAvatar | null;
-  memberships?: AuthMembership[];
-  support_access?: unknown[];
-}
-
-export interface MePayload extends AuthUser {
-  user?: AuthUser;
+  email: string | null;
+  is_platform_admin: boolean;
+  two_factor_enabled: boolean;
+  two_factor_required: boolean;
+  avatar: UserAvatar | null;
+  memberships: UserMembership[];
+  support_access: unknown[];
 }
 
 export interface MeResponse {
-  data?: MePayload;
-  user?: AuthUser;
-  memberships?: AuthMembership[];
-  support_access?: unknown[];
-  two_factor_required?: boolean;
-  challenge_token?: string;
+  data: CurrentUserData;
 }
 
 export interface LoginResponse extends MeResponse {
@@ -81,9 +69,9 @@ export interface LoginResponse extends MeResponse {
 export interface AuthState {
   isAuthenticated: boolean;
   role: UserRole | null;
-  user: AuthUser | null;
-  activeOrganization: AuthOrganization | null;
-  memberships: AuthMembership[];
+  user: CurrentUserData | null;
+  activeOrganization: UserOrganization | null;
+  memberships: UserMembership[];
 }
 
 export type AuthFormKey =
@@ -132,5 +120,22 @@ export interface RegisterCompanyPayload {
 }
 
 export interface RegisterCompanyResponse {
+  message: string;
+}
+
+export interface ForgotPasswordPayload {
+  phone: string;
+  country?: string;
+}
+
+export interface ResetPasswordPayload {
+  phone?: string;
+  code: string;
+  password: string;
+  password_confirmation: string;
+  country?: string;
+}
+
+export interface MessageResponse {
   message: string;
 }

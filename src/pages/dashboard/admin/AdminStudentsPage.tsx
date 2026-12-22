@@ -99,8 +99,8 @@ export default function AdminStudentsPage() {
           </p>
         </div>
 
-        <div className="flex items-center justify-between gap-2.5 w-1/3">
-          <div className="w-1/2">
+        <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5 w-full sm:w-auto sm:min-w-90">
+          <div className="min-w-0">
             <Btn
               type="main"
               label="Invite students"
@@ -109,7 +109,7 @@ export default function AdminStudentsPage() {
             />
           </div>
 
-          <div className="w-1/2">
+          <div className="min-w-0">
             <Btn
               type="secondary"
               LinkLabel="Export CSV"
@@ -125,15 +125,17 @@ export default function AdminStudentsPage() {
       <StudentsStatsCards {...stats} />
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5">
-        <StudentsDirectoryTable
-          students={filteredStudents}
-          selectedId={selectedStudent?.id ?? ""}
-          onSelect={(s) => setSelectedId(s.id)}
-          trackFilter={trackFilter}
-          onTrackFilterChange={setTrackFilter}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-        />
+        <div className="min-w-0 overflow-x-auto">
+          <StudentsDirectoryTable
+            students={filteredStudents}
+            selectedId={selectedStudent?.id ?? ""}
+            onSelect={(s) => setSelectedId(s.id)}
+            trackFilter={trackFilter}
+            onTrackFilterChange={setTrackFilter}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+          />
+        </div>
 
         <StudentDetailDrawer
           student={selectedStudent}

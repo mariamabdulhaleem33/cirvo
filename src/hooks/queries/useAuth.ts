@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   apiClient,
   ensureCsrfCookie,
@@ -6,38 +6,16 @@ import {
   normalizeApiError,
 } from "@/services/apiClient";
 import {
-  buildAuthState,
   clearSavedOrgId,
   extractAuthUser,
   setSavedOrgId,
 } from "@/lib/auth";
-import type { LoginResponse, MeResponse, RegisterCompanyPayload, RegisterCompanyResponse } from "@/types/auth";
+import type { ForgotPasswordPayload, LoginResponse, MeResponse, MessageResponse, RegisterCompanyPayload, RegisterCompanyResponse, ResetPasswordPayload } from "@/types/auth";
 
 export const AUTH_QUERY_KEYS = {
   all: ["auth"] as const,
   me: ["auth", "me"] as const,
 };
-
-export function useMeQuery(enabled = true) {
-  const query = useQuery<MeResponse, ReturnType<typeof normalizeApiError>>({
-    queryKey: AUTH_QUERY_KEYS.me,
-    enabled,
-    retry: false,
-    queryFn: async () => {
-      try {
-        const { data } = await apiClient.get<MeResponse>("/api/v1/me");
-        return data;
-      } catch (error) {
-        throw normalizeApiError(error);
-      }
-    },
-  });
-
-  return {
-    ...query,
-    authState: buildAuthState(query.data),
-  };
-}
 
 export function useLoginMutation() {
   const queryClient = useQueryClient();
@@ -125,47 +103,25 @@ export function useRegisterCompanyMutation() {
 }
 
 export function useForgotPasswordMutation() {
-  return useMutation<
-    unknown,
-    ReturnType<typeof normalizeApiError>,
-    { phone: string }
-  >({
-    mutationFn: async ({ phone }) => {
-      try {
-        await ensureCsrfCookie();
-        const { data } = await apiClient.post("/api/v1/auth/password/code", {
-          phone,
-        });
-        return data;
-      } catch (error) {
-        throw normalizeApiError(error);
-      }
+  return useMutation({
+    mutationFn: async (payload: ForgotPasswordPayload) => {
+      const { data } = await apiClient.post<MessageResponse>(
+        "/api/v1/auth/password/code",
+        payload
+      );
+      return data;
     },
   });
 }
 
 export function useResetPasswordMutation() {
-  return useMutation<
-    unknown,
-    ReturnType<typeof normalizeApiError>,
-    {
-      phone: string;
-      code: string;
-      password: string;
-      password_confirmation: string;
-    }
-  >({
-    mutationFn: async (payload) => {
-      try {
-        await ensureCsrfCookie();
-        const { data } = await apiClient.post(
-          "/api/v1/auth/password/reset",
-          payload,
-        );
-        return data;
-      } catch (error) {
-        throw normalizeApiError(error);
-      }
+  return useMutation({
+    mutationFn: async (payload: ResetPasswordPayload) => {
+      const { data } = await apiClient.post<MessageResponse>(
+        "/api/v1/auth/password/reset",
+        payload
+      );
+      return data;
     },
   });
 }

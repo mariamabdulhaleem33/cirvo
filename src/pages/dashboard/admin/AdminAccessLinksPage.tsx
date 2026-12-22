@@ -54,7 +54,7 @@ export default function AdminAccessLinksPage() {
             Every link is scoped, can expire and can be revoked.
           </p>
         </div>
-        <div className="w-1/4">
+        <div className="w-full sm:w-auto sm:min-w-44">
           <Btn
             type="main"
             label="Create link"
@@ -66,19 +66,21 @@ export default function AdminAccessLinksPage() {
 
       <AccessLinksStatsCards {...stats} />
 
-      <AccessLinksTable links={links} onRevoke={handleRevoke} />
-
-      <div className="rounded-2xl border border-[#dbeafe] bg-[#f0f7ff] px-5 py-3.5 text-xs text-[#475569]">
-        A private link still requires sign-in and membership. A guest link has
-        an expiry, a participant cap and host approval. A passwordless link
-        works once, for one person.
+      <div className="min-w-0 overflow-x-auto">
+        <AccessLinksTable links={links} onRevoke={handleRevoke} />
+  
+        <div className="rounded-2xl border border-[#dbeafe] bg-[#f0f7ff] px-5 py-3.5 text-xs text-[#475569]">
+          A private link still requires sign-in and membership. A guest link has
+          an expiry, a participant cap and host approval. A passwordless link
+          works once, for one person.
+        </div>
+  
+        <CreateAccessLinkModal
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          onCreate={handleCreate}
+        />
       </div>
-
-      <CreateAccessLinkModal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        onCreate={handleCreate}
-      />
     </section>
   );
 }

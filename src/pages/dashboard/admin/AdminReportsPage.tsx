@@ -37,7 +37,7 @@ export default function AdminReportsPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-xl border border-[#e8ecf5] bg-white p-1 gap-1">
+        <div className="flex w-full sm:w-auto rounded-xl border border-[#e8ecf5] bg-white p-1 gap-1">
           {PERIOD_TABS.map((tab) => {
             const active = period === tab.key;
             return (
@@ -45,7 +45,7 @@ export default function AdminReportsPage() {
                 key={tab.key}
                 type="button"
                 onClick={() => setPeriod(tab.key)}
-                className={`h-8 px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                className={`flex-1 sm:flex-none h-8 px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   active
                     ? "bg-[#eef0ff] text-[#4f46e5] border border-[#c7d2fe]"
                     : "text-text-sub hover:text-text-ink"
@@ -60,24 +60,26 @@ export default function AdminReportsPage() {
         <button
           type="button"
           onClick={() => setEmailModalOpen(true)}
-          className="h-10 px-5 rounded-xl bg-linear-to-r from-[#6c63ff] to-[#2589f5] text-sm font-semibold text-white hover:opacity-95 transition-opacity cursor-pointer"
+          className="w-full sm:w-auto h-10 px-5 rounded-xl bg-linear-to-r from-[#6c63ff] to-[#2589f5] text-sm font-semibold text-white hover:opacity-95 transition-opacity cursor-pointer"
         >
           Email schedule
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 *:min-w-0">
         <ReportsHoursChart data={currentData.hoursData} />
         <PunctualityTrendChart data={currentData.punctualityTrend} />
       </div>
 
-      <ReportsByMemberTable rows={currentData.members} />
-
-      <EmailScheduleModal
-        open={emailModalOpen}
-        onClose={() => setEmailModalOpen(false)}
-        onSchedule={handleScheduleEmail}
-      />
+      <div className="min-w-0 overflow-x-auto">
+        <ReportsByMemberTable rows={currentData.members} />
+  
+        <EmailScheduleModal
+          open={emailModalOpen}
+          onClose={() => setEmailModalOpen(false)}
+          onSchedule={handleScheduleEmail}
+        />
+      </div>
     </section>
   );
 }

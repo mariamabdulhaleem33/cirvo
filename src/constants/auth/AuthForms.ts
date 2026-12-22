@@ -103,19 +103,25 @@ export const AUTH_FORMS_CONFIG: Record<AuthFormKey, AuthFormConfig> = {
     },
     title: "Reset your password",
     subtitle:
-      "Enter the phone number on your account. We’ll text you a 4-digit code.",
+      "Enter the 6-digit code we texted you and choose a new password.",
     submitLabel: "Verify",
     fields: [
       {
         name: "otp",
         type: "otp",
-        otpLength: 4,
+        otpLength: 6,
       },
       {
         name: "new-password",
         label: "New password",
         type: "password",
         placeholder: "At least 8 characters",
+      },
+      {
+        name: "confirm-password",
+        label: "Confirm password",
+        type: "password",
+        placeholder: "Re-enter your new password",
       },
     ],
   },

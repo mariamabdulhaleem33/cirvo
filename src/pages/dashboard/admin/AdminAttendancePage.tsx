@@ -73,7 +73,7 @@ export default function AdminAttendancePage() {
 
   return (
     <section className="space-y-6 w-full">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
             Today’s attendance
@@ -83,7 +83,7 @@ export default function AdminAttendancePage() {
             window end.
           </p>
         </div>
-        <div className="w-1/4">
+        <div className="w-full sm:w-auto sm:min-w-44">
           <Btn
             type="secondary"
             LinkLabel="Export CSV"
@@ -115,10 +115,12 @@ export default function AdminAttendancePage() {
           onStatusChange={setStatusFilter}
         />
 
-        <AdminAttendanceTable
-          records={filteredRecords}
-          onAdjust={setEditingRecord}
-        />
+        <div className="min-w-0 overflow-x-auto">
+          <AdminAttendanceTable
+            records={filteredRecords}
+            onAdjust={setEditingRecord}
+          />
+        </div>
       </div>
 
       <AdjustAttendanceModal

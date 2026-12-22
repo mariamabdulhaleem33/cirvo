@@ -61,7 +61,7 @@ export default function AdminSchedulesPage() {
 
       {/* Tabs + CTA */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-xl border border-[#e8ecf5] bg-white p-1 gap-1">
+        <div className="flex w-full sm:w-auto rounded-xl border border-[#e8ecf5] bg-white p-1 gap-1">
           {AUDIENCE_TABS.map((tab) => {
             const active = audience === tab.key;
             return (
@@ -69,7 +69,7 @@ export default function AdminSchedulesPage() {
                 key={tab.key}
                 type="button"
                 onClick={() => setAudience(tab.key)}
-                className={`h-8 px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                className={`flex-1 sm:flex-none h-8 px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   active
                     ? "bg-[#eef0ff] text-[#4f46e5] border border-[#c7d2fe]"
                     : "text-text-sub hover:text-text-ink"
@@ -84,14 +84,18 @@ export default function AdminSchedulesPage() {
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-button-gradient text-sm font-semibold text-white hover:opacity-95 transition-opacity cursor-pointer"
+          className="inline-flex w-full sm:w-auto justify-center items-center gap-2 h-10 px-5 rounded-xl bg-button-gradient text-sm font-semibold text-white hover:opacity-95 transition-opacity cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           New schedule
         </button>
       </div>
 
-      <WeeklyScheduleGrid events={visibleEvents} />
+      <div className="min-w-0 overflow-x-auto">
+        <div className="min-w-[720px]">
+          <WeeklyScheduleGrid events={visibleEvents} />
+        </div>
+      </div>
 
       <NewScheduleModal
         open={modalOpen}
