@@ -1,27 +1,69 @@
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import { ChevronsUpDown, LogOut } from "lucide-react";
+import Logo from "@/assets/images/Logo.png";
 import {
   DASHBOARD_NAV_BY_ROLE,
   ICON_MAP,
 } from "@/constants/dashboard/navigation";
+import { useLogoutMutation, useMeQuery } from "@/hooks/queries/useAuth";
+import {
+  clearSavedOrgId,
+  extractAuthUser,
+  resolveActiveMembership,
+} from "@/lib/auth";
 import type { UserRole } from "@/types/auth";
-import Logo from "@/assets/images/Logo.png";
-import { ChevronsUpDown, LogOut } from "lucide-react";
 
 interface DashboardSidebarProps {
   role: UserRole;
-  onLogout: () => void;
+  onLogout?: () => void | Promise<void>;
+}
+
+function getInitials(value?: string): string {
+  if (!value) return "U";
+  const parts = value.trim().split(/\s+/);
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
 }
 
 export default function DashboardSidebar({
   role,
   onLogout,
 }: DashboardSidebarProps) {
+  const navigate = useNavigate();
+  const logoutMutation = useLogoutMutation();
+  const { data: meData } = useMeQuery(true);
+
   const groups = DASHBOARD_NAV_BY_ROLE[role] ?? [];
+  const user = extractAuthUser(meData);
+  const activeMembership = resolveActiveMembership(user?.memberships ?? []);
+
+  const orgName = activeMembership?.organization?.name ?? "Mentorship HQ";
+  const timezone = activeMembership?.organization?.timezone ?? "Africa/Cairo";
+  const userName = user?.name ?? "User";
+
+  const handleLogoutClick = async () => {
+    if (logoutMutation.isPending) return;
+
+    try {
+      await logoutMutation.mutateAsync();
+      toast.success("Signed out successfully.");
+    } catch (err) {
+      const apiErr = err as { message?: string };
+      toast.error(apiErr.message ?? "Signed out locally.");
+    } finally {
+      clearSavedOrgId();
+      await onLogout?.();
+      navigate("/auth/signin", { replace: true });
+    }
+  };
 
   return (
-    <aside className="w-64 shrink-0 border-r border-[#e8ecf5] bg-white flex flex-col justify-between sticky top-0 h-screen">
+    <aside className="w-50 shrink-0 border-r border-[#e8ecf5] bg-white flex flex-col justify-between sticky top-0 h-screen">
       <div className="flex-1 overflow-y-auto p-5 space-y-5">
-        <Link to="/" className="shrink-0">
+        <Link to="/" className="shrink-0 block">
           <img src={Logo} className="w-25" alt="cirvo Logo" />
         </Link>
 
@@ -31,14 +73,14 @@ export default function DashboardSidebar({
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-8 h-8 rounded-lg bg-[#eef2ff] text-[#4f46e5] text-xs font-bold flex items-center justify-center shrink-0">
-              M
+              {getInitials(orgName)}
             </span>
             <div className="min-w-0 text-left">
               <p className="text-xs font-bold text-text-ink truncate">
-                Mentorship HQ
+                {orgName}
               </p>
               <p className="text-[11px] text-text-sub truncate capitalize">
-                {role} · Asia/Riyadh
+                {role} · {timezone}
               </p>
             </div>
           </div>
@@ -94,18 +136,18 @@ export default function DashboardSidebar({
             Google Drive connected
           </p>
           <p className="text-[10px] text-text-sub leading-relaxed">
-            Recordings upload automatically to Cirvo Recordings / Mentorship HQ.
+            Recordings upload automatically to Cirvo Recordings / {orgName}.
           </p>
         </div>
 
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-8 h-8 rounded-full bg-[#eef0ff] text-[#4f46e5] text-xs font-bold flex items-center justify-center shrink-0">
-              SA
+              {getInitials(userName)}
             </span>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-text-ink truncate">
-                Sara Al-Amri
+                {userName}
               </p>
               <p className="text-[10px] text-text-sub capitalize">{role}</p>
             </div>
@@ -113,9 +155,10 @@ export default function DashboardSidebar({
 
           <button
             type="button"
-            onClick={onLogout}
+            onClick={handleLogoutClick}
+            disabled={logoutMutation.isPending}
             aria-label="Sign out"
-            className="p-1.5 rounded-lg text-text-sub hover:bg-[#f1f5f9] hover:text-text-ink cursor-pointer"
+            className="p-1.5 rounded-lg text-text-sub hover:bg-[#f1f5f9] hover:text-text-ink disabled:opacity-50 cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
           </button>

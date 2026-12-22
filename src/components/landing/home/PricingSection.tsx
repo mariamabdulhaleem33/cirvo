@@ -14,7 +14,7 @@ export default function PricingSection() {
             {PRICING_HEADER.subtitle}
           </p>
         </div>
-        <PricingCards/>
+        <PricingCards id="month"/>
       </div>
     </section>
   );

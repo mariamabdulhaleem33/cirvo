@@ -1,0 +1,56 @@
+import type { AttendanceStatus } from "@/types/dashboard/attendance";
+
+const STATUS_META: Record<
+  AttendanceStatus,
+  { label: string; dotClass: string; badgeClass: string }
+> = {
+  on_time: {
+    label: "On time",
+    dotClass: "bg-[#10b981]",
+    badgeClass: "bg-[#ecfdf5] text-[#059669]",
+  },
+  late: {
+    label: "Late",
+    dotClass: "bg-[#d97706]",
+    badgeClass: "bg-[#fef3c7] text-[#b45309]",
+  },
+  absent: {
+    label: "Absent",
+    dotClass: "bg-[#ef4444]",
+    badgeClass: "bg-[#fee2e2] text-[#dc2626]",
+  },
+  partial: {
+    label: "Partial",
+    dotClass: "bg-[#2563eb]",
+    badgeClass: "bg-[#dbeafe] text-[#1d4ed8]",
+  },
+  excused: {
+    label: "Excused",
+    dotClass: "bg-[#3b82f6]",
+    badgeClass: "bg-[#eff6ff] text-[#2563eb]",
+  },
+  pending_review: {
+    label: "Pending review",
+    dotClass: "bg-[#ea580c]",
+    badgeClass: "bg-[#ffedd5] text-[#c2410c]",
+  },
+};
+
+interface AttendanceStatusBadgeProps {
+  status: AttendanceStatus;
+}
+
+export default function AttendanceStatusBadge({
+  status,
+}: AttendanceStatusBadgeProps) {
+  const meta = STATUS_META[status];
+
+  return (
+    <span
+      className={` inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${meta.badgeClass}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
+      {meta.label}
+    </span>
+  );
+}

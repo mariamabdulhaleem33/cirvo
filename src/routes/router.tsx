@@ -16,6 +16,26 @@ import Features from "@/pages/landing/Features";
 import About from "@/pages/landing/About";
 import Contact from "@/pages/landing/Contact";
 import Overview from "@/pages/dashboard/admin/Overview";
+import VirtualOffice from "@/pages/dashboard/VirtualOffice";
+import Messages from "@/pages/dashboard/Messages";
+import AdminAttendancePage from "@/pages/dashboard/admin/AdminAttendancePage";
+import MentorStudentsAttendancePage from "@/pages/dashboard/mentor/MentorStudentsAttendancePage";
+import StudentAttendancePage from "@/pages/dashboard/student/StudentAttendancePage";
+import AdminSchedulesPage from "@/pages/dashboard/admin/AdminSchedulesPage";
+import StudentSchedulesPage from "@/pages/dashboard/student/StudentSchedulesPage";
+import AdminReportsPage from "@/pages/dashboard/admin/AdminReportsPage";
+import AdminMembersPage from "@/pages/dashboard/admin/AdminMembersPage";
+import AdminStudentsPage from "@/pages/dashboard/admin/AdminStudentsPage";
+import AdminRoomsPage from "@/pages/dashboard/admin/AdminRoomsPage";
+import RecordingsModuleView from "@/pages/dashboard/RecordingsModuleView";
+import AdminAccessLinksPage from "@/pages/dashboard/admin/AdminAccessLinksPage";
+import AdminAuditLogPage from "@/pages/dashboard/admin/AdminAuditLogPage";
+import AdminPlanBillingPage from "@/pages/dashboard/admin/AdminPlanBillingPage";
+import PreferencesModuleView from "@/pages/dashboard/PreferencesModuleView";
+import MentorHome from "@/pages/dashboard/mentor/Home";
+import StudentHome from "@/pages/dashboard/student/Home";
+import MySessions from "@/pages/dashboard/mentor/MySessions";
+import MentorAttendancePage from "@/pages/dashboard/mentor/MentorAttendancePage";
 
 export const router = createBrowserRouter([
   {
@@ -61,19 +81,19 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="overview" replace /> },
       { path: "overview", element: <Overview /> },
-      { path: "virtual-office", element: <div>Virtual Office</div> },
-      { path: "messages", element: <div>Messages</div> },
-      { path: "attendance", element: <div>Today's Attendance</div> },
-      { path: "schedules", element: <div>Schedules</div> },
-      { path: "reports", element: <div>Reports</div> },
-      { path: "members", element: <div>Members</div> },
-      { path: "rooms", element: <div>Rooms</div> },
-      { path: "recordings", element: <div>Recordings</div> },
-      { path: "students", element: <div>Students</div> },
-      { path: "access-links", element: <div>Access Link</div> },
-      { path: "audit-log", element: <div>Audit Log</div> },
-      { path: "billing", element: <div>Plan & Billing</div> },
-      { path: "settings", element: <div>Settings</div> },
+      { path: "virtual-office", element: <VirtualOffice role="admin" /> },
+      { path: "messages", element: <Messages role="admin" /> },
+      { path: "attendance", element: <AdminAttendancePage /> },
+      { path: "schedules", element: <AdminSchedulesPage /> },
+      { path: "reports", element: <AdminReportsPage /> },
+      { path: "members", element: <AdminMembersPage /> },
+      { path: "students", element: <AdminStudentsPage /> },
+      { path: "rooms", element: <AdminRoomsPage /> },
+      { path: "recordings", element: <RecordingsModuleView /> },
+      { path: "access-links", element: <AdminAccessLinksPage /> },
+      { path: "audit-log", element: <AdminAuditLogPage /> },
+      { path: "billing", element: <AdminPlanBillingPage /> },
+      { path: "settings", element: <PreferencesModuleView role="admin" /> },
     ],
   },
 
@@ -86,14 +106,14 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Navigate to="home" replace /> },
-      { path: "home", element: <div>Mentor Home</div> },
-      { path: "virtual-office", element: <div>Virtual Office</div> },
-      { path: "messages", element: <div>Messages</div> },
-      { path: "sessions", element: <div>My Sessions</div> },
-      { path: "student-attendance", element: <div>Student Attendance</div> },
-      { path: "recordings", element: <div>Recordings</div> },
-      { path: "my-attendance", element: <div>My Attendance</div> },
-      { path: "settings", element: <div>Settings</div> },
+      { path: "home", element: <MentorHome /> },
+      { path: "virtual-office", element: <VirtualOffice role="mentor" /> },
+      { path: "messages", element: <Messages role="mentor" /> },
+      { path: "sessions", element: <MySessions /> },
+      { path: "student-attendance", element: <MentorStudentsAttendancePage /> },
+      { path: "recordings", element: <RecordingsModuleView /> },
+      { path: "my-attendance", element: <MentorAttendancePage /> },
+      { path: "settings", element: <PreferencesModuleView role="mentor" /> },
     ],
   },
 
@@ -106,13 +126,13 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Navigate to="home" replace /> },
-      { path: "home", element: <div>Student Home</div> },
-      { path: "virtual-office", element: <div>Virtual Office</div> },
-      { path: "messages", element: <div>Messages</div> },
-      { path: "schedules", element: <div>My Schedules</div> },
-      { path: "attendance", element: <div>My Attendance</div> },
-      { path: "recordings", element: <div>Recordings</div> },
-      { path: "settings", element: <div>Settings</div> },
+      { path: "home", element: <StudentHome /> },
+      { path: "virtual-office", element: <VirtualOffice role="student" /> },
+      { path: "messages", element: <Messages role="student" /> },
+      { path: "schedules", element: <StudentSchedulesPage /> },
+      { path: "attendance", element: <StudentAttendancePage /> },
+      { path: "recordings", element: <RecordingsModuleView /> },
+      { path: "settings", element: <PreferencesModuleView role="student" /> },
     ],
   },
   {

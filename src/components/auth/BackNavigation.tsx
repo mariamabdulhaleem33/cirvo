@@ -11,7 +11,7 @@ export function BackNavigation({
   onBack?: () => void;
 }) {
   const className =
-    "inline-flex items-center gap-1.5 text-xs font-medium text-text-sub hover:text-text-ink transition-colors cursor-pointer";
+    "inline-flex items-center self-start gap-1.5 text-xs font-medium text-text-sub hover:text-text-ink transition-colors cursor-pointer";
 
   if (onBack) {
     return (

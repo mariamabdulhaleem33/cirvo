@@ -1,7 +1,7 @@
 import { Outlet, useNavigate } from "react-router-dom";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import DashboardTopbar from "@/components/dashboard/DashboardTopbar";
-import { clearAuthSession } from "@/lib/auth";
+// import { clearAuthSession } from "@/lib/auth";
 import type { UserRole } from "@/types/auth";
 
 interface DashboardLayoutProps {
@@ -12,7 +12,7 @@ export default function DashboardLayout({ role }: DashboardLayoutProps) {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    clearAuthSession();
+    // clearAuthSession();
     navigate("/auth/signin", { replace: true });
   };
 

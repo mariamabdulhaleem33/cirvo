@@ -124,7 +124,7 @@ export interface AccessMiniRow {
 export interface ComparisonRowItem {
   id: string;
   label: string;
-  detail: string;
+  detail?: string;
 }
 
 export type UsualRowIconType = "link" | "clock" | "shield" | "chart";

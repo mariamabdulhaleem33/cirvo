@@ -1,0 +1,83 @@
+import { useState } from "react";
+import EmailScheduleModal from "@/components/dashboard/admin/reports/EmailScheduleModal";
+import PunctualityTrendChart from "@/components/dashboard/admin/reports/PunctualityTrendChart";
+import ReportsByMemberTable from "@/components/dashboard/admin/reports/ReportsByMemberTable";
+import ReportsHoursChart from "@/components/dashboard/admin/reports/ReportsHoursChart";
+import { REPORTS_DATA_BY_PERIOD } from "@/constants/dashboard/admin/reportsData";
+import type { ReportPeriod } from "@/types/dashboard/admin/reports";
+
+const PERIOD_TABS: { key: ReportPeriod; label: string }[] = [
+  { key: "daily", label: "Daily" },
+  { key: "weekly", label: "Weekly" },
+  { key: "monthly", label: "Monthly" },
+];
+
+export default function AdminReportsPage() {
+  const [period, setPeriod] = useState<ReportPeriod>("monthly");
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
+
+  const currentData = REPORTS_DATA_BY_PERIOD[period];
+
+  const handleScheduleEmail = (payload: {
+    frequency: string;
+    recipients: string;
+  }) => {
+    console.info("Scheduled report:", payload);
+  };
+
+  return (
+    <section className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
+          Reports
+        </h1>
+        <p className="text-sm text-text-sub">
+          Scheduled vs attended, punctuality and connected time.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="inline-flex rounded-xl border border-[#e8ecf5] bg-white p-1 gap-1">
+          {PERIOD_TABS.map((tab) => {
+            const active = period === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setPeriod(tab.key)}
+                className={`h-8 px-4 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[#eef0ff] text-[#4f46e5] border border-[#c7d2fe]"
+                    : "text-text-sub hover:text-text-ink"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setEmailModalOpen(true)}
+          className="h-10 px-5 rounded-xl bg-linear-to-r from-[#6c63ff] to-[#2589f5] text-sm font-semibold text-white hover:opacity-95 transition-opacity cursor-pointer"
+        >
+          Email schedule
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <ReportsHoursChart data={currentData.hoursData} />
+        <PunctualityTrendChart data={currentData.punctualityTrend} />
+      </div>
+
+      <ReportsByMemberTable rows={currentData.members} />
+
+      <EmailScheduleModal
+        open={emailModalOpen}
+        onClose={() => setEmailModalOpen(false)}
+        onSchedule={handleScheduleEmail}
+      />
+    </section>
+  );
+}

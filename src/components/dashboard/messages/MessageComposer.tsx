@@ -1,0 +1,39 @@
+import { Send } from "lucide-react";
+
+interface MessageComposerProps {
+  value: string;
+  onChange: (value: string) => void;
+  onSend: () => void;
+}
+
+export default function MessageComposer({
+  value,
+  onChange,
+  onSend,
+}: MessageComposerProps) {
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!value.trim()) return;
+        onSend();
+      }}
+      className="p-4 border-t border-[#e8ecf5] flex items-center gap-3"
+    >
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Write a message"
+        className="flex-1 h-11 rounded-xl border border-[#dce3ef] bg-white px-4 text-sm text-text-ink placeholder:text-text-sub focus:outline-none focus:border-[#2589f5]"
+      />
+      <button
+        type="submit"
+        className="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-linear-to-r from-[#5b8df9] to-[#22c3ee] text-sm font-semibold text-white hover:opacity-95 transition-opacity cursor-pointer"
+      >
+        <Send className="w-4 h-4" />
+        Send
+      </button>
+    </form>
+  );
+}

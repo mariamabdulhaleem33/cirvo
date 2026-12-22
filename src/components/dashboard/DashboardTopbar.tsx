@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Bell, LogIn, LogOut, Moon, Search } from "lucide-react";
+import { Bell, LogOut, Moon, Search } from "lucide-react";
 import { DASHBOARD_TOPBAR_BY_ROLE } from "@/constants/dashboard/navigation";
 import type { UserRole } from "@/types/auth";
 import Btn from "../ui/Btn";

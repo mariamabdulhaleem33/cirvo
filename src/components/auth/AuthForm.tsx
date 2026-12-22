@@ -1,4 +1,12 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  useForm,
+  type FieldValues,
+  type Path,
+  type Resolver,
+} from "react-hook-form";
+import type { ZodType } from "zod";
 import Btn from "../ui/Btn";
 import { AUTH_FORMS_CONFIG } from "@/constants/auth/AuthForms";
 import type { AuthFieldConfig, AuthFormKey } from "@/types/auth";
@@ -6,49 +14,89 @@ import { OtpField } from "./OtpField";
 import { PhoneField } from "./PhoneField";
 import { StandardField } from "./StandardField";
 import { BackNavigation } from "./BackNavigation";
+import authLogo from "@/assets/images/authLogo.png";
 
 interface AuthFormProps {
   formKey: AuthFormKey;
   onSubmit?: (values: Record<string, string>) => void | Promise<void>;
+  onValuesChange?: (values: Record<string, string>) => void;
   onBack?: () => void;
   isLoading?: boolean;
   errorMessage?: string | null;
+  warningMessage?: string | null;
+  initialValues?: Record<string, string>;
+  schema?: ZodType<FieldValues>;
 }
 
 export function AuthForm({
   formKey,
+  schema,
   onSubmit,
+  onValuesChange,
   onBack,
   isLoading = false,
   errorMessage,
+  warningMessage,
+  initialValues,
 }: AuthFormProps) {
   const config = AUTH_FORMS_CONFIG[formKey];
-  const [values, setValues] = useState<Record<string, string>>({});
   const [countryCode, setCountryCode] = useState<string>("+20");
   const [visiblePasswords, setVisiblePasswords] = useState<
     Record<string, boolean>
   >({});
 
+  const resolver = useMemo<Resolver<FieldValues> | undefined>(() => {
+    if (!schema) return undefined;
+    return zodResolver(schema as never) as unknown as Resolver<FieldValues>;
+  }, [schema]);
+
+  const {
+    reset,
+    setValue,
+    watch,
+    handleSubmit: rhfHandleSubmit,
+    formState: { errors },
+  } = useForm<FieldValues>({
+    resolver,
+    mode: "onTouched",
+    defaultValues: initialValues ?? {},
+  });
+
+  const watchedValues = watch();
+
   useEffect(() => {
-    setValues({});
+    reset(initialValues ?? {});
     setCountryCode("+20");
     setVisiblePasswords({});
-  }, [formKey]);
+  }, [formKey, initialValues, reset]);
+
+  useEffect(() => {
+    if (!onValuesChange) return;
+    const normalized: Record<string, string> = {};
+    Object.entries(watchedValues).forEach(([key, val]) => {
+      normalized[key] = typeof val === "string" ? val : "";
+    });
+    onValuesChange(normalized);
+  }, [watchedValues, onValuesChange]);
 
   const handleChange = (name: string, value: string) => {
-    setValues((prev) => ({ ...prev, [name]: value }));
+    setValue(name as Path<FieldValues>, value, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
   };
 
   const togglePasswordVisibility = (name: string) => {
     setVisiblePasswords((prev) => ({ ...prev, [name]: !prev[name] }));
   };
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const submitPayload = (rawValues: FieldValues) => {
+    const payload: Record<string, string> = {};
+    Object.entries(rawValues).forEach(([key, val]) => {
+      payload[key] = typeof val === "string" ? val : "";
+    });
 
     const phoneField = config.fields.find((f) => f.type === "tel");
-    const payload: Record<string, string> = { ...values };
-
     if (phoneField && payload[phoneField.name]) {
       payload[`${phoneField.name}-code`] = countryCode;
       payload[`${phoneField.name}-full`] =
@@ -58,24 +106,26 @@ export function AuthForm({
     onSubmit?.(payload);
   };
 
+  const handleLegacySubmit = (e: FormEvent) => {
+    e.preventDefault();
+    submitPayload(watchedValues);
+  };
+
   const renderField = (field: AuthFieldConfig) => {
-    const value = values[field.name] ?? "";
+    const value =
+      typeof watchedValues[field.name] === "string"
+        ? (watchedValues[field.name] as string)
+        : "";
+    const fieldError = errors[field.name]?.message;
 
+    let fieldElement;
     if (field.type === "otp") {
-      return (
-        <OtpField
-          key={field.name}
-          field={field}
-          value={value}
-          onChange={handleChange}
-        />
+      fieldElement = (
+        <OtpField field={field} value={value} onChange={handleChange} />
       );
-    }
-
-    if (field.type === "tel") {
-      return (
+    } else if (field.type === "tel") {
+      fieldElement = (
         <PhoneField
-          key={field.name}
           field={field}
           value={value}
           onChange={handleChange}
@@ -83,47 +133,76 @@ export function AuthForm({
           onCountryCodeChange={setCountryCode}
         />
       );
+    } else {
+      fieldElement = (
+        <StandardField
+          field={field}
+          value={value}
+          onChange={handleChange}
+          isPassword={field.type === "password"}
+          isVisible={!!visiblePasswords[field.name]}
+          onTogglePassword={togglePasswordVisibility}
+          showForgotPasswordLink={config.showForgotPasswordLink}
+        />
+      );
     }
 
     return (
-      <StandardField
-        key={field.name}
-        field={field}
-        value={value}
-        onChange={handleChange}
-        isPassword={field.type === "password"}
-        isVisible={!!visiblePasswords[field.name]}
-        onTogglePassword={togglePasswordVisibility}
-        showForgotPasswordLink={config.showForgotPasswordLink}
-      />
+      <div key={field.name} className="space-y-1 min-w-0">
+        {fieldElement}
+        {typeof fieldError === "string" && fieldError && (
+          <p className="text-xs text-red-600">{fieldError}</p>
+        )}
+      </div>
     );
   };
 
   return (
-    <div className="w-full flex flex-col justify-start items-start bg-bg-primary px-6 sm:px-12 lg:px-15 py-12 lg:py-20 space-y-6">
+    <div className="w-full max-w-4xl lg:max-w-none flex flex-col justify-start items-center lg:items-start bg-bg-primary px-4 sm:px-8 lg:px-14 py-8 sm:py-12 lg:py-16 space-y-5 sm:space-y-6 min-w-0">
       {config.backLink && (
         <BackNavigation backLink={config.backLink} onBack={onBack} />
       )}
 
-      <div className="space-y-3 w-full">
-        <h1 className="text-[1.75rem] font-bold text-text-ink">
+      <img src={authLogo} className="lg:w-0" />
+      <div className="space-y-2.5 w-full">
+        <h1 className="text-2xl sm:text-[1.75rem] text-center lg:text-left font-bold text-text-ink">
           {config.title}
         </h1>
-        <p className="text-sm text-text-sub max-w-sm">{config.subtitle}</p>
+        <p className="text-sm text-text-sub lg:max-w-sm  text-center lg:text-left">
+          {config.subtitle}
+        </p>
       </div>
 
-      {errorMessage && (
-        <div
-          role="alert"
-          className="w-full rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-600"
-        >
-          {errorMessage}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-5 w-full">
+      <form
+        onSubmit={schema ? rhfHandleSubmit(submitPayload) : handleLegacySubmit}
+        noValidate
+        className="space-y-4 sm:space-y-5 w-full min-w-0"
+      >
         {config.fields.map(renderField)}
-        <Btn type="main" label={config.submitLabel} isLoading={isLoading} />
+        <Btn
+          type="main"
+          label={config.submitLabel}
+          isLoading={isLoading}
+          buttonType="submit"
+        />
+
+        {warningMessage && (
+          <div
+            role="status"
+            className="w-full rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
+          >
+            {warningMessage}
+          </div>
+        )}
+
+        {errorMessage && (
+          <div
+            role="alert"
+            className="w-full rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-600"
+          >
+            {errorMessage}
+          </div>
+        )}
       </form>
 
       {formKey === "signin" && (

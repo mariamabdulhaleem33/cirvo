@@ -1,7 +1,7 @@
 import {
   COMPARE_PLANS_DATA,
-  type ComparisonCellValue,
 } from "@/constants/landing/Pricing";
+import type { ComparisonCellValue } from "@/types/landing";
 
 const renderCellValue = (value: ComparisonCellValue, isHighlightedCol: boolean) => {
   if (value === "Included") {
@@ -47,7 +47,7 @@ export default function ComparePlansSection() {
         </div>
 
         <div className="overflow-x-auto rounded-2xl border border-[#e5e7eb] shadow-[0_6px_24px_rgba(15,23,42,0.04)]">
-          <table className="w-full min-w-[680px] border-collapse text-left">
+          <table className="w-full min-w-170 border-collapse text-left">
             <thead>
               <tr className="border-b border-[#e5e7eb]">
                 <th className="w-[34%] bg-white px-6 py-5 align-bottom">

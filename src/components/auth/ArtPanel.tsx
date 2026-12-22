@@ -9,7 +9,7 @@ import Logo from "../ui/Logo";
 
 export default function ArtPanel() {
   return (
-    <div className="w-3/7 bg-card">
+    <div className="w-full bg-card">
       <aside className=" relative h-full hidden lg:flex flex-col justify-between p-6 bg-card text-white overflow-hidden select-none">
         <Logo />
         <img

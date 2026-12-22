@@ -2,7 +2,8 @@ import { Button } from "@base-ui/react";
 import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
 
-const btnStyle= "w-full flex items-center justify-center gap-2 h-10 rounded-lg text-sm font-medium hover:opacity-80 transition-opacity cursor-pointer p-2";
+const btnStyle =
+  "flex items-center justify-center gap-2 h-10 rounded-lg text-sm font-medium hover:opacity-80 transition-opacity cursor-pointer px-4 py-2";
 
 interface BtnProps {
   type: "main" | "secondary";
@@ -10,7 +11,11 @@ interface BtnProps {
   LinkLabel?: string;
   LinkTo?: string;
   isLoading?: boolean;
-  ico?: ReactElement ;
+  ico?: ReactElement;
+  onClick?: () => void;
+  width?: string;
+  className?: string;
+  buttonType?: "button" | "submit";
 }
 
 export default function Btn({
@@ -19,21 +24,42 @@ export default function Btn({
   LinkLabel,
   LinkTo,
   isLoading,
-  ico
+  ico,
+  width = "w-full",
+  className = "",
+  buttonType,
+  onClick,
 }: BtnProps) {
-  return type === "main" ? (
-    <Button
-      type="submit"
-      disabled={isLoading}
-      className={`${btnStyle} shadow-sm text-white bg-button-gradient`}
-    >
-      {ico}
-      {isLoading ? "Please wait..." : label}
-    </Button>
-  ) : (
+  if (type === "main") {
+    const mainClasses = `${btnStyle} ${width} shadow-sm text-white bg-button-gradient ${className}`;
+
+    if (LinkTo && !buttonType) {
+      return (
+        <Link to={LinkTo} onClick={onClick} className={mainClasses}>
+          {ico}
+          {isLoading ? "Please wait..." : label ?? LinkLabel}
+        </Link>
+      );
+    }
+
+    return (
+      <Button
+        type={buttonType || "button"}
+        onClick={onClick}
+        disabled={isLoading}
+        className={mainClasses}
+      >
+        {ico}
+        {isLoading ? "Please wait..." : label}
+      </Button>
+    );
+  }
+
+  return (
     <Link
       to={LinkTo || ""}
-      className={`${btnStyle} border border-text-sub bg-none text-text-sub  flex justify-center items-center`}
+      onClick={onClick}
+      className={`${btnStyle} ${width} border border-text-sub bg-none text-text-sub ${className}`}
     >
       {ico}
       {LinkLabel}

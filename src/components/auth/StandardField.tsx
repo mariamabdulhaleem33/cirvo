@@ -3,6 +3,7 @@ import { Label } from "../ui/label";
 import { Input } from "../ui/input";
 import ShowPassBtn from "../ui/ShowPassBtn";
 import { Link } from "react-router-dom";
+import type { ReactNode } from "react";
 
 
 interface StandardFieldProps extends FieldProps {
@@ -10,6 +11,7 @@ interface StandardFieldProps extends FieldProps {
   isVisible: boolean;
   onTogglePassword: (name: string) => void;
   showForgotPasswordLink?: boolean;
+  error?:ReactNode;
 }
 
 export function StandardField({
@@ -20,6 +22,7 @@ export function StandardField({
   isVisible,
   onTogglePassword,
   showForgotPasswordLink,
+  error
 }: StandardFieldProps) {
   return (
     <div className="space-y-2 w-full flex flex-col items-start">
@@ -48,7 +51,7 @@ export function StandardField({
           />
         )}
       </div>
-
+        {error}
       {isPassword && showForgotPasswordLink && (
         <Link
           to="/auth/forgot-password"

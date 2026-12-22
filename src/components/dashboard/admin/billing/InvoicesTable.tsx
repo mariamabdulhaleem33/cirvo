@@ -1,0 +1,83 @@
+import Btn from "@/components/ui/Btn";
+import type { InvoiceRecord, InvoiceStatus } from "@/types/dashboard/admin/billing";
+
+interface InvoicesTableProps {
+  invoices: InvoiceRecord[];
+  onDownloadPdf: (invoice: InvoiceRecord) => void;
+}
+
+const STATUS_META: Record<
+  InvoiceStatus,
+  { pill: string; dot: string; label: string }
+> = {
+  trial: {
+    pill: "bg-[#eff6ff] text-[#2563eb]",
+    dot: "bg-[#3b82f6]",
+    label: "Trial",
+  },
+  paid: {
+    pill: "bg-[#ecfdf5] text-[#059669]",
+    dot: "bg-[#10b981]",
+    label: "Paid",
+  },
+};
+
+export default function InvoicesTable({
+  invoices,
+  onDownloadPdf,
+}: InvoicesTableProps) {
+  return (
+    <div className="rounded-3xl border border-[#e8ecf5] bg-white p-5 sm:p-6 space-y-4">
+      <h2 className="text-sm font-bold text-text-ink">Invoices</h2>
+
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-160 border-collapse text-left">
+          <thead>
+            <tr className="bg-[#f8fafc] text-xs font-medium text-text-sub">
+              <th className="py-3 px-4 rounded-l-xl">Month</th>
+              <th className="py-3 px-3">Plan</th>
+              <th className="py-3 px-3">Amount</th>
+              <th className="py-3 px-3">Status</th>
+              <th className="py-3 px-4 rounded-r-xl text-right" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#eef2f7]">
+            {invoices.map((invoice) => {
+              const badge = STATUS_META[invoice.status];
+              return (
+                <tr key={invoice.id} className="hover:bg-[#fafcff]">
+                  <td className="py-3.5 px-4 text-xs font-medium text-text-ink whitespace-nowrap">
+                    {invoice.month}
+                  </td>
+                  <td className="py-3.5 px-3 text-xs text-text-ink whitespace-nowrap">
+                    {invoice.planTransition}
+                  </td>
+                  <td className="py-3.5 px-3 text-xs font-medium text-text-ink tabular-nums whitespace-nowrap">
+                    {invoice.amount}
+                  </td>
+                  <td className="py-3.5 px-3 whitespace-nowrap">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${badge.pill}`}
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
+                      {badge.label}
+                    </span>
+                  </td>
+                  <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                    <Btn
+                      type="secondary"
+                      LinkLabel="PDF"
+                      LinkTo={invoice.pdfUrl || "#"}
+                      onClick={() => onDownloadPdf(invoice)}
+                      width="w-auto px-4"
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
