@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, Download, X } from "lucide-react";
+import { useSettings } from "@/context/SettingsContext";
 
 interface CsvReadyModalProps {
   open: boolean;
@@ -14,6 +15,8 @@ export default function CsvReadyModal({
   fileName = "attendance.csv",
   onClose,
 }: CsvReadyModalProps) {
+  const { t } = useSettings();
+
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -44,25 +47,23 @@ export default function CsvReadyModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-4">
-      <div className="w-full max-w-2xl rounded-3xl border border-[#e2e8f0] bg-white p-6 shadow-xl space-y-5">
+      <div className="w-full max-w-2xl rounded-3xl border border-[#e2e8f0] dark:border-white/15 bg-white dark:bg-bg-secondary p-6 shadow-xl space-y-5">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-xl font-bold text-text-ink">CSV ready</h2>
-            <p className="text-sm text-text-sub">
-              Copy it into a spreadsheet or download the file. Respects your role and timezone.
-            </p>
+            <h2 className="text-xl font-bold text-text-ink">{t("CSV ready", "ملف CSV جاهز")}</h2>
+            <p className="text-sm text-text-sub">{t("Copy it into a spreadsheet or download the file. Respects your role and timezone.", "انسخه في جدول بيانات أو حمّل الملف. يحترم دورك ومنطقتك الزمنية.")}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close CSV modal"
-            className="rounded-lg p-1.5 text-text-sub hover:bg-[#f1f5f9] cursor-pointer"
+            aria-label={t("Close CSV modal", "إغلاق نافذة CSV")}
+            className="rounded-lg p-1.5 text-text-sub hover:bg-[#f1f5f9] dark:bg-white/5 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <pre className="h-64 overflow-auto rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-4 text-xs leading-relaxed text-text-ink font-mono whitespace-pre">
+        <pre className="h-64 overflow-auto rounded-2xl border border-[#e2e8f0] dark:border-white/15 bg-[#f8fafc] dark:bg-white/5 p-4 text-xs leading-relaxed text-text-ink font-mono whitespace-pre">
           {csvText}
         </pre>
 
@@ -70,19 +71,15 @@ export default function CsvReadyModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-xl border border-[#dce3ef] bg-white text-sm font-medium text-text-ink hover:bg-[#f8fafc] cursor-pointer"
-          >
-            Close
-          </button>
+            className="h-10 px-4 rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary text-sm font-medium text-text-ink hover:bg-[#f8fafc] dark:bg-white/5 cursor-pointer"
+          >{t("Close", "إغلاق")}</button>
 
           <button
             type="button"
             onClick={handleDownload}
-            className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-[#dce3ef] bg-white text-sm font-medium text-text-ink hover:bg-[#f8fafc] cursor-pointer"
+            className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary text-sm font-medium text-text-ink hover:bg-[#f8fafc] dark:bg-white/5 cursor-pointer"
           >
-            <Download className="w-4 h-4" />
-            Download CSV
-          </button>
+            <Download className="w-4 h-4" />{t("Download CSV", "تحميل CSV")}</button>
 
           <button
             type="button"
@@ -91,9 +88,7 @@ export default function CsvReadyModal({
           >
             {copied ? (
               <>
-                <Check className="w-4 h-4" />
-                Copied
-              </>
+                <Check className="w-4 h-4" />{t("Copied", "تم النسخ")}</>
             ) : (
               <>
                 <Copy className="w-4 h-4" />

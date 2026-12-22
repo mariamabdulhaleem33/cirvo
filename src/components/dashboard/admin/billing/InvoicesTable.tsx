@@ -1,5 +1,6 @@
 import Btn from "@/components/ui/Btn";
 import type { InvoiceRecord, InvoiceStatus } from "@/types/dashboard/admin/billing";
+import { useSettings } from "@/context/SettingsContext";
 
 interface InvoicesTableProps {
   invoices: InvoiceRecord[];
@@ -26,26 +27,28 @@ export default function InvoicesTable({
   invoices,
   onDownloadPdf,
 }: InvoicesTableProps) {
+  const { t } = useSettings();
+
   return (
-    <div className="rounded-3xl border border-[#e8ecf5] bg-white p-5 sm:p-6 space-y-4">
-      <h2 className="text-sm font-bold text-text-ink">Invoices</h2>
+    <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-5 sm:p-6 space-y-4">
+      <h2 className="text-sm font-bold text-text-ink">{t("Invoices", "الفواتير")}</h2>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-160 border-collapse text-left">
+        <table className="w-full min-w-160 border-collapse text-start">
           <thead>
-            <tr className="bg-[#f8fafc] text-xs font-medium text-text-sub">
-              <th className="py-3 px-4 rounded-l-xl">Month</th>
-              <th className="py-3 px-3">Plan</th>
-              <th className="py-3 px-3">Amount</th>
-              <th className="py-3 px-3">Status</th>
-              <th className="py-3 px-4 rounded-r-xl text-right" />
+            <tr className="bg-[#f8fafc] dark:bg-white/5 text-xs font-medium text-text-sub">
+              <th className="py-3 px-4 rounded-s-xl">{t("Month", "الشهر")}</th>
+              <th className="py-3 px-3">{t("Plan", "الخطة")}</th>
+              <th className="py-3 px-3">{t("Amount", "المبلغ")}</th>
+              <th className="py-3 px-3">{t("Status", "الحالة")}</th>
+              <th className="py-3 px-4 rounded-e-xl text-end" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#eef2f7]">
+          <tbody className="divide-y divide-[#eef2f7] dark:divide-white/5">
             {invoices.map((invoice) => {
               const badge = STATUS_META[invoice.status];
               return (
-                <tr key={invoice.id} className="hover:bg-[#fafcff]">
+                <tr key={invoice.id} className="hover:bg-[#fafcff] dark:hover:bg-white/5">
                   <td className="py-3.5 px-4 text-xs font-medium text-text-ink whitespace-nowrap">
                     {invoice.month}
                   </td>
@@ -63,7 +66,7 @@ export default function InvoicesTable({
                       {badge.label}
                     </span>
                   </td>
-                  <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                  <td className="py-3.5 px-4 text-end whitespace-nowrap">
                     <Btn
                       type="secondary"
                       LinkLabel="PDF"

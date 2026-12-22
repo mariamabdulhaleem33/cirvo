@@ -2,6 +2,7 @@ import type {
   AuthMembership,
   AuthState,
   AuthUser,
+  CurrentUserData,
   MeResponse,
   UserRole,
 } from "@/types/auth";
@@ -42,11 +43,16 @@ export function extractAuthUser(
       : (payload as MeResponse);
 
   if ("user" in raw && raw.user && typeof raw.user === "object") {
+    const rawUser = raw.user as AuthUser;
+    const rawContainer = raw as MeResponse & { memberships?: AuthMembership[] };
     return {
-      ...raw.user,
-      memberships: raw.user.memberships ?? raw.memberships ?? [],
+      ...rawUser,
+      id: rawUser.id ?? "",
+      memberships:
+        rawUser.memberships ?? rawContainer.memberships ?? [],
       two_factor_required:
-        raw.user.two_factor_required ?? raw.two_factor_required,
+        rawUser.two_factor_required ??
+        (rawContainer.data as CurrentUserData | undefined)?.two_factor_required,
     };
   }
 

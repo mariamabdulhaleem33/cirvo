@@ -3,24 +3,28 @@ import {
   DRIVE_RECORDINGS_FEATURE,
   STATUS_STYLES,
 } from "@/constants/landing/LandingHome";
+import { useLocalized } from "@/context/SettingsContext";
 import Check from "@/components/ui/Check";
+
 export default function DriveRecordingsSection() {
+  const feature = useLocalized(DRIVE_RECORDINGS_FEATURE);
+
   return (
-    <section className="w-full bg-bg-primary py-16">
-      <div className="max-w-7xl mx-auto px-8 flex items-center justify-between gap-12">
-        <div className="w-[52%] flex justify-start">
-          <div className="w-full max-w-135 rounded-3xl bg-linear-to-br from-[#eaf5fb] to-[#e1eefb] p-6">
-            <div className="rounded-2xl bg-white p-4 space-y-3 shadow-2xs">
-              {DRIVE_RECORDINGS_FEATURE.items.map((item) => {
+    <section className="w-full bg-bg-primary py-14 sm:py-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col-reverse lg:flex-row items-center justify-between gap-10 lg:gap-12">
+        <div className="w-full lg:w-[52%] flex justify-center lg:justify-start">
+          <div className="w-full max-w-135 rounded-3xl bg-linear-to-br from-[#eaf5fb] to-[#e1eefb] dark:from-white/5 dark:to-white/10 p-4 sm:p-6">
+            <div className="rounded-2xl bg-white dark:bg-bg-secondary p-4 space-y-3 shadow-2xs">
+              {feature.items.map((item) => {
                 const style = STATUS_STYLES[item.statusType];
 
                 return (
                   <div
                     key={item.id}
-                    className="rounded-xl bg-[#f4f6f9] px-4 py-3 flex items-center justify-between gap-4"
+                    className="rounded-xl bg-[#f4f6f9] dark:bg-white/5 px-4 py-3 flex items-center justify-between gap-4"
                   >
                     <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <div className="w-9 h-9 rounded-lg bg-[#e2f1f8] text-[#2b8a9e] flex items-center justify-center shrink-0 mt-0.5">
+                      <div className="w-9 h-9 rounded-lg bg-[#e2f1f8] dark:bg-[#2b8a9e]/20 text-[#2b8a9e] dark:text-[#67e8f9] flex items-center justify-center shrink-0 mt-0.5">
                         <Video className="w-4 h-4" />
                       </div>
 
@@ -33,7 +37,7 @@ export default function DriveRecordingsSection() {
                         </p>
 
                         {typeof item.progress === "number" && (
-                          <div className="w-44 h-1.5 rounded-full bg-[#dde2ec] overflow-hidden mt-1.5">
+                          <div className="w-full max-w-44 h-1.5 rounded-full bg-[#dde2ec] dark:bg-white/10 overflow-hidden mt-1.5">
                             <div
                               style={{ width: `${item.progress}%` }}
                               className={`h-full rounded-full ${style.bar ?? "bg-[#2563eb]"}`}
@@ -58,17 +62,17 @@ export default function DriveRecordingsSection() {
           </div>
         </div>
 
-        <div className="w-[46%] space-y-4">
-          <h2 className="text-[2rem] leading-tight font-bold tracking-tight text-text-ink max-w-md">
-            {DRIVE_RECORDINGS_FEATURE.title}
+        <div className="w-full lg:w-[46%] space-y-4 text-center lg:text-start flex flex-col items-center lg:items-start">
+          <h2 className="text-2xl sm:text-[2rem] leading-tight font-bold tracking-tight text-text-ink max-w-md">
+            {feature.title}
           </h2>
 
           <p className="text-md leading-relaxed text-text-sub max-w-md">
-            {DRIVE_RECORDINGS_FEATURE.description}
+            {feature.description}
           </p>
 
-          <ul className="space-y-3 pt-2">
-            {DRIVE_RECORDINGS_FEATURE.bullets.map((bullet) => (
+          <ul className="space-y-3 pt-2 text-start">
+            {feature.bullets.map((bullet) => (
               <li
                 key={bullet}
                 className="flex items-start gap-3 text-sm leading-relaxed text-text-ink"

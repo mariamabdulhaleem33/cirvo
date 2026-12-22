@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSettings } from "@/context/SettingsContext";
 import Btn from "@/components/ui/Btn";
 import AttendancePolicyCard from "@/components/dashboard/preferences/AttendancePolicyCard";
 import AppearanceSecurityCard from "@/components/dashboard/preferences/AppearanceSecurityCard";
@@ -16,6 +17,7 @@ export default function PreferencesModuleView({
 }: {
   role: PreferencesRole;
 }) {
+  const { t } = useSettings();
   const [prefs, setPrefs] = useState<AdminPreferencesState>(
     INITIAL_ADMIN_PREFERENCES,
   );
@@ -54,25 +56,28 @@ export default function PreferencesModuleView({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
-            Preferences
+            {t("Preferences", "التفضيلات")}
           </h1>
           <p className="text-sm text-text-sub">
-            Organization rules that shape attendance and access.
+            {t(
+              "Organization rules that shape attendance and access.",
+              "قواعد المؤسسة اللي بتحدد الحضور والوصول."
+            )}
           </p>
         </div>
-        <div className="w-1/4">
-          <Btn type="main" label="Save change" onClick={handleSave} />
+        <div className="w-full sm:w-auto sm:min-w-40">
+          <Btn type="main" label={t("Save changes", "حفظ التغييرات")} onClick={handleSave} />
         </div>
       </div>
 
       {savedNotice && (
-        <div className="rounded-2xl border border-[#bbf7d0] bg-[#ecfdf5] px-4 py-3 text-xs font-medium text-[#059669]">
-          Organization preferences saved.
+        <div className="rounded-2xl border border-[#bbf7d0] dark:border-[#059669]/30 bg-[#ecfdf5] dark:bg-[#059669]/10 px-4 py-3 text-xs font-medium text-[#059669] dark:text-[#34d399]">
+          {t("Organization preferences saved.", "تم حفظ تفضيلات المؤسسة.")}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-5 items-start">
-        <div className="gap-6 grid grid-cols-2">
+        <div className="gap-6 grid grid-cols-1 lg:grid-cols-2">
           <AttendancePolicyCard
             prefs={prefs}
             onUpdateField={updateField}

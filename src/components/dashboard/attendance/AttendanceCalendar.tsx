@@ -35,7 +35,7 @@ const DAY_STYLE: Record<
     label: "Partial",
   },
   excused: {
-    cell: "bg-[#f1f5f9] text-[#475569]",
+    cell: "bg-[#f1f5f9] dark:bg-white/5 text-[#475569]",
     dot: "bg-[#64748b]",
     label: "Excused",
   },
@@ -59,7 +59,7 @@ export default function AttendanceCalendar({
   days,
 }: AttendanceCalendarProps) {
   return (
-    <div className="rounded-3xl border border-[#e8ecf5] bg-white p-5 sm:p-6 flex flex-col justify-between space-y-5 min-w-0">
+    <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-5 sm:p-6 flex flex-col justify-between space-y-5 min-w-0">
       <div className="space-y-4">
         <h2 className="text-base font-bold text-text-ink">{monthLabel}</h2>
 
@@ -83,7 +83,7 @@ export default function AttendanceCalendar({
               <div
                 key={`${item.day}-${idx}`}
                 className={`h-12 rounded-xl flex flex-col items-center justify-center gap-1 text-xs font-medium tabular-nums ${
-                  meta ? meta.cell : "bg-[#f8fafc] text-text-sub"
+                  meta ? meta.cell : "bg-[#f8fafc] dark:bg-white/5 text-text-sub"
                 } ${item.isToday ? "ring-2 ring-[#2563eb]" : ""}`}
               >
                 <span>{item.day}</span>
@@ -96,7 +96,7 @@ export default function AttendanceCalendar({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-[#f1f5f9] text-xs text-text-sub">
+      <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-[#f1f5f9] dark:border-white/10 text-xs text-text-sub">
         {LEGEND_ITEMS.map((status) => (
           <span key={status} className="inline-flex items-center gap-1.5">
             <span

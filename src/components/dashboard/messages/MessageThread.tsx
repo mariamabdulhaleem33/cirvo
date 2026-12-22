@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ChatMessage } from "@/types/dashboard/messages";
+import { useSettings } from "@/context/SettingsContext";
 
 interface MessageThreadProps {
   title: string;
@@ -7,6 +8,8 @@ interface MessageThreadProps {
 }
 
 export default function MessageThread({ title, messages }: MessageThreadProps) {
+  const { t } = useSettings();
+
   const listRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -21,7 +24,7 @@ export default function MessageThread({ title, messages }: MessageThreadProps) {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col h-full">
-      <div className="px-5 py-3.5 border-b border-[#e8ecf5] shrink-0">
+      <div className="px-5 py-3.5 border-b border-[#e8ecf5] dark:border-white/10 shrink-0">
         <h2 className="text-sm font-bold text-text-ink">{title}</h2>
       </div>
 
@@ -30,7 +33,7 @@ export default function MessageThread({ title, messages }: MessageThreadProps) {
         className="flex-1 min-h-0 p-5 space-y-4 overflow-y-auto"
       >
         {messages.length === 0 ? (
-          <p className="text-xs text-text-sub">No messages in this thread yet.</p>
+          <p className="text-xs text-text-sub">{t("No messages in this thread yet.", "لا توجد رسائل في هذه المحادثة بعد.")}</p>
         ) : (
           messages.map((msg) =>
             msg.isOwn ? (
@@ -54,7 +57,7 @@ export default function MessageThread({ title, messages }: MessageThreadProps) {
                       {msg.senderName}
                     </span>
                   </div>
-                  <div className="rounded-2xl bg-[#f1f5f9] px-4 py-2.5 text-sm text-text-ink">
+                  <div className="rounded-2xl bg-[#f1f5f9] dark:bg-white/5 px-4 py-2.5 text-sm text-text-ink">
                     {msg.text}
                   </div>
                 </div>

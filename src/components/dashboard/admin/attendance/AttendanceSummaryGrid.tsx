@@ -1,4 +1,5 @@
 import { ATTENDANCE_SUMMARY_ITEMS } from "@/constants/dashboard/admin/attendanceAdminData";
+import { useLocalized } from "@/context/SettingsContext";
 import type { AttendanceStatus } from "@/types/dashboard/attendance";
 
 interface AttendanceSummaryGridProps {
@@ -12,14 +13,16 @@ export default function AttendanceSummaryGrid({
   activeStatus,
   onToggleStatus,
 }: AttendanceSummaryGridProps) {
+  const summaryItems = useLocalized(ATTENDANCE_SUMMARY_ITEMS);
+
   return (
-    <div className="grid grid-cols-2  sm:grid-cols-3 lg:grid-cols-6 gap-4">
-      {ATTENDANCE_SUMMARY_ITEMS.map((item) => (
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+      {summaryItems.map((item) => (
         <button
           key={item.status}
           type="button"
           onClick={() => onToggleStatus(item.status)}
-          className={`bg-bg-secondary text-left rounded-2xl p-2 transition-colors cursor-pointer ${
+          className={`bg-bg-secondary text-start rounded-2xl p-3 sm:p-2 transition-colors cursor-pointer ${
             activeStatus === item.status
               ? "border border-text-hint"
               : "border-none"

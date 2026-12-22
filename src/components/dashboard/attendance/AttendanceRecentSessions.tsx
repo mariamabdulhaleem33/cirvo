@@ -1,5 +1,6 @@
 import AttendanceStatusBadge from "@/components/dashboard/attendance/AttendanceStatusBadge";
 import type { AttendanceSessionRow } from "@/types/dashboard/attendance";
+import { useSettings } from "@/context/SettingsContext";
 
 interface AttendanceRecentSessionsProps {
   sessions: AttendanceSessionRow[];
@@ -10,11 +11,13 @@ export default function AttendanceRecentSessions({
   sessions,
   showReviewStatus = false,
 }: AttendanceRecentSessionsProps) {
-  return (
-    <div className="rounded-3xl border border-[#e8ecf5] bg-white p-5 sm:p-6 space-y-4 min-w-0">
-      <h2 className="text-base font-bold text-text-ink">Recent sessions</h2>
+  const { t } = useSettings();
 
-      <div className="divide-y divide-[#eef2f7]">
+  return (
+    <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-5 sm:p-6 space-y-4 min-w-0">
+      <h2 className="text-base font-bold text-text-ink">{t("Recent sessions", "الجلسات الأخيرة")}</h2>
+
+      <div className="divide-y divide-[#eef2f7] dark:divide-white/5">
         {sessions.map((session) => (
           <div
             key={session.id}
@@ -37,9 +40,7 @@ export default function AttendanceRecentSessions({
 
               {showReviewStatus && session.reviewSent ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff6ff] px-2.5 py-1 text-xs font-medium text-[#2563eb]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#2563eb]" />
-                  Review request sent
-                </span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#2563eb]" />{t("Review request sent", "تم إرسال طلب المراجعة")}</span>
               ) : (
                 !(showReviewStatus && session.status === "late") && (
                   <AttendanceStatusBadge status={session.status} />

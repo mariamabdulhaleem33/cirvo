@@ -2,6 +2,7 @@ import { Video } from "lucide-react";
 import RecordingUploadBadge from "@/components/dashboard/recordings/RecordingUploadBadge";
 import type { RecordingItem } from "@/types/dashboard/recordings";
 import Btn from "@/components/ui/Btn";
+import { useSettings } from "@/context/SettingsContext";
 
 interface RecordingsTableProps {
   items: RecordingItem[];
@@ -14,23 +15,25 @@ export default function RecordingsTable({
   onRetryUpload,
   onOpenInDrive,
 }: RecordingsTableProps) {
+  const { t } = useSettings();
+
   return (
-    <div className="rounded-3xl border border-[#e8ecf5] bg-white p-3 sm:p-4">
+    <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-3 sm:p-4">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-195 border-collapse text-left">
+        <table className="w-full min-w-195 border-collapse text-start">
           <thead>
-            <tr className="bg-[#f8fafc] text-xs font-medium text-text-sub">
-              <th className="py-3 px-4 rounded-l-xl">Session</th>
-              <th className="py-3 px-3">Host</th>
-              <th className="py-3 px-3">Duration</th>
-              <th className="py-3 px-3">Size</th>
-              <th className="py-3 px-3">Upload</th>
-              <th className="py-3 px-4 rounded-r-xl text-right" />
+            <tr className="bg-[#f8fafc] dark:bg-white/5 text-xs font-medium text-text-sub">
+              <th className="py-3 px-4 rounded-s-xl">{t("Session", "الجلسة")}</th>
+              <th className="py-3 px-3">{t("Host", "المضيف")}</th>
+              <th className="py-3 px-3">{t("Duration", "المدة")}</th>
+              <th className="py-3 px-3">{t("Size", "الحجم")}</th>
+              <th className="py-3 px-3">{t("Upload", "الرفع")}</th>
+              <th className="py-3 px-4 rounded-e-xl text-end" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#eef2f7]">
+          <tbody className="divide-y divide-[#eef2f7] dark:divide-white/5">
             {items.map((item) => (
-              <tr key={item.id} className="hover:bg-[#fafcff]">
+              <tr key={item.id} className="hover:bg-[#fafcff] dark:hover:bg-white/5">
                 <td className="py-3.5 px-4">
                   <div className="flex items-center gap-3">
                     <div className="h-9 w-9 rounded-xl bg-[#eff6ff] text-[#2563eb] flex items-center justify-center shrink-0">
@@ -59,11 +62,11 @@ export default function RecordingsTable({
                 <td className="py-3.5 px-3">
                   <RecordingUploadBadge item={item} />
                 </td>
-                <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                <td className="py-3.5 px-4 text-end whitespace-nowrap">
                   {item.status === "uploaded" && (
                     <Btn
                       type="secondary"
-                      LinkLabel="Open in Drive"
+                      LinkLabel={t("Open in Drive", "فتح في Drive")}
                       LinkTo={item.driveUrl || "#"}
                       onClick={() => onOpenInDrive(item)}
                       width="w-auto px-4"
@@ -73,7 +76,7 @@ export default function RecordingsTable({
                   {item.status === "failed" && (
                     <Btn
                       type="main"
-                      label="Retry upload"
+                      label={t("Retry upload", "إعادة الرفع")}
                       onClick={() => onRetryUpload(item.id)}
                       width="w-auto px-4"
                     />

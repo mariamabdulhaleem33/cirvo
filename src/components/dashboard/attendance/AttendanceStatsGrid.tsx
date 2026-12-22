@@ -27,7 +27,7 @@ export default function AttendanceStatsGrid({ items }: AttendanceStatsGridProps)
         ) : (
           <div
             key={item.id}
-            className="rounded-2xl border border-[#e8ecf5] bg-white p-5 flex flex-col justify-between min-h-30 min-w-0"
+            className="rounded-2xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-5 flex flex-col justify-between min-h-30 min-w-0"
           >
             <p className="text-xs font-medium text-text-sub">{item.label}</p>
             <p className="text-3xl font-bold text-text-ink tabular-nums">

@@ -1,5 +1,6 @@
 import { Check, Clock, Link2, ShieldAlert, TrendingUp, X } from "lucide-react";
 import { DETAILS_COMPARISON_DATA } from "@/constants/landing/Features";
+import { useLocalized } from "@/context/SettingsContext";
 import type { UsualRowIconType } from "@/types/landing";
 
 const USUAL_ICON_MAP: Record<UsualRowIconType, typeof Link2> = {
@@ -10,21 +11,23 @@ const USUAL_ICON_MAP: Record<UsualRowIconType, typeof Link2> = {
 };
 
 export default function DetailsComparisonSection() {
-  const { usualSheet, withCirvo } = DETAILS_COMPARISON_DATA;
+  const { heading, subheading, usualSheet, withCirvo } = useLocalized(
+    DETAILS_COMPARISON_DATA
+  );
 
   return (
-    <section className="w-full bg-bg-primary py-20">
-      <div className="max-w-6xl mx-auto px-6 sm:px-8 space-y-12">
+    <section className="w-full bg-bg-primary py-14 sm:py-20">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
         <div className="text-center max-w-xl mx-auto space-y-2">
           <h2 className="text-2xl sm:text-[2rem] font-bold tracking-tight text-text-ink">
-            {DETAILS_COMPARISON_DATA.heading}
+            {heading}
           </h2>
           <p className="text-xs sm:text-sm text-text-sub">
-            {DETAILS_COMPARISON_DATA.subheading}
+            {subheading}
           </p>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-          <div className="rounded-3xl bg-white p-6 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.04)] flex flex-col justify-between space-y-7">
+          <div className="rounded-3xl bg-white dark:bg-bg-secondary dark:border dark:border-white/10 p-6 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.04)] dark:shadow-none flex flex-col justify-between space-y-7">
             <h3 className="text-center text-sm sm:text-base font-bold text-text-ink">
               {usualSheet.title}
             </h3>
@@ -35,7 +38,7 @@ export default function DetailsComparisonSection() {
                 return (
                   <div
                     key={row.id}
-                    className="grid grid-cols-[155px_24px_1fr] sm:grid-cols-[175px_24px_1fr] items-center gap-3"
+                    className="grid grid-cols-[auto_24px_1fr] items-center gap-3"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="w-7 h-7 rounded-lg bg-[#eef0f8] text-[#5358d9] flex items-center justify-center shrink-0">

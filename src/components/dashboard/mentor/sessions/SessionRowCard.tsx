@@ -4,6 +4,7 @@ import type {
   MentorSessionStatus,
   SessionAccentTone,
 } from "@/types/dashboard/mentor/sessions";
+import { useSettings } from "@/context/SettingsContext";
 
 const ACCENT_BAR: Record<SessionAccentTone, string> = {
   purple: "bg-[#6d5dfc]",
@@ -25,10 +26,12 @@ interface SessionRowCardProps {
 }
 
 export function SessionRowCard({ session }: SessionRowCardProps) {
+  const { t } = useSettings();
+
   const badge = STATUS_BADGE[session.status];
 
   return (
-    <div className="rounded-2xl border border-[#e5e7eb] bg-white px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between min-w-0">
+    <div className="rounded-2xl border border-[#e5e7eb] dark:border-white/10 bg-white dark:bg-bg-secondary px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between min-w-0">
       <div className="flex items-start sm:items-center gap-4 sm:gap-6 min-w-0">
         <span className="w-14 text-xs sm:text-sm text-text-sub shrink-0">
           {session.dayLabel}
@@ -49,7 +52,7 @@ export function SessionRowCard({ session }: SessionRowCardProps) {
           </div>
         </div>
 
-        <span className="hidden md:inline-block text-xs sm:text-sm text-text-sub shrink-0 ml-2">
+        <span className="hidden md:inline-block text-xs sm:text-sm text-text-sub shrink-0 ms-2">
           {session.attendanceSummary}
         </span>
       </div>
@@ -69,17 +72,17 @@ export function SessionRowCard({ session }: SessionRowCardProps) {
           {session.status === "done" && (
             <Btn
               type="secondary"
-              LinkLabel="Recording"
+              LinkLabel={t("Recording", "التسجيل")}
               LinkTo={session.recordingTo ?? "/mentor/recordings"}
               width="w-auto"
-              className="border-[#d1d5db] text-text-ink bg-white hover:bg-slate-50 hover:opacity-100"
+              className="border-[#d1d5db] text-text-ink bg-white dark:bg-bg-secondary hover:bg-slate-50 hover:opacity-100"
             />
           )}
 
           {session.status === "today" && (
             <Btn
               type="main"
-              label="Join"
+              label={t("Join", "انضمام")}
               LinkTo={session.joinTo ?? "/mentor/virtual-office"}
               width="w-auto"
             />
@@ -88,10 +91,10 @@ export function SessionRowCard({ session }: SessionRowCardProps) {
           {session.status === "upcoming" && (
             <Btn
               type="secondary"
-              LinkLabel="Details"
+              LinkLabel={t("Details", "التفاصيل")}
               LinkTo={session.detailsTo ?? `/mentor/sessions/${session.id}`}
               width="w-auto"
-              className="border-[#d1d5db] text-text-ink bg-white hover:bg-slate-50 hover:opacity-100"
+              className="border-[#d1d5db] text-text-ink bg-white dark:bg-bg-secondary hover:bg-slate-50 hover:opacity-100"
             />
           )}
         </div>

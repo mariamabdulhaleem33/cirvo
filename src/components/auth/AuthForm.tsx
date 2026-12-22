@@ -15,6 +15,7 @@ import { PhoneField } from "./PhoneField";
 import { StandardField } from "./StandardField";
 import { BackNavigation } from "./BackNavigation";
 import authLogo from "@/assets/images/authLogo.png";
+import { useLocalized, useSettings } from "@/context/SettingsContext";
 
 interface AuthFormProps {
   formKey: AuthFormKey;
@@ -39,7 +40,8 @@ export function AuthForm({
   warningMessage,
   initialValues,
 }: AuthFormProps) {
-  const config = AUTH_FORMS_CONFIG[formKey];
+  const config = useLocalized(AUTH_FORMS_CONFIG[formKey]);
+  const { t } = useSettings();
   const [countryCode, setCountryCode] = useState<string>("+20");
   const [visiblePasswords, setVisiblePasswords] = useState<
     Record<string, boolean>
@@ -176,12 +178,12 @@ export function AuthForm({
         <BackNavigation backLink={config.backLink} onBack={onBack} />
       )}
 
-      <img src={authLogo} className="lg:w-0" />
+      <img src={authLogo} alt="cirvo" className="w-24 lg:hidden" />
       <div className="space-y-2.5 w-full">
-        <h1 className="text-2xl sm:text-[1.75rem] text-center lg:text-left font-bold text-text-ink">
+        <h1 className="text-2xl sm:text-[1.75rem] text-center lg:text-start font-bold text-text-ink">
           {config.title}
         </h1>
-        <p className="text-sm text-text-sub lg:max-w-sm  text-center lg:text-left">
+        <p className="text-sm text-text-sub lg:max-w-sm  text-center lg:text-start">
           {config.subtitle}
         </p>
       </div>
@@ -202,7 +204,7 @@ export function AuthForm({
         {warningMessage && (
           <div
             role="status"
-            className="w-full rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
+            className="w-full rounded-xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-300"
           >
             {warningMessage}
           </div>
@@ -211,7 +213,7 @@ export function AuthForm({
         {errorMessage && (
           <div
             role="alert"
-            className="w-full rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-600"
+            className="w-full rounded-xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-400"
           >
             {errorMessage}
           </div>
@@ -221,7 +223,7 @@ export function AuthForm({
       {formKey === "signin" && (
         <div className="flex justify-center text-sm items-center gap-3 w-full text-text-sub rounded-lg">
           <hr className="flex-1 h-0.5 bg-text-sub" />
-          <span>or</span>
+          <span>{t("or", "أو")}</span>
           <hr className="flex-1 h-0.5 bg-text-sub" />
         </div>
       )}

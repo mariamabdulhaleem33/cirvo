@@ -1,11 +1,12 @@
 import { Calendar } from "lucide-react";
 import { SIX_PARTS_DATA } from "@/constants/landing/Features";
+import { useLocalized } from "@/context/SettingsContext";
 
 export default function SchedulesCard() {
-  const { schedules } = SIX_PARTS_DATA;
+  const { schedules } = useLocalized(SIX_PARTS_DATA);
 
   return (
-    <div className="rounded-2xl border border-[#e6e8f0] bg-bg-secondary p-5 flex flex-col justify-between space-y-5 shadow-2xs">
+    <div className="rounded-2xl border border-[#e6e8f0] dark:border-white/10 bg-bg-secondary p-5 flex flex-col justify-between space-y-5 shadow-2xs">
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           <span className="w-6 h-6 rounded-md bg-bg-primary text-[#16a34a] flex items-center justify-center">

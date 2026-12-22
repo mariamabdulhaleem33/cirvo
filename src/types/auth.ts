@@ -56,6 +56,32 @@ export interface CurrentUserData {
   avatar: UserAvatar | null;
   memberships: UserMembership[];
   support_access: unknown[];
+  challenge_token?: string;
+}
+
+/** Flexible membership shape accepted from auth payloads. */
+export interface AuthMembership {
+  id?: string;
+  role: UserRole;
+  status?: string;
+  organization?: UserOrganization;
+  sessions_revoked_at?: string | null;
+  created_at?: string;
+}
+
+/** Flexible user shape accepted from auth payloads. */
+export interface AuthUser {
+  id: string;
+  name?: string;
+  phone?: string;
+  email?: string | null;
+  is_platform_admin?: boolean;
+  two_factor_enabled?: boolean;
+  two_factor_required?: boolean;
+  avatar?: UserAvatar | null;
+  memberships?: AuthMembership[];
+  support_access?: unknown[];
+  challenge_token?: string;
 }
 
 export interface MeResponse {
@@ -69,9 +95,9 @@ export interface LoginResponse extends MeResponse {
 export interface AuthState {
   isAuthenticated: boolean;
   role: UserRole | null;
-  user: CurrentUserData | null;
+  user: AuthUser | null;
   activeOrganization: UserOrganization | null;
-  memberships: UserMembership[];
+  memberships: AuthMembership[];
 }
 
 export type AuthFormKey =

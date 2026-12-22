@@ -110,7 +110,8 @@ export interface ScheduleFloatingBlock {
 export interface DriveMiniRow {
   id: string;
   title: string;
-  status: "Uploaded" | "Uploading";
+  status: string;
+  statusType: "uploaded" | "uploading";
   progress?: number;
 }
 

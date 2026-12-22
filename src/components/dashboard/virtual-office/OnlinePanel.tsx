@@ -1,4 +1,5 @@
 import type { OfficeOnlineMember } from "@/types/dashboard/virtualOffice";
+import { useSettings } from "@/context/SettingsContext";
 
 interface OnlinePanelProps {
   members: OfficeOnlineMember[];
@@ -11,6 +12,8 @@ export default function OnlinePanel({
   selectedMemberId,
   onSelectMember,
 }: OnlinePanelProps) {
+  const { t } = useSettings();
+
   return (
     <aside className="w-64 max-w-[80vw] rounded-2xl border border-white/10 bg-[#0b132b]/80 backdrop-blur-md p-3.5 text-white shadow-2xl">
       <div className="flex items-center justify-between px-1.5 pb-2.5">
@@ -19,7 +22,7 @@ export default function OnlinePanel({
         </h2>
       </div>
 
-      <div className="max-h-72 overflow-y-auto space-y-1 pr-0.5">
+      <div className="max-h-72 overflow-y-auto space-y-1 pe-0.5">
         {members.map((member) => {
           const isSelected = selectedMemberId === member.id;
 
@@ -28,7 +31,7 @@ export default function OnlinePanel({
               key={member.id}
               type="button"
               onClick={() => onSelectMember?.(member)}
-              className={`w-full flex items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors cursor-pointer ${
+              className={`w-full flex items-center gap-2.5 rounded-xl px-2 py-2 text-start transition-colors cursor-pointer ${
                 isSelected
                   ? "bg-white/15 ring-1 ring-white/25"
                   : "hover:bg-white/10"
@@ -55,7 +58,7 @@ export default function OnlinePanel({
 
               {member.isSpeaking && (
                 <span
-                  aria-label="Speaking"
+                  aria-label={t("Speaking", "يتحدث")}
                   className="w-2 h-2 rounded-full bg-[#34d399] shrink-0"
                 />
               )}

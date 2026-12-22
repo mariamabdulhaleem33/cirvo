@@ -1,9 +1,10 @@
 import { Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { SIX_PARTS_DATA } from "@/constants/landing/Features";
+import { useLocalized } from "@/context/SettingsContext";
 
 export default function VirtualOfficeCard() {
-  const { virtualOffice } = SIX_PARTS_DATA;
+  const { virtualOffice } = useLocalized(SIX_PARTS_DATA);
 
   return (
     <div className="lg:col-span-7 rounded-3xl bg-bg-primary p-6 sm:p-7 flex flex-col justify-between space-y-6">
@@ -23,7 +24,7 @@ export default function VirtualOfficeCard() {
             className={`rounded-2xl  p-4 min-h-31 flex flex-col justify-between ${
               room.id === "lobby"
                 ? "border border-[#9ca3af] bg-bg-primary"
-                : "border border-[#e5e7eb] bg-bg-secondary"
+                : "border border-[#e5e7eb] dark:border-white/10 bg-bg-secondary"
             }`}
           >
             <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -45,7 +46,7 @@ export default function VirtualOfficeCard() {
 
             {room.mentorPair ? (
               <div className="grid grid-cols-2 gap-2.5 pt-3">
-                <div className="h-14 rounded-lg border-2 border-[#3b66f5] bg-linear-to-b from-[#eef2ff] to-[#e0e7ff] px-2.5 py-1.5 flex flex-col justify-between">
+                <div className="h-14 rounded-lg border-2 border-[#3b66f5] bg-linear-to-b from-[#eef2ff] to-[#e0e7ff] dark:from-[#3b66f5]/20 dark:to-[#3b66f5]/10 px-2.5 py-1.5 flex flex-col justify-between">
                   <div className="flex justify-end">
                     <span className="inline-flex items-end gap-0.5 h-2.5">
                       <span className="w-0.5 h-1.5 bg-[#2563eb] rounded-full" />
@@ -58,7 +59,7 @@ export default function VirtualOfficeCard() {
                   </span>
                 </div>
 
-                <div className="h-14 rounded-lg border border-[#e0e7ff] bg-linear-to-br from-[#e0f2fe] to-[#eef2ff] px-2.5 py-1.5 flex items-end">
+                <div className="h-14 rounded-lg border border-[#e0e7ff] dark:border-[#3b66f5]/30 bg-linear-to-br from-[#e0f2fe] to-[#eef2ff] dark:from-[#0ea5e9]/15 dark:to-[#3b66f5]/10 px-2.5 py-1.5 flex items-end">
                   <span className="text-[10px] font-medium text-[#3b66f5] truncate">
                     {room.mentorPair.rightLabel}
                   </span>

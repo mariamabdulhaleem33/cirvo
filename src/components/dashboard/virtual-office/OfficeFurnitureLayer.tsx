@@ -31,7 +31,7 @@ export default function OfficeFurnitureLayer({
               style={{
                 transform: `translate3d(${deskCenter.isoX}px, ${deskCenter.isoY}px, 0) translate(-50%, -50%) scale(${zoom})`,
               }}
-              className="absolute top-0 left-0 origin-center"
+              className="absolute top-0 start-0 origin-center"
             >
               <svg width="110" height="64" viewBox="0 0 110 64" fill="none">
                 <polygon
@@ -59,7 +59,7 @@ export default function OfficeFurnitureLayer({
               style={{
                 transform: `translate3d(${plantPos.isoX + panX * 0}, ${plantPos.isoY + panY * 0}px, 0) translate(-50%, -80%) scale(${zoom})`,
               }}
-              className="absolute top-0 left-0 origin-bottom"
+              className="absolute top-0 start-0 origin-bottom"
             >
               <div className="h-6 w-6 rounded-full bg-emerald-400/80 border-2 border-emerald-200/60 shadow-md" />
             </div>

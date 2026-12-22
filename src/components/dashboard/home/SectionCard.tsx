@@ -20,7 +20,7 @@ export function SectionCard({
 }: SectionCardProps) {
   return (
     <section
-      className={`rounded-2xl border border-[#e5e7eb] bg-white p-5 flex flex-col gap-4 min-w-0 ${className}`}
+      className={`rounded-2xl border border-[#e5e7eb] dark:border-white/10 bg-white dark:bg-bg-secondary p-5 flex flex-col gap-4 min-w-0 ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm sm:text-base font-semibold text-text-ink">

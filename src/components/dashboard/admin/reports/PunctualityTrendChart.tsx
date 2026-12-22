@@ -8,6 +8,7 @@ import {
   YAxis,
 } from "recharts";
 import type { PunctualityPoint } from "@/types/dashboard/admin/reports";
+import { useSettings } from "@/context/SettingsContext";
 
 interface PunctualityTrendChartProps {
   data: PunctualityPoint[];
@@ -16,10 +17,17 @@ interface PunctualityTrendChartProps {
 export default function PunctualityTrendChart({
   data,
 }: PunctualityTrendChartProps) {
+  const DAY_AR: Record<string, string> = {
+    Sat: "السبت", Sun: "الأحد", Mon: "الاثنين", Tue: "الثلاثاء",
+    Wed: "الأربعاء", Thu: "الخميس", Fri: "الجمعة",
+  };
+
+  const { t } = useSettings();
+
   return (
-    <div className="rounded-3xl border border-[#e8ecf5] bg-white p-5 sm:p-6 space-y-4">
+    <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-5 sm:p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold text-text-ink">Punctuality trend</h2>
+        <h2 className="text-sm font-bold text-text-ink">{t("Punctuality trend", "اتجاه الالتزام بالمواعيد")}</h2>
         <span className="text-xs font-semibold text-[#2589f5]">%</span>
       </div>
 
@@ -40,7 +48,8 @@ export default function PunctualityTrendChart({
             <XAxis dataKey="label" hide />
             <YAxis hide domain={[50, 100]} />
             <Tooltip
-              formatter={(value) => [`${value}%`, "Punctuality"]}
+              labelFormatter={(lbl) => DAY_AR[String(lbl)] ?? lbl}
+              formatter={(value) => [`${value}%`, t("Punctuality", "الالتزام بالمواعيد")]}
               contentStyle={{
                 borderRadius: "12px",
                 borderColor: "#e2e8f0",

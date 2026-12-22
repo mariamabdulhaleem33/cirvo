@@ -11,8 +11,10 @@ import type {
   MemberRole,
 } from "@/types/dashboard/admin/members";
 import Btn from "@/components/ui/Btn";
+import { useSettings } from "@/context/SettingsContext";
 
 export default function AdminMembersPage() {
+  const { t } = useSettings();
   const [members, setMembers] = useState<MemberRecord[]>(INITIAL_MEMBERS);
   const [activeTab, setActiveTab] = useState<MemberFilterTab>("all");
   const [selectedTeam, setSelectedTeam] = useState<string>("all");
@@ -63,21 +65,21 @@ export default function AdminMembersPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1 ">
           <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
-            Members
+            {t("Members", "الأعضاء")}
           </h1>
-          <p className="text-sm text-text-sub">46 members across 3 teams</p>
+          <p className="text-sm text-text-sub">{t("46 members across 3 teams", "46 عضوًا في 3 فرق")}</p>
         </div>
         <div className="w-full sm:w-auto sm:min-w-44">
           <Btn
             type="main"
-            label="Invite member"
+            label={t("Invite member", "ادعُ عضوًا")}
             ico={<Plus className="w-4 h-4" />}
             onClick={() => setInviteOpen(true)}
           />
         </div>
       </div>
 
-      <div className="rounded-3xl border border-[#e8ecf5] bg-white p-4 sm:p-5 space-y-4">
+      <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-4 sm:p-5 space-y-4">
         <MembersFiltersBar
           activeTab={activeTab}
           onTabChange={setActiveTab}

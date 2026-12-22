@@ -1,6 +1,7 @@
 import { Button } from "@base-ui/react";
 import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
+import { useSettings } from "@/context/SettingsContext";
 
 const btnStyle =
   "flex items-center justify-center gap-2 h-10 rounded-lg text-sm font-medium hover:opacity-80 transition-opacity cursor-pointer px-4 py-2";
@@ -30,6 +31,7 @@ export default function Btn({
   buttonType,
   onClick,
 }: BtnProps) {
+  const { t } = useSettings();
   if (type === "main") {
     const mainClasses = `${btnStyle} ${width} shadow-sm text-white bg-button-gradient ${className}`;
 
@@ -37,7 +39,7 @@ export default function Btn({
       return (
         <Link to={LinkTo} onClick={onClick} className={mainClasses}>
           {ico}
-          {isLoading ? "Please wait..." : label ?? LinkLabel}
+          {isLoading ? t("Please wait...", "لحظة من فضلك...") : label ?? LinkLabel}
         </Link>
       );
     }
@@ -50,7 +52,7 @@ export default function Btn({
         className={mainClasses}
       >
         {ico}
-        {isLoading ? "Please wait..." : label}
+        {isLoading ? t("Please wait...", "لحظة من فضلك...") : label}
       </Button>
     );
   }
@@ -59,7 +61,7 @@ export default function Btn({
     <Link
       to={LinkTo || ""}
       onClick={onClick}
-      className={`${btnStyle} ${width} border border-text-sub bg-none text-text-sub ${className}`}
+      className={`${btnStyle} ${width} border border-text-sub dark:border-white/25 bg-none text-text-sub dark:text-slate-300 ${className}`}
     >
       {ico}
       {LinkLabel}

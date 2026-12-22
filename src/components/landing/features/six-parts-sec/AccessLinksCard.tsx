@@ -1,5 +1,6 @@
 import { Globe, KeyRound, Link2, Lock } from "lucide-react";
 import { SIX_PARTS_DATA } from "@/constants/landing/Features";
+import { useLocalized } from "@/context/SettingsContext";
 import type { AccessMiniRow } from "@/types/landing";
 
 const ACCESS_ICON_MAP: Record<AccessMiniRow["icon"], typeof Lock> = {
@@ -9,10 +10,10 @@ const ACCESS_ICON_MAP: Record<AccessMiniRow["icon"], typeof Lock> = {
 };
 
 export default function AccessLinksCard() {
-  const { accessLinks } = SIX_PARTS_DATA;
+  const { accessLinks } = useLocalized(SIX_PARTS_DATA);
 
   return (
-    <div className="rounded-2xl border border-[#e6e8f0] bg-bg-secondary p-5 flex flex-col justify-between space-y-4 shadow-2xs">
+    <div className="rounded-2xl border border-[#e6e8f0] dark:border-white/10 bg-bg-secondary p-5 flex flex-col justify-between space-y-4 shadow-2xs">
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           <span className="w-6 h-6 rounded-md bg-bg-primary text-text-hint flex items-center justify-center">
@@ -32,10 +33,10 @@ export default function AccessLinksCard() {
           return (
             <div
               key={item.id}
-              className="rounded-lg bg-[#f8fafc] border border-[#e5e7eb] px-3 py-1.5 flex items-center justify-between gap-2 text-[11px]"
+              className="rounded-lg bg-[#f8fafc] dark:bg-white/5 border border-[#e5e7eb] dark:border-white/10 px-3 py-1.5 flex items-center justify-between gap-2 text-[11px]"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <RowIcon className="w-3.5 h-3.5 text-[#4356d6] shrink-0" />
+                <RowIcon className="w-3.5 h-3.5 text-[#4356d6] dark:text-[#8b9aff] shrink-0" />
                 <span className="font-medium text-text-ink truncate">
                   {item.title}
                 </span>

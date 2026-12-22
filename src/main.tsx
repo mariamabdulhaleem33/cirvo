@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Toaster } from "sonner";
 import "./index.css";
 import App from "./App.tsx";
+import { SettingsProvider } from "./context/SettingsContext.tsx";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -15,7 +16,9 @@ const queryClient = new QueryClient({
 
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
-    <App />
-    <Toaster position="top-right" richColors />
+    <SettingsProvider>
+      <App />
+      <Toaster position="top-right" richColors />
+    </SettingsProvider>
   </QueryClientProvider>
 );

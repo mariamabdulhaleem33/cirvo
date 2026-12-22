@@ -31,8 +31,8 @@ export default function PreferenceToggleRow({
         }`}
       >
         <span
-          className={`block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
-            checked ? "translate-x-5" : "translate-x-0.5"
+          className={`block h-5 w-5 rounded-full bg-white dark:bg-bg-secondary shadow-xs transition-transform ${
+            checked ? "translate-x-5 rtl:-translate-x-5" : "translate-x-0.5 rtl:-translate-x-0.5"
           }`}
         />
       </button>

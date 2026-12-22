@@ -1,10 +1,13 @@
 import type { RecordingItem } from "@/types/dashboard/recordings";
+import { useSettings } from "@/context/SettingsContext";
 
 export default function RecordingUploadBadge({
   item,
 }: {
   item: RecordingItem;
 }) {
+  const { t } = useSettings();
+
   if (item.status === "uploaded") {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf5] px-2.5 py-1 text-xs font-medium text-[#059669]">
@@ -17,9 +20,7 @@ export default function RecordingUploadBadge({
   if (item.status === "queued") {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff6ff] px-2.5 py-1 text-xs font-medium text-[#2563eb]">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#3b82f6]" />
-        Queued
-      </span>
+        <span className="h-1.5 w-1.5 rounded-full bg-[#3b82f6]" />{t("Queued", "في الانتظار")}</span>
     );
   }
 
@@ -27,9 +28,7 @@ export default function RecordingUploadBadge({
     return (
       <div className="space-y-1">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fef2f2] px-2.5 py-1 text-xs font-medium text-[#dc2626]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#ef4444]" />
-          Failed
-        </span>
+          <span className="h-1.5 w-1.5 rounded-full bg-[#ef4444]" />{t("Failed", "فشل")}</span>
         {item.statusNote && (
           <p className="text-[11px] text-[#dc2626] max-w-60 leading-snug">
             {item.statusNote}
@@ -58,7 +57,7 @@ export default function RecordingUploadBadge({
         {isRetrying ? "Retrying" : "Uploading"}
       </span>
 
-      <div className="h-1.5 w-full rounded-full bg-[#e2e8f0] overflow-hidden">
+      <div className="h-1.5 w-full rounded-full bg-[#e2e8f0] dark:bg-white/10 overflow-hidden">
         <div
           style={{ width: `${item.progress ?? 30}%` }}
           className={`h-full rounded-full ${

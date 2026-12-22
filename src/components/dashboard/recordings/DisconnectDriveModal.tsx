@@ -1,4 +1,5 @@
 import Btn from "@/components/ui/Btn";
+import { useSettings } from "@/context/SettingsContext";
 
 interface DisconnectDriveModalProps {
   open: boolean;
@@ -11,11 +12,13 @@ export default function DisconnectDriveModal({
   onCancel,
   onConfirm,
 }: DisconnectDriveModalProps) {
+  const { t } = useSettings();
+
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/30 p-4">
-      <div className="w-full max-w-md rounded-3xl border border-[#e2e8f0] bg-white p-6 shadow-xl space-y-5">
+      <div className="w-full max-w-md rounded-3xl border border-[#e2e8f0] dark:border-white/15 bg-white dark:bg-bg-secondary p-6 shadow-xl space-y-5">
         <div className="space-y-1.5">
           <h2 className="text-xl font-bold text-text-ink">
             Disconnect Google Drive?
@@ -30,7 +33,7 @@ export default function DisconnectDriveModal({
           <div>
             <Btn
               type="secondary"
-              LinkLabel="Keep Connected"
+              LinkLabel={t("Keep Connected", "البقاء متصلًا")}
               onClick={onCancel}
             />
           </div>
@@ -39,9 +42,7 @@ export default function DisconnectDriveModal({
             type="button"
             onClick={onConfirm}
             className="h-10 px-5 rounded-lg bg-[#b91c1c] text-sm font-medium text-white hover:opacity-85 transition-opacity cursor-pointer"
-          >
-            Disconnect
-          </button>
+          >{t("Disconnect", "قطع الاتصال")}</button>
         </div>
       </div>
     </div>

@@ -30,7 +30,7 @@ export function KpiCard({
   }
 
   return (
-    <div className="rounded-2xl border border-[#e5e7eb] bg-white p-5 flex flex-col justify-between gap-4 min-w-0">
+    <div className="rounded-2xl border border-[#e5e7eb] dark:border-white/10 bg-white dark:bg-bg-secondary p-5 flex flex-col justify-between gap-4 min-w-0">
       <span className="text-xs font-medium text-text-sub">{label}</span>
       <div className="space-y-1">
         <p className="text-2xl sm:text-3xl font-bold tracking-tight text-text-ink">

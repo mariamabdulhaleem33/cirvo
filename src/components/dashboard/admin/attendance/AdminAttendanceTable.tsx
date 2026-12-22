@@ -1,4 +1,5 @@
 import AttendanceMemberCell from "@/components/dashboard/attendance/AttendanceMemberCell";
+import { useSettings } from "@/context/SettingsContext";
 import AttendanceStatusBadge from "@/components/dashboard/attendance/AttendanceStatusBadge";
 import type { AdminAttendanceRecord } from "@/types/dashboard/attendance";
 
@@ -11,41 +12,43 @@ export default function AdminAttendanceTable({
   records,
   onAdjust,
 }: AdminAttendanceTableProps) {
+  const { t } = useSettings();
+
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-230 border-collapse text-left">
+      <table className="w-full min-w-230 border-collapse text-start">
         <thead>
-          <tr className="bg-[#f1f5f9] text-xs font-medium text-text-sub">
-            <th className="py-3 px-4 rounded-l-xl">Member</th>
-            <th className="py-3 px-3">Team</th>
-            <th className="py-3 px-3">Scheduled</th>
-            <th className="py-3 px-3">First join</th>
-            <th className="py-3 px-3">Counted lateness</th>
-            <th className="py-3 px-3">Connected</th>
-            <th className="py-3 px-3">Disconnects</th>
-            <th className="py-3 px-3">Status</th>
-            <th className="py-3 px-4 rounded-r-xl text-right" />
+          <tr className="bg-[#f1f5f9] dark:bg-white/5 text-xs font-medium text-text-sub">
+            <th className="py-3 px-4 rounded-s-xl">{t("Member", "العضو")}</th>
+            <th className="py-3 px-3">{t("Team", "الفريق")}</th>
+            <th className="py-3 px-3">{t("Scheduled", "المجدول")}</th>
+            <th className="py-3 px-3">{t("First join", "أول انضمام")}</th>
+            <th className="py-3 px-3">{t("Counted lateness", "التأخير المحسوب")}</th>
+            <th className="py-3 px-3">{t("Connected", "المتصل")}</th>
+            <th className="py-3 px-3">{t("Disconnects", "الانقطاعات")}</th>
+            <th className="py-3 px-3">{t("Status", "الحالة")}</th>
+            <th className="py-3 px-4 rounded-e-xl text-end" />
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#eef2f7]">
+        <tbody className="divide-y divide-[#eef2f7] dark:divide-white/5">
           {records.length === 0 ? (
             <tr>
               <td
                 colSpan={9}
                 className="py-8 text-center text-sm text-text-sub"
               >
-                No attendance records match the selected filters.
+                {t("No attendance records match the selected filters.", "لا توجد سجلات حضور مطابقة للفلاتر المحددة.")}
               </td>
             </tr>
           ) : (
             records.map((row) => (
-              <tr key={row.id} className="hover:bg-[#fafcff]">
+              <tr key={row.id} className="hover:bg-[#fafcff] dark:hover:bg-white/5">
                 <td className="py-3.5 px-3">
                   <AttendanceMemberCell
                     name={row.memberName}
                     initials={row.initials}
                     avatarBg={row.avatarBg}
-                    subtitle={row.role === "mentor" ? "Mentor" : "Student"}
+                    subtitle={row.role === "mentor" ? t("Mentor", "منتور") : t("Student", "طالب")}
                   />
                 </td>
                 <td className="py-3.5 px-3 text-sm text-text-ink">
@@ -71,7 +74,7 @@ export default function AdminAttendanceTable({
                     <p className="text-xs font-medium text-text-ink tabular-nums">
                       {row.connectedLabel}
                     </p>
-                    <div className="h-1.5 w-full rounded-full bg-[#e2e8f0] overflow-hidden">
+                    <div className="h-1.5 w-full rounded-full bg-[#e2e8f0] dark:bg-white/10 overflow-hidden">
                       <div
                         style={{
                           width: `${Math.round(row.connectedRatio * 100)}%`,
@@ -87,13 +90,13 @@ export default function AdminAttendanceTable({
                 <td className="py-3.5 px-3">
                   <AttendanceStatusBadge status={row.status} />
                 </td>
-                <td className="py-3.5 px-4 text-right">
+                <td className="py-3.5 px-4 text-end">
                   <button
                     type="button"
                     onClick={() => onAdjust(row)}
-                    className="h-9 px-4 rounded-xl border border-[#dce3ef] bg-white text-xs font-medium text-text-ink hover:bg-[#f8fafc] transition-colors cursor-pointer"
+                    className="h-9 px-4 rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-white/5 text-xs font-medium text-text-ink hover:bg-[#f8fafc] dark:hover:bg-white/10 transition-colors cursor-pointer"
                   >
-                    Adjust
+                    {t("Adjust", "تعديل")}
                   </button>
                 </td>
               </tr>

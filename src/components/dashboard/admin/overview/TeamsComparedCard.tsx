@@ -1,3 +1,4 @@
+import { useSettings } from "@/context/SettingsContext";
 import type { TeamComparisonItem } from "@/types/dashboard/admin/adminOverview";
 
 interface TeamsComparedCardProps {
@@ -5,11 +6,13 @@ interface TeamsComparedCardProps {
 }
 
 export default function TeamsComparedCard({ teams }: TeamsComparedCardProps) {
+  const { t } = useSettings();
+
   return (
-    <section className="rounded-2xl bg-white border border-[#e8ecf5] p-6 flex flex-col justify-start gap-5 h-full">
+    <section className="rounded-2xl bg-white dark:bg-bg-secondary border border-[#e8ecf5] dark:border-white/10 p-6 flex flex-col justify-start gap-5 h-full">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-text-ink">Teams compared</h2>
-        <span className="text-xs text-text-sub">this week</span>
+        <h2 className="text-base font-bold text-text-ink">{t("Teams compared", "مقارنة الفرق")}</h2>
+        <span className="text-xs text-text-sub">{t("this week", "هذا الأسبوع")}</span>
       </div>
 
       <div className="space-y-5">
@@ -21,11 +24,11 @@ export default function TeamsComparedCard({ teams }: TeamsComparedCardProps) {
                 <strong className="text-text-ink font-semibold">
                   {item.punctualPct}%
                 </strong>{" "}
-                punctual
+                {t("punctual", "ملتزم")}
               </span>
             </div>
 
-            <div className="h-2.5 w-full rounded-full bg-[#e2e8f0] overflow-hidden">
+            <div className="h-2.5 w-full rounded-full bg-[#e2e8f0] dark:bg-white/10 overflow-hidden">
               <div
                 style={{ width: `${item.punctualPct}%` }}
                 className={`h-full rounded-full bg-linear-to-r ${item.barGradient}`}
@@ -35,9 +38,9 @@ export default function TeamsComparedCard({ teams }: TeamsComparedCardProps) {
         ))}
       </div>
 
-      <div className="rounded-xl bg-[#f1f5f9] p-4">
+      <div className="rounded-xl bg-[#f1f5f9] dark:bg-white/5 p-4">
         <p className="text-xs text-text-sub leading-relaxed">
-          Connected time shows time connected to the office, not productive work.
+          {t("Connected time shows time connected to the office, not productive work.", "وقت الاتصال يعكس التواجد في المكتب، وليس العمل المنتج.")}
         </p>
       </div>
     </section>

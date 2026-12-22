@@ -1,11 +1,12 @@
 import { HardDrive } from "lucide-react";
 import { SIX_PARTS_DATA } from "@/constants/landing/Features";
+import { useLocalized } from "@/context/SettingsContext";
 
 export default function RecordingsDriveCard() {
-  const { recordings } = SIX_PARTS_DATA;
+  const { recordings } = useLocalized(SIX_PARTS_DATA);
 
   return (
-    <div className="rounded-2xl border border-[#e6e8f0] bg-bg-secondary p-5 flex flex-col justify-start space-y-6 shadow-2xs">
+    <div className="rounded-2xl border border-[#e6e8f0] dark:border-white/10 bg-bg-secondary p-5 flex flex-col justify-start space-y-6 shadow-2xs">
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           <span className="w-6 h-6 rounded-md bg-bg-primary text-[#16a34a] flex items-center justify-center">
@@ -25,9 +26,9 @@ export default function RecordingsDriveCard() {
               </span>
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-medium shrink-0 ${
-                  item.status === "Uploaded"
-                    ? "bg-[#e7f7ef] text-[#178754]"
-                    : "bg-[#ebf0ff] text-[#2563eb]"
+                  item.statusType === "uploaded"
+                    ? "bg-[#e7f7ef] dark:bg-[#178754]/20 text-[#178754] dark:text-[#4ade80]"
+                    : "bg-[#ebf0ff] dark:bg-[#2563eb]/20 text-[#2563eb] dark:text-[#8b9aff]"
                 }`}
               >
                 • {item.status}
@@ -35,7 +36,7 @@ export default function RecordingsDriveCard() {
             </div>
 
             {typeof item.progress === "number" && (
-              <div className="w-full h-1.5 rounded-full bg-[#e2e8f0] overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-[#e2e8f0] dark:bg-white/10 overflow-hidden">
                 <div
                   style={{ width: `${item.progress}%` }}
                   className="h-full rounded-full bg-linear-to-r from-[#6b68ed] to-[#2563eb]"

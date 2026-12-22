@@ -4,8 +4,11 @@ import {
   STUDENT_SCHEDULES_BY_WEEK,
 } from "@/constants/dashboard/schedulesData";
 import type { ScheduleWeek } from "@/types/dashboard/schedules";
+import { useSettings } from "@/context/SettingsContext";
 
 export default function StudentSchedulesPage() {
+  const { t } = useSettings();
+
   const [week, setWeek] = useState<ScheduleWeek>("this_week");
 
   const events = STUDENT_SCHEDULES_BY_WEEK[week];
@@ -22,7 +25,7 @@ export default function StudentSchedulesPage() {
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-[#dce3ef] bg-[#f8fafc] p-1 text-xs font-medium">
+        <div className="inline-flex rounded-xl border border-[#dce3ef] dark:border-white/15 bg-[#f8fafc] dark:bg-white/5 p-1 text-xs font-medium">
           {(["this_week", "next_week"] as const).map((key) => (
             <button
               key={key}
@@ -30,11 +33,11 @@ export default function StudentSchedulesPage() {
               onClick={() => setWeek(key)}
               className={`px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer ${
                 week === key
-                  ? "bg-white text-text-ink shadow-xs"
+                  ? "bg-white dark:bg-bg-secondary text-text-ink shadow-xs"
                   : "text-text-sub hover:text-text-ink"
               }`}
             >
-              {key === "this_week" ? "This week" : "Next week"}
+              {key === "this_week" ? t("This week", "هذا الأسبوع") : t("Next week", "الأسبوع الجاي")}
             </button>
           ))}
         </div>

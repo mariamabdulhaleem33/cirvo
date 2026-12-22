@@ -85,7 +85,7 @@ export default function VirtualOffice({
           onUserMove={() => setHasMoved(true)}
         />
 
-        <div className="relative sm:absolute sm:top-4 sm:left-4 z-10 p-4 sm:p-0 pointer-events-none">
+        <div className="relative sm:absolute sm:top-4 sm:start-4 z-10 p-4 sm:p-0 pointer-events-none">
           <div className="pointer-events-auto">
             <OnlinePanel
               members={MOCK_ONLINE_MEMBERS}
@@ -95,7 +95,7 @@ export default function VirtualOffice({
           </div>
         </div>
 
-        <div className="relative sm:absolute sm:top-4 sm:right-4 z-10 px-4 sm:px-0 pointer-events-none">
+        <div className="relative sm:absolute sm:top-4 sm:end-4 z-10 px-4 sm:px-0 pointer-events-none">
           <div className="pointer-events-auto">
             <CurrentRoomBadge roomName={currentRoom} />
           </div>
@@ -121,7 +121,7 @@ export default function VirtualOffice({
         </div>
 
         {!hasMoved && (
-          <div className="hidden lg:block absolute bottom-4 right-4 z-10 pointer-events-none rounded-xl border border-white/10 bg-[#0b132b]/80 backdrop-blur-md px-3.5 py-2.5 text-[11px] text-white/75 max-w-56">
+          <div className="hidden lg:block absolute bottom-4 end-4 z-10 pointer-events-none rounded-xl border border-white/10 bg-[#0b132b]/80 backdrop-blur-md px-3.5 py-2.5 text-[11px] text-white/75 max-w-56">
             Move with WASD or click the floor. Drag (or Space+Drag) to pan,
             scroll to zoom.
           </div>

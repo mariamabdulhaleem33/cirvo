@@ -1,4 +1,5 @@
 import Btn from "@/components/ui/Btn";
+import { useSettings } from "@/context/SettingsContext";
 
 interface DeleteDataModalProps {
   open: boolean;
@@ -11,11 +12,13 @@ export default function DeleteDataModal({
   onCancel,
   onConfirm,
 }: DeleteDataModalProps) {
+  const { t } = useSettings();
+
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/30 p-4">
-      <div className="w-full max-w-md rounded-3xl border border-[#e2e8f0] bg-white p-6 shadow-xl space-y-4">
+      <div className="w-full max-w-md rounded-3xl border border-[#e2e8f0] dark:border-white/15 bg-white dark:bg-bg-secondary p-6 shadow-xl space-y-4">
         <h3 className="text-lg font-bold text-text-ink">
           Delete attendance data?
         </h3>
@@ -27,7 +30,7 @@ export default function DeleteDataModal({
           <div className="w-1/3">
             <Btn
               type="secondary"
-              LinkLabel="Cancel"
+              LinkLabel={t("Cancel", "إلغاء")}
               onClick={onCancel}
             />
           </div>
@@ -35,9 +38,7 @@ export default function DeleteDataModal({
             type="button"
             onClick={onConfirm}
             className="h-10 px-5 rounded-lg bg-[#b91c1c] text-sm font-medium text-white hover:opacity-85 cursor-pointer"
-          >
-            Delete data
-          </button>
+          >{t("Delete data", "حذف البيانات")}</button>
         </div>
       </div>
     </div>

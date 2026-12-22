@@ -4,6 +4,7 @@ import {
   SCHEDULE_HOURS,
 } from "@/constants/dashboard/schedulesData";
 import type { ScheduleEvent } from "@/types/dashboard/schedules";
+import { useLocalized } from "@/context/SettingsContext";
 
 interface WeeklyScheduleGridProps {
   events: ScheduleEvent[];
@@ -18,17 +19,19 @@ export default function WeeklyScheduleGrid({
   highlightDayIndex,
   showGrace = true,
 }: WeeklyScheduleGridProps) {
+  const scheduleDays = useLocalized(SCHEDULE_DAYS);
+
   return (
-    <div className="rounded-3xl border border-[#e8ecf5] bg-white overflow-x-auto">
+    <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary overflow-x-auto">
       <div className="min-w-205">
-        <div className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-[#e8ecf5]">
-          <div className="h-11 border-r border-[#e8ecf5]" />
-          {SCHEDULE_DAYS.map((day) => {
+        <div className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-[#e8ecf5] dark:border-white/10">
+          <div className="h-11 border-e border-[#e8ecf5] dark:border-white/10" />
+          {scheduleDays.map((day) => {
             const isHighlighted = highlightDayIndex === day.index;
             return (
               <div
                 key={day.index}
-                className={`h-11 flex items-center justify-center text-xs font-semibold border-r last:border-r-0 border-[#e8ecf5] ${
+                className={`h-11 flex items-center justify-center text-xs font-semibold border-e last:border-e-0 border-[#e8ecf5] dark:border-white/10 ${
                   isHighlighted
                     ? "bg-[#f4f7fb] text-[#2563eb]"
                     : "text-text-ink"
@@ -41,27 +44,27 @@ export default function WeeklyScheduleGrid({
         </div>
 
         <div className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))]">
-          <div className="border-r border-[#e8ecf5]">
+          <div className="border-e border-[#e8ecf5] dark:border-white/10">
             {SCHEDULE_HOURS.map((hour) => (
               <div
                 key={hour}
                 style={{ height: `${ROW_HEIGHT}px` }}
-                className="flex items-start justify-end pr-2.5 pt-1.5 text-[11px] font-medium text-text-sub border-b last:border-b-0 border-[#eef2f7]"
+                className="flex items-start justify-end pe-2.5 pt-1.5 text-[11px] font-medium text-text-sub border-b last:border-b-0 border-[#eef2f7]"
               >
                 {hour}
               </div>
             ))}
           </div>
 
-          {SCHEDULE_DAYS.map((day) => {
+          {scheduleDays.map((day) => {
             const dayEvents = events.filter((ev) => ev.dayIndex === day.index);
             const isHighlighted = highlightDayIndex === day.index;
 
             return (
               <div
                 key={day.index}
-                className={`relative border-r last:border-r-0 border-[#e8ecf5] ${
-                  isHighlighted ? "bg-[#f8fafc]" : ""
+                className={`relative border-e last:border-e-0 border-[#e8ecf5] dark:border-white/10 ${
+                  isHighlighted ? "bg-[#f8fafc] dark:bg-white/5" : ""
                 }`}
               >
                 {SCHEDULE_HOURS.map((hour) => (

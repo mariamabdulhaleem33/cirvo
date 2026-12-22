@@ -4,17 +4,28 @@ import Logo3D from "@/assets/images/Logo3D.png";
 import {
   CARD_ICON_MAP,
   EXPLORE_CARDS,
+  EXPLORE_HEADER,
   FINAL_CTA_BANNER,
 } from "@/constants/landing/LandingHome";
+import { useLocalized } from "@/context/SettingsContext";
 import Btn from "@/components/ui/Btn";
 
 export default function ExploreAndCtaSection() {
+  const exploreCards = useLocalized(EXPLORE_CARDS);
+  const exploreHeader = useLocalized(EXPLORE_HEADER);
+  const finalCta = useLocalized(FINAL_CTA_BANNER);
+
   return (
-    <section className="w-full bg-bg-secondary py-16 space-y-16 px-8">
+    <section className="w-full bg-bg-secondary py-14 sm:py-16 space-y-14 sm:space-y-16 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-9">
-        <h2 className="text-center text-[2rem] leading-tight font-bold tracking-tight text-text-ink">
-          Learn more about Cirvo
-        </h2>
+        <div className="text-center max-w-xl mx-auto space-y-2">
+          <h2 className="text-2xl sm:text-[2rem] leading-tight font-bold tracking-tight text-text-ink">
+            {exploreHeader.title}
+          </h2>
+          <p className="text-xs sm:text-sm text-text-sub">
+            {exploreHeader.subtitle}
+          </p>
+        </div>
 
         <div className="relative">
           <div
@@ -23,13 +34,13 @@ export default function ExploreAndCtaSection() {
           />
 
           <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6">
-            {EXPLORE_CARDS.map((card) => {
+            {exploreCards.map((card) => {
               const { Icon, boxClass, iconClass } = CARD_ICON_MAP[card.icon];
 
               return (
                 <div
                   key={card.id}
-                  className="rounded-2xl border border-[#e6e8f0] bg-white p-6 flex flex-col justify-between space-y-5 shadow-[0_4px_20px_rgba(15,23,42,0.03)]"
+                  className="rounded-2xl border border-[#e6e8f0] dark:border-white/10 bg-white dark:bg-bg-primary p-6 flex flex-col justify-between space-y-5 shadow-[0_4px_20px_rgba(15,23,42,0.03)] dark:shadow-none"
                 >
                   <div className="space-y-3">
                     <div
@@ -61,40 +72,44 @@ export default function ExploreAndCtaSection() {
         </div>
       </div>
 
-      <div className=" mx-auto">
-        <div className="relative rounded-3xl bg-card px-8 sm:px-12 py-8 overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-8 text-white ">
+      <div className="max-w-6xl mx-auto">
+        <div className="relative rounded-3xl bg-card px-6 sm:px-12 py-8 sm:py-10 overflow-hidden flex flex-col md:flex-row items-center md:items-center justify-between gap-8 text-white">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-16 left-1/4 w-96 h-45 rounded-full bg-[#4c3be8]/30 blur-3xl"
+            className="pointer-events-none absolute -bottom-16 start-1/4 w-96 h-45 rounded-full bg-[#4c3be8]/30 blur-3xl"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 -translate-y-1/2 right-12 w-56 h-56 rounded-full bg-[#19a7e6]/20 blur-3xl"
+            className="pointer-events-none absolute top-1/2 -translate-y-1/2 end-12 w-56 h-56 rounded-full bg-[#19a7e6]/20 blur-3xl"
           />
 
-          <div className="relative z-10 max-w-lg space-y-2.5">
+          <div className="relative z-10 max-w-lg space-y-2.5 text-center md:text-start">
             <h2 className="text-2xl sm:text-[2rem] font-bold leading-tight tracking-tight text-white">
-              {FINAL_CTA_BANNER.title}
+              {finalCta.title}
             </h2>
             <p className="text-xs sm:text-sm text-[#9ea5be]">
-              {FINAL_CTA_BANNER.subtitle}
+              {finalCta.subtitle}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-4">
-              <Link to={FINAL_CTA_BANNER.primaryCta.to}>
-                <Btn type="main" label={FINAL_CTA_BANNER.primaryCta.label} />
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-4">
+              <Link to={finalCta.primaryCta.to} className="w-full sm:w-fit">
+                <Btn type="main" label={finalCta.primaryCta.label} />
               </Link>
 
               <Link
-                to={FINAL_CTA_BANNER.secondaryCta.to}
-                className="inline-flex items-center justify-center h-10 px-4 rounded-lg border border-white/15 bg-none text-xs font-medium text-white/90 hover:bg-[#191f38] transition-colors"
+                to={finalCta.secondaryCta.to}
+                className="w-full sm:w-fit inline-flex items-center justify-center h-10 px-4 rounded-lg border border-white/15 bg-none text-xs font-medium text-white/90 hover:bg-[#191f38] transition-colors"
               >
-                {FINAL_CTA_BANNER.secondaryCta.label}
+                {finalCta.secondaryCta.label}
               </Link>
             </div>
           </div>
 
-          <img src={Logo3D} alt="cirvo logo" className="max-w-55" />
+          <img
+            src={Logo3D}
+            alt="cirvo logo"
+            className="w-40 sm:w-auto sm:max-w-55 shrink-0"
+          />
         </div>
       </div>
     </section>

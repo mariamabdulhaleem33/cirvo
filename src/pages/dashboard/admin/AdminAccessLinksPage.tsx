@@ -9,8 +9,10 @@ import type {
   CreateAccessLinkPayload,
 } from "@/types/dashboard/admin/accessLinks";
 import Btn from "@/components/ui/Btn";
+import { useSettings } from "@/context/SettingsContext";
 
 export default function AdminAccessLinksPage() {
+  const { t } = useSettings();
   const [links, setLinks] = useState<AccessLinkRecord[]>(INITIAL_ACCESS_LINKS);
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -48,16 +50,16 @@ export default function AdminAccessLinksPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
-            Access links
+            {t("Access links", "روابط الوصول")}
           </h1>
           <p className="text-sm text-text-sub">
-            Every link is scoped, can expire and can be revoked.
+            {t("Every link is scoped, can expire and can be revoked.", "كل رابط محدود النطاق، ويمكن أن ينتهي أو يُلغى.")}
           </p>
         </div>
         <div className="w-full sm:w-auto sm:min-w-44">
           <Btn
             type="main"
-            label="Create link"
+            label={t("Create link", "أنشئ رابط")}
             ico={<Plus className="w-4 h-4" />}
             onClick={() => setCreateOpen(true)}
           />

@@ -14,8 +14,10 @@ import type {
   StudentTrackFilter,
 } from "@/types/dashboard/admin/studentsDirectory";
 import Btn from "@/components/ui/Btn";
+import { useSettings } from "@/context/SettingsContext";
 
 export default function AdminStudentsPage() {
+  const { t } = useSettings();
   const [students, setStudents] = useState<StudentDirectoryRecord[]>(
     INITIAL_STUDENTS_DIRECTORY,
   );
@@ -92,10 +94,9 @@ export default function AdminStudentsPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
-            Students
-          </h1>
+            {t("Students", "الطلاب")}          </h1>
           <p className="text-sm text-text-sub">
-            Finished recordings upload to Google Drive automatically.
+            {t("Finished recordings upload to Google Drive automatically.", "التسجيلات المنتهية تترفع على Google Drive تلقائيًا.")}
           </p>
         </div>
 
@@ -103,7 +104,7 @@ export default function AdminStudentsPage() {
           <div className="min-w-0">
             <Btn
               type="main"
-              label="Invite students"
+              label={t("Invite students", "ادعُ طلابًا")}
               ico={<Plus className="w-4 h-4" />}
               onClick={() => setInviteOpen(true)}
             />
@@ -112,7 +113,7 @@ export default function AdminStudentsPage() {
           <div className="min-w-0">
             <Btn
               type="secondary"
-              LinkLabel="Export CSV"
+              LinkLabel={t("Export CSV", "تصدير CSV")}
               ico={<Download className="w-4 h-4" />}
               onClick={() =>
                 setCsvModalText(buildStudentsCsvText(filteredStudents))

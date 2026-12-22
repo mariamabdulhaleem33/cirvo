@@ -9,6 +9,7 @@ import {
 } from "@/constants/dashboard/messagesData";
 import type { UserRole } from "@/types/auth";
 import type { ChatMessage, TrackKey } from "@/types/dashboard/messages";
+import { useSettings } from "@/context/SettingsContext";
 
 interface MessagesProps {
   role: UserRole;
@@ -16,6 +17,8 @@ interface MessagesProps {
 }
 
 export default function Messages({ role, userTrack }: MessagesProps) {
+  const { t } = useSettings();
+
   const channels = useMemo(
     () => getAllowedChannels(role, userTrack),
     [role, userTrack],
@@ -79,10 +82,10 @@ export default function Messages({ role, userTrack }: MessagesProps) {
         <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
           Messages
         </h1>
-        <p className="text-sm text-text-sub">Channels and direct messages</p>
+        <p className="text-sm text-text-sub">{t("Channels and direct messages", "القنوات والرسائل المباشرة")}</p>
       </div>
 
-      <div className="h-190 max-h-[calc(100vh-9.5rem)] rounded-2xl border border-[#e8ecf5] bg-white overflow-hidden flex flex-col md:flex-row">
+      <div className="h-190 max-h-[calc(100vh-9.5rem)] rounded-2xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary overflow-hidden flex flex-col md:flex-row">
         <MessagesSidebar
           channels={channels}
           directThreads={DIRECT_THREADS}

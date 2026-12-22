@@ -1,23 +1,29 @@
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { FAQ_ITEMS } from "@/constants/landing/LandingHome";
+import { FAQ_HEADER, FAQ_ITEMS } from "@/constants/landing/LandingHome";
+import { useLocalized } from "@/context/SettingsContext";
 
 export default function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(-1);
+  const faqItems = useLocalized(FAQ_ITEMS);
+  const header = useLocalized(FAQ_HEADER);
 
   const toggleItem = (idx: number) => {
     setOpenIndex((prev) => (prev === idx ? null : idx));
   };
 
   return (
-    <section id="faq" className="w-full bg-bg-secondary py-20">
-      <div className="max-w-3xl mx-auto px-8 space-y-9">
-        <h2 className="text-center text-[2rem] leading-tight font-bold tracking-tight text-text-ink">
-          Questions teams ask before switching
-        </h2>
+    <section id="faq" className="w-full bg-bg-secondary py-14 sm:py-20">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-9">
+        <div className="text-center space-y-2">
+          <h2 className="text-2xl sm:text-[2rem] leading-tight font-bold tracking-tight text-text-ink">
+            {header.title}
+          </h2>
+          <p className="text-xs sm:text-sm text-text-sub">{header.subtitle}</p>
+        </div>
 
         <div className="space-y-3.5">
-          {FAQ_ITEMS.map((item, idx) => {
+          {faqItems.map((item, idx) => {
             const isOpen = openIndex === idx;
 
             return (
@@ -29,7 +35,7 @@ export default function FaqSection() {
                   type="button"
                   onClick={() => toggleItem(idx)}
                   aria-expanded={isOpen}
-                  className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left text-xs sm:text-sm font-medium text-text-ink cursor-pointer"
+                  className="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-4 text-start text-xs sm:text-sm font-medium text-text-ink cursor-pointer"
                 >
                   <span>{item.question}</span>
                   {isOpen ? (
@@ -40,7 +46,7 @@ export default function FaqSection() {
                 </button>
 
                 {isOpen && (
-                  <div className="px-6 pb-4 pt-0.5 text-xs leading-relaxed text-text-sub">
+                  <div className="px-4 sm:px-6 pb-4 pt-0.5 text-xs leading-relaxed text-text-sub">
                     {item.answer}
                   </div>
                 )}

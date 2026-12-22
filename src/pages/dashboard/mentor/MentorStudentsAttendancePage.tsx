@@ -11,8 +11,10 @@ import {
 import type { MentorStudentAttendanceRecord } from "@/types/dashboard/attendance";
 import CsvReadyModal from "@/components/dashboard/admin/attendance/CsvReadyModal";
 import Btn from "@/components/ui/Btn";
+import { useSettings } from "@/context/SettingsContext";
 
 export default function MentorStudentsAttendancePage() {
+  const { t } = useSettings();
   const [records, setRecords] = useState(INITIAL_STUDENTS_ATTENDANCE);
   const [requestTarget, setRequestTarget] =
     useState<MentorStudentAttendanceRecord | null>(null);
@@ -35,18 +37,20 @@ export default function MentorStudentsAttendancePage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
-            Students’ attendance
+            {t("Students’ attendance", "حضور الطلاب")}
           </h1>
           <p className="text-sm text-text-sub">
-            Frontend cohort, today. Admins make changes; you can request one
-            with a reason.
+            {t(
+              "Frontend cohort, today. Admins make changes; you can request one with a reason.",
+              "دفعة الفرونت إند، اليوم. الأدمن بيعدلوا؛ وأنت تقدر تطلب تعديل بسبب."
+            )}
           </p>
         </div>
 
         <div className="w-1/4">
           <Btn
             type="secondary"
-            LinkLabel="Export CSV"
+            LinkLabel={t("Export CSV", "تصدير CSV")}
             ico={<Download className="w-4 h-4" />}
             onClick={() =>
               setCsvModalText(buildMentorAttendanceCsvText(records))
@@ -64,7 +68,7 @@ export default function MentorStudentsAttendancePage() {
 
       <ReviewRequestModal
         open={requestTarget !== null}
-        title="Request attendance edit"
+        title={t("Request attendance edit", "طلب تعديل الحضور")}
         subtitle={
           requestTarget
             ? `${requestTarget.studentName} · ${requestTarget.schedule}`

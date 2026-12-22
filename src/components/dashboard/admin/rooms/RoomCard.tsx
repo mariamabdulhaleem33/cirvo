@@ -4,6 +4,7 @@ import type {
   RoomTheme,
   WorkspaceRoom,
 } from "@/types/dashboard/admin/rooms";
+import { useSettings } from "@/context/SettingsContext";
 
 interface RoomCardProps {
   room: WorkspaceRoom;
@@ -74,11 +75,13 @@ export default function RoomCard({
   onGoToRoom,
   onOpenRules,
 }: RoomCardProps) {
+  const { t } = useSettings();
+
   const theme = THEME_HEADER[room.theme];
   const privacy = PRIVACY_META[room.privacy];
 
   return (
-    <article className="rounded-3xl border border-[#e8ecf5] bg-white overflow-hidden flex flex-col">
+    <article className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary overflow-hidden flex flex-col">
       <div
         className={`h-36 ${theme.bg} flex items-center justify-center gap-5 px-6`}
       >
@@ -129,12 +132,12 @@ export default function RoomCard({
         <div className="grid grid-cols-2 gap-2.5 pt-1">
           <Btn
             type="secondary"
-            LinkLabel="go to room"
+            LinkLabel={t("go to room", "اذهب للغرفة")}
             onClick={() => onGoToRoom(room)}
           />
           <Btn
             type="secondary"
-            LinkLabel="Access rules"
+            LinkLabel={t("Access rules", "قواعد الوصول")}
             onClick={() => onOpenRules(room)}
           />
         </div>

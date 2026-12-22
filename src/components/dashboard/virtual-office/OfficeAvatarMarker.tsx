@@ -32,7 +32,7 @@ export default function OfficeAvatarMarker({
         transform: `translate3d(${x}px, ${y}px, 0) translate(-50%, -78%) scale(${Math.max(0.75, Math.min(1.25, zoom))})`,
         zIndex: Math.round(y) + (member.isCurrentUser ? 500 : 100),
       }}
-      className="absolute top-0 left-0 flex flex-col items-center gap-1 cursor-pointer group focus:outline-none"
+      className="absolute top-0 start-0 flex flex-col items-center gap-1 cursor-pointer group focus:outline-none"
     >
       {/* شارة رفع اليد */}
       {isHandRaised && (
@@ -83,7 +83,7 @@ export default function OfficeAvatarMarker({
 
         {/* بادج المايك أو الكاميرا */}
         <span
-          className={`absolute -bottom-1 -right-1 h-5 w-5 rounded-full flex items-center justify-center border border-slate-900 ${
+          className={`absolute -bottom-1 -end-1 h-5 w-5 rounded-full flex items-center justify-center border border-slate-900 ${
             isMicOn ? "bg-emerald-500 text-white" : "bg-slate-800 text-slate-300"
           }`}
         >

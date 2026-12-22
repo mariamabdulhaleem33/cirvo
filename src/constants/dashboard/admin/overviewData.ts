@@ -9,8 +9,8 @@ import type {
 } from "@/types/dashboard/admin/adminOverview";
 
 export const OVERVIEW_META = {
-  greeting: "Good evening, Mona",
-  dateLine: "Tuesday, December 1, 2026",
+  greeting: { en: "Good evening, Mona", ar: "مساء الخير يا منى" },
+  dateLine: { en: "Tuesday, December 1, 2026", ar: "الثلاثاء، 1 ديسمبر 2026" },
   teams: ["all", "Frontend", "Backend", "UI/UX"] as TeamFilter[],
 };
 

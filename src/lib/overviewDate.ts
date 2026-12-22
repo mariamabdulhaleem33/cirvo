@@ -11,11 +11,14 @@ export function getOffsetIsoDate(daysOffset: number): string {
   return toLocalIsoDate(d);
 }
 
-export function formatReadableDate(isoDate: string): string {
+export function formatReadableDate(
+  isoDate: string,
+  language: string = "en"
+): string {
   const [year, month, day] = isoDate.split("-").map(Number);
   if (!year || !month || !day) return isoDate;
   const date = new Date(year, month - 1, day);
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(language === "ar" ? "ar-EG" : "en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",

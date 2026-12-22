@@ -1,4 +1,5 @@
 import { ATTENDANCE_SUMMARY_ITEMS } from "@/constants/dashboard/admin/attendanceAdminData";
+import { useLocalized, useSettings } from "@/context/SettingsContext";
 import type {
   AttendanceStatus,
   AttendanceTeam,
@@ -15,6 +16,9 @@ interface AttendanceFiltersBarProps {
   onStatusChange: (value: "all" | AttendanceStatus) => void;
 }
 
+const selectClass =
+  "h-10 rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-white/5 px-3 text-sm text-text-ink focus:outline-none focus:border-[#2589f5] max-w-full";
+
 export default function AttendanceFiltersBar({
   selectedDate,
   teamFilter,
@@ -25,21 +29,24 @@ export default function AttendanceFiltersBar({
   onRoleChange,
   onStatusChange,
 }: AttendanceFiltersBarProps) {
+  const summaryItems = useLocalized(ATTENDANCE_SUMMARY_ITEMS);
+  const { t } = useSettings();
+
   return (
     <div className="flex flex-wrap items-center gap-2.5">
       <input
         type="date"
         value={selectedDate}
         onChange={(e) => onDateChange(e.target.value)}
-        className="h-10 rounded-xl border border-[#dce3ef] bg-white px-3 text-sm text-text-ink focus:outline-none focus:border-[#2589f5]"
+        className={selectClass}
       />
 
       <select
         value={teamFilter}
         onChange={(e) => onTeamChange(e.target.value as "all" | AttendanceTeam)}
-        className="h-10 rounded-xl border border-[#dce3ef] bg-white px-3 text-sm text-text-ink focus:outline-none focus:border-[#2589f5]"
+        className={selectClass}
       >
-        <option value="all">All teams</option>
+        <option value="all">{t("All teams", "كل الفرق")}</option>
         <option value="Frontend">Frontend</option>
         <option value="Backend">Backend</option>
         <option value="UI/UX">UI/UX</option>
@@ -50,11 +57,11 @@ export default function AttendanceFiltersBar({
         onChange={(e) =>
           onRoleChange(e.target.value as "all" | "mentor" | "student")
         }
-        className="h-10 rounded-xl border border-[#dce3ef] bg-white px-3 text-sm text-text-ink focus:outline-none focus:border-[#2589f5]"
+        className={selectClass}
       >
-        <option value="all">All roles</option>
-        <option value="mentor">Mentor</option>
-        <option value="student">Student</option>
+        <option value="all">{t("All roles", "كل الأدوار")}</option>
+        <option value="mentor">{t("Mentor", "منتور")}</option>
+        <option value="student">{t("Student", "طالب")}</option>
       </select>
 
       <select
@@ -62,10 +69,10 @@ export default function AttendanceFiltersBar({
         onChange={(e) =>
           onStatusChange(e.target.value as "all" | AttendanceStatus)
         }
-        className="h-10 rounded-xl border border-[#dce3ef] bg-white px-3 text-sm text-text-ink focus:outline-none focus:border-[#2589f5]"
+        className={selectClass}
       >
-        <option value="all">All status</option>
-        {ATTENDANCE_SUMMARY_ITEMS.map((item) => (
+        <option value="all">{t("All statuses", "كل الحالات")}</option>
+        {summaryItems.map((item) => (
           <option key={item.status} value={item.status}>
             {item.label}
           </option>

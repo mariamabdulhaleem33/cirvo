@@ -4,12 +4,17 @@ export type AdminTeamName = "Frontend" | "Backend" | "UI/UX";
 
 export interface TeamKpiSnapshot {
   expectedTotal: number;
-  onTimeCount: number;
-  lateCount: number;
-  absentCount: number;
-  onTimeRatePct: number;
+  onTimeCount?: number;
+  lateCount?: number;
+  absentCount?: number;
+  onTimeRatePct?: number;
   onTimeDeltaPct: number;
   lateDelta: number;
+  presentNow: number;
+  onTime: number;
+  late: number;
+  absent: number;
+  pendingReview: number;
 }
 
 export interface AttendanceContactRow {
@@ -20,17 +25,18 @@ export interface AttendanceContactRow {
   avatarColor: string;
   phone: string;
   team: AdminTeamName;
-  status: "late" | "absent";
+  status?: "late" | "absent";
   bucket: "late" | "absent";
+  dateKey?: string;
 }
 
 export interface PunctualityDayBar {
-  date: string;
+  date?: string;
   dayLabel: string;
   onTime: number;
   late: number;
   absent: number;
-  ratePct: number;
+  ratePct?: number;
 }
 
 export interface ReviewItem {
@@ -40,8 +46,8 @@ export interface ReviewItem {
   avatarBg: string;
   avatarColor: string;
   team: AdminTeamName;
-  date: string;
-  reason: string;
+  date?: string;
+  reason?: string;
   note: string;
   badgeLabel: string;
   badgeBg: string;
@@ -61,7 +67,7 @@ export interface LiveOfficeMember {
 }
 
 export interface TeamComparisonItem {
-  teamId: string;
+  teamId?: string;
   team: AdminTeamName;
   punctualPct: number;
   barGradient: string;

@@ -10,6 +10,7 @@ import type {
   AttendancePeriod,
   StudentSessionItem,
 } from "@/types/dashboard/attendance";
+import { useSettings } from "@/context/SettingsContext";
 
 type ReviewModalState =
   | { mode: "closed" }
@@ -17,6 +18,8 @@ type ReviewModalState =
   | { mode: "session"; session: StudentSessionItem };
 
 export default function StudentAttendancePage() {
+  const { t } = useSettings();
+
   const [period, setPeriod] = useState<AttendancePeriod>("this_month");
   const [sentReviewIds, setSentReviewIds] = useState<string[]>(["s-2"]);
   const [modalState, setModalState] = useState<ReviewModalState>({
@@ -29,27 +32,27 @@ export default function StudentAttendancePage() {
     () => [
       {
         id: "rate",
-        label: "Attendance rate",
+        label: t("Attendance rate", "نسبة الحضور"),
         value: `${currentData.attendanceRate}%`,
-        note: currentData.rateNote,
+        note: currentData.rateNote === "Above minimum" ? t("Above minimum", "أعلى من الحد الأدنى") : currentData.rateNote,
         featured: true,
       },
-      { id: "on-time", label: "On time", value: currentData.onTime },
-      { id: "late", label: "Late", value: currentData.late },
-      { id: "absent", label: "Absent", value: currentData.absent },
-      { id: "excused", label: "Excused", value: currentData.excused },
+      { id: "on-time", label: t("On time", "في الموعد"), value: currentData.onTime },
+      { id: "late", label: t("Late", "متأخر"), value: currentData.late },
+      { id: "absent", label: t("Absent", "غائب"), value: currentData.absent },
+      { id: "excused", label: t("Excused", "بعذر"), value: currentData.excused },
     ],
-    [currentData]
+    [currentData, t]
   );
 
   const sessionsWithStatus = useMemo(
     () =>
       currentData.recentSessions.map((item) => ({
         ...item,
-        badgeText: item.status === "late" ? "Late 2 min" : undefined,
+        badgeText: item.status === "late" ? t("Late 2 min", "تأخير دقيقتين") : undefined,
         reviewSent: item.reviewSent || sentReviewIds.includes(item.id),
       })),
-    [currentData.recentSessions, sentReviewIds]
+    [currentData.recentSessions, sentReviewIds, t]
   );
 
   const handleSubmitReview = () => {
@@ -63,8 +66,8 @@ export default function StudentAttendancePage() {
   return (
     <section className="space-y-6 min-w-0">
       <AttendanceHeader
-        title="My attendance"
-        subtitle="If a status looks wrong, request a review with a reason and it goes to the admin."
+        title={t("My attendance", "حضوري")}
+        subtitle={t("If a status looks wrong, request a review with a reason and it goes to the admin.", "لو في حالة شكلها غلط، اطلب مراجعة بسبب وتوصل للأدمن.")}
         period={period}
         onPeriodChange={setPeriod}
         onOpenReview={() => setModalState({ mode: "general" })}
@@ -74,7 +77,7 @@ export default function StudentAttendancePage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
         <AttendanceCalendar
-          monthLabel={currentData.monthLabel}
+          monthLabel={currentData.monthLabel === "December 2026" ? t("December 2026", "ديسمبر ٢٠٢٦") : t("November 2026", "نوفمبر ٢٠٢٦")}
           days={currentData.calendarDays}
         />
         <AttendanceRecentSessions
@@ -85,7 +88,7 @@ export default function StudentAttendancePage() {
 
       <ReviewRequestModal
         open={modalState.mode !== "closed"}
-        title="Request attendance review"
+        title={t("Request attendance review", "طلب مراجعة الحضور")}
         subtitle={
           modalState.mode === "session"
             ? `${modalState.session.title} · ${modalState.session.dateLabel}`

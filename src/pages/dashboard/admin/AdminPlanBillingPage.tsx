@@ -5,16 +5,18 @@ import {
   INITIAL_INVOICES,
   USAGE_METRICS,
 } from "@/constants/dashboard/admin/billingData";
+import { useSettings } from "@/context/SettingsContext";
 
 export default function AdminPlanBillingPage() {
+  const { t } = useSettings();
   return (
     <section className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
-          Plan & billing
+          {t("Plan & billing", "الخطة والفوترة")}
         </h1>
         <p className="text-sm text-text-sub">
-          You’re on the Academy trial.
+          {t("You’re on the Academy trial.", "أنت على النسخة التجريبية من خطة الأكاديمية.")}
         </p>
       </div>
 

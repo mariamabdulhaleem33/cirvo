@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useSettings } from "@/context/SettingsContext";
 import type { LiveOfficeMember } from "@/types/dashboard/admin/adminOverview";
 
 interface LiveInOfficeCardProps {
@@ -6,15 +7,17 @@ interface LiveInOfficeCardProps {
 }
 
 export default function LiveInOfficeCard({ members }: LiveInOfficeCardProps) {
+  const { t } = useSettings();
+
   return (
-    <section className="rounded-2xl bg-white border border-[#e8ecf5] p-6 space-y-5 h-full">
+    <section className="rounded-2xl bg-white dark:bg-bg-secondary border border-[#e8ecf5] dark:border-white/10 p-6 space-y-5 h-full">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-text-ink">Live in the office now</h2>
+        <h2 className="text-base font-bold text-text-ink">{t("Live in the office now", "المتواجدون في المكتب الآن")}</h2>
         <Link
           to="/admin/virtual-office"
-          className="text-xs font-medium text-[#2563eb] hover:underline"
+          className="text-xs font-medium text-[#2563eb] dark:text-[#8b9aff] hover:underline"
         >
-          Enter office
+          {t("Enter office", "ادخل المكتب")}
         </Link>
       </div>
 

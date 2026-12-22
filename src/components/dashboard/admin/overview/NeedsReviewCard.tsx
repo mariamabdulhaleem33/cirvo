@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useSettings } from "@/context/SettingsContext";
 import type { ReviewItem } from "@/types/dashboard/admin/adminOverview";
 
 interface NeedsReviewCardProps {
@@ -6,15 +7,17 @@ interface NeedsReviewCardProps {
 }
 
 export default function NeedsReviewCard({ items }: NeedsReviewCardProps) {
+  const { t } = useSettings();
+
   return (
-    <section className="rounded-2xl bg-white border border-[#e8ecf5] p-6 space-y-5 h-full">
+    <section className="rounded-2xl bg-white dark:bg-bg-secondary border border-[#e8ecf5] dark:border-white/10 p-6 space-y-5 h-full">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-text-ink">Needs your review</h2>
+        <h2 className="text-base font-bold text-text-ink">{t("Needs your review", "يحتاج مراجعتك")}</h2>
         <Link
           to="/admin/attendance"
-          className="text-xs font-medium text-[#2563eb] hover:underline"
+          className="text-xs font-medium text-[#2563eb] dark:text-[#8b9aff] hover:underline"
         >
-          Open All
+          {t("Open all", "فتح الكل")}
         </Link>
       </div>
 

@@ -6,8 +6,11 @@ import Pink from "@/assets/images/Pink.png";
 import Cyan from "@/assets/images/Cyan.png";
 import Orange from "@/assets/images/Orange.png";
 import Logo from "../ui/Logo";
+import { useSettings } from "@/context/SettingsContext";
 
 export default function ArtPanel() {
+  const { t } = useSettings();
+
   return (
     <div className="w-full bg-card">
       <aside className=" relative h-full hidden lg:flex flex-col justify-between p-6 bg-card text-white overflow-hidden select-none">
@@ -28,42 +31,44 @@ export default function ArtPanel() {
           src={Purple}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute left-[20%] top-[27%] w-7 h-7 object-contain"
+          className="pointer-events-none absolute start-[20%] top-[27%] w-7 h-7 object-contain"
         />
         <img
           src={Pink}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute left-[20%] top-[56%] w-6 h-6 object-contain"
+          className="pointer-events-none absolute start-[20%] top-[56%] w-6 h-6 object-contain"
         />
         <img
           src={Blue}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute right-[11%] top-[18%] w-6 h-6 object-contain"
+          className="pointer-events-none absolute end-[11%] top-[18%] w-6 h-6 object-contain"
         />
 
         <img
           src={Cyan}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute right-[16%] top-[36%] w-6 h-6 object-contain"
+          className="pointer-events-none absolute end-[16%] top-[36%] w-6 h-6 object-contain"
         />
 
         <img
           src={Orange}
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute right-[20%] top-[60%] w-7 h-7 object-contain"
+          className="pointer-events-none absolute end-[20%] top-[60%] w-7 h-7 object-contain"
         />
 
         <div className="absolute top-[80%] z-10 max-w-md space-y-3">
           <p className="text-lg font-bold leading-snug text-text-ink-light">
-            We stopped chasing attendance sheets. The report is ready before the
-            session ends.
+            {t(
+              "We stopped chasing attendance sheets. The report is ready before the session ends.",
+              "بطلنا نجري ورا كشوف الحضور. التقرير بيكون جاهز قبل ما الجلسة تخلص."
+            )}
           </p>
           <p className="text-sm text-text-sub">
-            Mona Adel, Program lead at Masar Bootcamp
+            {t("Mona Adel, Program lead at Masar Bootcamp", "منى عادل، قائدة البرنامج في بوتكامب مسار")}
           </p>
         </div>
       </aside>

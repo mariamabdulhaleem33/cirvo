@@ -39,7 +39,7 @@ export default function AttendanceHeader({
           )}
 
           {period && onPeriodChange && (
-            <div className="inline-flex rounded-xl border border-[#dce3ef] bg-[#f8fafc] p-1 text-xs font-medium">
+            <div className="inline-flex rounded-xl border border-[#dce3ef] dark:border-white/15 bg-[#f8fafc] dark:bg-white/5 p-1 text-xs font-medium">
               {(["this_month", "last_month"] as const).map((key) => (
                 <button
                   key={key}
@@ -47,7 +47,7 @@ export default function AttendanceHeader({
                   onClick={() => onPeriodChange(key)}
                   className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                     period === key
-                      ? "bg-white text-text-ink shadow-xs"
+                      ? "bg-white dark:bg-bg-secondary text-text-ink shadow-xs"
                       : "text-text-sub hover:text-text-ink"
                   }`}
                 >

@@ -72,6 +72,9 @@
 
 @utility bg-hero-section{
   background: linear-gradient(to right, #f7f7fc, #f2f4fd, #d9e8fc);
+  @variant dark {
+    background: linear-gradient(to right, #0b0e1d, #0d1226, #0d1a30);
+  }
 }
 
 @utility text-button-gradient {
@@ -147,6 +150,14 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+
+  /* Custom brand tokens — dark overrides */
+  --color-bg-primary: #0c0f1e;
+  --color-bg-secondary: #151a2e;
+  --color-text-ink: #f2f3f8;
+  --color-text-sub: #9aa3c2;
+  --color-text-hint: #8f88ff;
+  --color-text-placeholder: #69718c;
 }
 
 @layer base {
@@ -158,5 +169,43 @@
   }
   html {
     @apply font-sans;
+  }
+  html[lang="ar"] body,
+  html[lang="ar"] {
+    font-family: "Readex Pro", "Inter", sans-serif;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  img,
+  svg,
+  video,
+  canvas {
+    max-width: 100%;
+  }
+  /* Mirror directional icons in RTL */
+  html[dir="rtl"]
+    :is(
+      .lucide-arrow-right,
+      .lucide-arrow-left,
+      .lucide-arrow-up-right,
+      .lucide-arrow-up-left,
+      .lucide-chevron-right,
+      .lucide-chevron-left,
+      .lucide-chevrons-right,
+      .lucide-chevrons-left,
+      .lucide-move-right,
+      .lucide-move-left,
+      .lucide-log-out,
+      .lucide-log-in,
+      .lucide-undo-2,
+      .lucide-redo-2,
+      .lucide-corner-up-right,
+      .lucide-corner-up-left,
+      .lucide-reply,
+      .lucide-send,
+      .lucide-trending-up
+    ) {
+    transform: scaleX(-1);
   }
 }

@@ -1,4 +1,5 @@
 import { Calendar, Phone } from "lucide-react";
+import { useSettings } from "@/context/SettingsContext";
 import type { AttendanceContactRow, DatePreset } from "@/types/dashboard/admin/adminOverview";
 
 interface AttendanceByDateCardProps {
@@ -16,6 +17,7 @@ export default function AttendanceByDateCard({
   onChangeCustomDate,
   rows,
 }: AttendanceByDateCardProps) {
+  const { t } = useSettings();
   const lateRows = rows.filter((r) => r.bucket === "late");
   const absentRows = rows.filter((r) => r.bucket === "absent");
 
@@ -23,38 +25,38 @@ export default function AttendanceByDateCard({
     datePreset === "custom" && customDate
       ? customDate
       : datePreset === "yesterday"
-        ? "Monday, November 30, 2026"
-        : "Tuesday, December 1, 2026";
+        ? t("Yesterday", "أمس")
+        : t("Today", "اليوم");
 
   return (
-    <section className="rounded-2xl bg-white border border-[#e8ecf5] p-6 space-y-5">
+    <section className="rounded-2xl bg-white dark:bg-bg-secondary border border-[#e8ecf5] dark:border-white/10 p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-text-ink">Attendance by date</h2>
+          <h2 className="text-base font-bold text-text-ink">{t("Attendance by date", "الحضور حسب التاريخ")}</h2>
           <p className="text-xs text-text-sub">{headingDate}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl bg-[#f1f5f9] p-1">
+          <div className="inline-flex rounded-xl bg-[#f1f5f9] dark:bg-white/5 p-1">
             {(["today", "yesterday"] as const).map((preset) => (
               <button
                 key={preset}
                 type="button"
                 onClick={() => onChangeDatePreset(preset)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium capitalize cursor-pointer ${
+                className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer ${
                   datePreset === preset
                     ? "bg-[#e0e7ff] text-[#3730a3]"
                     : "text-text-sub hover:text-text-ink"
                 }`}
               >
-                {preset}
+                {t(preset === "today" ? "Today" : "Yesterday", preset === "today" ? "اليوم" : "أمس")}
               </button>
             ))}
           </div>
 
           <label className="inline-flex items-center gap-2 rounded-xl border border-[#0284c7] px-3 py-1.5 text-xs font-medium text-[#0284c7] cursor-pointer">
             <Calendar className="w-3.5 h-3.5" />
-            <span>Pick a date</span>
+            <span>{t("Pick a date", "اختار تاريخ")}</span>
             <input
               type="date"
               value={customDate}
@@ -70,22 +72,22 @@ export default function AttendanceByDateCard({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {[
-          { title: "Late", items: lateRows },
-          { title: "Absent", items: absentRows },
+          { title: t("Late", "متأخر"), items: lateRows },
+          { title: t("Absent", "غائب"), items: absentRows },
         ].map((group) => (
           <div
             key={group.title}
-            className="rounded-xl border border-[#e8ecf5] overflow-hidden"
+            className="rounded-xl border border-[#e8ecf5] dark:border-white/10 overflow-hidden"
           >
-            <div className="px-4 py-2.5 bg-[#f8fafc] flex items-center justify-between text-xs">
+            <div className="px-4 py-2.5 bg-[#f8fafc] dark:bg-white/5 flex items-center justify-between text-xs">
               <span className="font-semibold text-text-ink">{group.title}</span>
-              <span className="text-text-sub">Mobile</span>
+              <span className="text-text-sub">{t("Mobile", "الموبايل")}</span>
             </div>
 
-            <div className="divide-y divide-[#f1f5f9]">
+            <div className="divide-y divide-[#f1f5f9] dark:divide-white/5">
               {group.items.length === 0 ? (
                 <p className="px-4 py-4 text-xs text-text-sub">
-                  No records for this selection.
+                  {t("No records for this selection.", "لا توجد سجلات لهذا الاختيار.")}
                 </p>
               ) : (
                 group.items.map((row) => (
@@ -123,7 +125,7 @@ export default function AttendanceByDateCard({
         ))}
       </div>
 
-      <p className="text-[11px] text-text-sub">Sample phone numbers shown.</p>
+      <p className="text-[11px] text-text-sub">{t("Sample phone numbers shown.", "أرقام هواتف تجريبية معروضة.")}</p>
     </section>
   );
 }

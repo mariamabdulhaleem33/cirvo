@@ -15,8 +15,10 @@ import type {
 } from "@/types/dashboard/attendance";
 import Btn from "@/components/ui/Btn";
 import CsvReadyModal from "@/components/dashboard/admin/attendance/CsvReadyModal";
+import { useSettings } from "@/context/SettingsContext";
 
 export default function AdminAttendancePage() {
+  const { t } = useSettings();
   const [records, setRecords] = useState<AdminAttendanceRecord[]>(
     INITIAL_ATTENDANCE_RECORDS,
   );
@@ -76,17 +78,19 @@ export default function AdminAttendancePage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
-            Today’s attendance
+            {t("Today’s attendance", "حضور اليوم")}
           </h1>
           <p className="text-sm text-text-sub">
-            Statuses are final only after each session and its verification
-            window end.
+            {t(
+              "Statuses are final only after each session and its verification window end.",
+              "الحالات نهائية فقط بعد انتهاء كل جلسة ونافذة التحقق الخاصة بها."
+            )}
           </p>
         </div>
         <div className="w-full sm:w-auto sm:min-w-44">
           <Btn
             type="secondary"
-            LinkLabel="Export CSV"
+            LinkLabel={t("Export CSV", "تصدير CSV")}
             ico={<Download className="w-4 h-4" />}
             onClick={() =>
               setCsvModalText(buildAttendanceCsvText(filteredRecords))
@@ -103,7 +107,7 @@ export default function AdminAttendancePage() {
         }
       />
 
-      <div className="rounded-3xl border border-[#e8ecf5] bg-white p-4 sm:p-5 space-y-4">
+      <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-4 sm:p-5 space-y-4">
         <AttendanceFiltersBar
           selectedDate={selectedDate}
           teamFilter={teamFilter}

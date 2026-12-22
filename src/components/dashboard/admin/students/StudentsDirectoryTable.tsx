@@ -5,6 +5,7 @@ import type {
   StudentHealthStatus,
   StudentTrackFilter,
 } from "@/types/dashboard/admin/studentsDirectory";
+import { useSettings } from "@/context/SettingsContext";
 
 interface StudentsDirectoryTableProps {
   students: StudentDirectoryRecord[];
@@ -53,10 +54,12 @@ export default function StudentsDirectoryTable({
   searchQuery,
   onSearchChange,
 }: StudentsDirectoryTableProps) {
+  const { t } = useSettings();
+
   return (
-    <div className="rounded-3xl border border-[#e8ecf5] bg-white p-4 sm:p-5 space-y-4">
+    <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-[#e8ecf5] bg-[#f8fafc] p-1 gap-1">
+        <div className="inline-flex rounded-xl border border-[#e8ecf5] dark:border-white/10 bg-[#f8fafc] dark:bg-white/5 p-1 gap-1">
           {TRACKS.map((track) => (
             <button
               key={track}
@@ -64,7 +67,7 @@ export default function StudentsDirectoryTable({
               onClick={() => onTrackFilterChange(track)}
               className={`h-8 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                 trackFilter === track
-                  ? "bg-white text-text-ink shadow-xs"
+                  ? "bg-white dark:bg-bg-secondary text-text-ink shadow-xs"
                   : "text-text-sub hover:text-text-ink"
               }`}
             >
@@ -78,26 +81,26 @@ export default function StudentsDirectoryTable({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search students"
-            className="h-9 w-full rounded-xl border border-[#dce3ef] bg-white pl-3 pr-9 text-xs text-text-ink placeholder:text-text-sub focus:outline-none focus:border-[#2589f5]"
+            placeholder={t("Search students", "ابحث في الطلاب")}
+            className="h-9 w-full rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary ps-3 pe-9 text-xs text-text-ink placeholder:text-text-sub focus:outline-none focus:border-[#2589f5]"
           />
-          <Search className="w-3.5 h-3.5 text-text-sub pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"/>
+          <Search className="w-3.5 h-3.5 text-text-sub pointer-events-none absolute end-3 top-1/2 -translate-y-1/2"/>
         </div>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-165 border-collapse text-left">
+        <table className="w-full min-w-165 border-collapse text-start">
           <thead>
             <tr className="border-b border-[#eef2f7] text-xs font-medium text-text-sub">
-              <th className="py-2.5 px-3">Student</th>
-              <th className="py-2.5 px-2">Cohort</th>
-              <th className="py-2.5 px-2">Mentor</th>
-              <th className="py-2.5 px-2">Attendance</th>
-              <th className="py-2.5 px-2">Late</th>
-              <th className="py-2.5 px-3">Status</th>
+              <th className="py-2.5 px-3">{t("Student", "طالب")}</th>
+              <th className="py-2.5 px-2">{t("Cohort", "الدفعة")}</th>
+              <th className="py-2.5 px-2">{t("Mentor", "منتور")}</th>
+              <th className="py-2.5 px-2">{t("Attendance", "الحضور")}</th>
+              <th className="py-2.5 px-2">{t("Late", "متأخر")}</th>
+              <th className="py-2.5 px-3">{t("Status", "الحالة")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#f1f5f9]">
+          <tbody className="divide-y divide-[#f1f5f9] dark:divide-white/5">
             {students.map((student) => {
               const isSelected = student.id === selectedId;
               const badge = STATUS_BADGE[student.status];
@@ -113,10 +116,10 @@ export default function StudentsDirectoryTable({
                   key={student.id}
                   onClick={() => onSelect(student)}
                   className={`transition-colors cursor-pointer ${
-                    isSelected ? "bg-[#eef0ff]" : "hover:bg-[#fafcff]"
+                    isSelected ? "bg-[#eef0ff] dark:bg-[#4f46e5]/20" : "hover:bg-[#fafcff] dark:hover:bg-white/5"
                   }`}
                 >
-                  <td className="py-3 px-3 rounded-l-xl">
+                  <td className="py-3 px-3 rounded-s-xl">
                     <AttendanceMemberCell avatarBg="{student.avatarBg}" initials="{student.initials}" name="{student.name}" subtitle="{student.mobile}"/>
                   </td>
                   <td className="py-3 px-2 text-xs text-text-ink whitespace-nowrap">
@@ -130,7 +133,7 @@ export default function StudentsDirectoryTable({
                       <span className="text-xs font-semibold text-text-ink tabular-nums">
                         {student.attendanceRate}%
                       </span>
-                      <div className="h-1.5 flex-1 rounded-full bg-[#e2e8f0] overflow-hidden">
+                      <div className="h-1.5 flex-1 rounded-full bg-[#e2e8f0] dark:bg-white/10 overflow-hidden">
                         <div
                           style={{ width: `${student.attendanceRate}%` }}
                           className={`h-full rounded-full ${barColor}`}
@@ -141,7 +144,7 @@ export default function StudentsDirectoryTable({
                   <td className="py-3 px-2 text-xs text-text-ink tabular-nums">
                     {student.lateCount}
                   </td>
-                  <td className="py-3 px-3 rounded-r-xl whitespace-nowrap">
+                  <td className="py-3 px-3 rounded-e-xl whitespace-nowrap">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${badge.pill}`}
                     >

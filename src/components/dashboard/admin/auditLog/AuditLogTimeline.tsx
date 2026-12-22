@@ -6,14 +6,14 @@ interface AuditLogTimelineProps {
 
 export default function AuditLogTimeline({ entries }: AuditLogTimelineProps) {
   return (
-    <div className="rounded-3xl border border-[#e8ecf5] bg-white p-5 sm:p-7">
-      <div className="relative pl-7 space-y-6">
-        <div className="absolute left-1.25 top-2 bottom-2 w-0.5 bg-linear-to-b from-[#3b82f6] via-[#38bdf8] to-[#99d5cf]" />
+    <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-5 sm:p-7">
+      <div className="relative ps-7 space-y-6">
+        <div className="absolute start-1.25 top-2 bottom-2 w-0.5 bg-linear-to-b from-[#3b82f6] via-[#38bdf8] to-[#99d5cf]" />
 
         {entries.map((entry) => (
           <div key={entry.id} className="relative space-y-1.5">
             {/* النقطة الزرقاء */}
-            <span className="absolute -left-7 top-1.5 h-3 w-3 rounded-full border-2 border-[#2563eb] bg-white" />
+            <span className="absolute -start-7 top-1.5 h-3 w-3 rounded-full border-2 border-[#2563eb] bg-white dark:bg-bg-secondary" />
 
             <p className="text-sm font-semibold text-text-ink leading-snug">
               {entry.message}

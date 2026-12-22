@@ -10,8 +10,10 @@ import type {
   WorkspaceRoom,
 } from "@/types/dashboard/admin/rooms";
 import Btn from "@/components/ui/Btn";
+import { useSettings } from "@/context/SettingsContext";
 
 export default function AdminRoomsPage() {
+  const { t } = useSettings();
   const [rooms, setRooms] = useState<WorkspaceRoom[]>(INITIAL_WORKSPACE_ROOMS);
   const [newRoomOpen, setNewRoomOpen] = useState(false);
   const [rulesRoomId, setRulesRoomId] = useState<string | null>(null);
@@ -55,16 +57,15 @@ export default function AdminRoomsPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
-            Rooms
-          </h1>
+            {t("Rooms", "الغرف")}          </h1>
           <p className="text-sm text-text-sub">
-            Masar HQ workspace · room access is enforced by the server
+            {t("Masar HQ workspace · room access is enforced by the server", "مساحة عمل Masar HQ · صلاحية دخول الغرف مفروضة من السيرفر")}
           </p>
         </div>
         <div className="w-full sm:w-auto sm:min-w-44">
           <Btn
             type="main"
-            label="New room"
+            label={t("New room", "غرفة جديدة")}
             ico={<Plus className="w-4 h-4" />}
             onClick={() => setNewRoomOpen(true)}
           />

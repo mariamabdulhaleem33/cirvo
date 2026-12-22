@@ -19,7 +19,7 @@ export default function MentorAttendanceStats({
       {cards.map((card) => (
         <div
           key={card.label}
-          className="rounded-2xl border border-[#e8ecf5] bg-white p-5 space-y-2"
+          className="rounded-2xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-5 space-y-2"
         >
           <p className="text-xs font-medium text-text-sub">{card.label}</p>
           <p className="text-2xl font-bold text-text-ink tabular-nums">
