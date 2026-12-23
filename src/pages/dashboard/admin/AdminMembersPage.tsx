@@ -1,24 +1,60 @@
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import InviteMembersModal from "@/components/dashboard/admin/members/InviteMembersModal";
 import MembersFiltersBar from "@/components/dashboard/admin/members/MembersFiltersBar";
 import MembersTable from "@/components/dashboard/admin/members/MembersTable";
-import { INITIAL_MEMBERS } from "@/constants/dashboard/admin/membersData";
 import type {
   InviteMembersPayload,
   MemberFilterTab,
-  MemberRecord,
   MemberRole,
 } from "@/types/dashboard/admin/members";
 import Btn from "@/components/ui/Btn";
 import { useSettings } from "@/context/SettingsContext";
+import {
+  useMembersQuery,
+  usePresenceQuery,
+  useTeamsQuery,
+} from "@/hooks/queries/useOrgQueries";
+import { membersService } from "@/services/directory.service";
+import { getSavedOrgId } from "@/lib/auth";
+import { mapMembershipToMember } from "@/lib/apiAdapters";
 
 export default function AdminMembersPage() {
   const { t } = useSettings();
-  const [members, setMembers] = useState<MemberRecord[]>(INITIAL_MEMBERS);
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<MemberFilterTab>("all");
   const [selectedTeam, setSelectedTeam] = useState<string>("all");
   const [inviteOpen, setInviteOpen] = useState(false);
+
+  const membersQuery = useMembersQuery();
+  const teamsQuery = useTeamsQuery();
+  const presenceQuery = usePresenceQuery();
+
+  const presenceMap = useMemo(() => {
+    const list = presenceQuery.data?.data ?? [];
+    const map = new Map<string, { presence?: string; place?: unknown }>();
+    for (const entry of list as {
+      membership?: { id?: string };
+      presence?: string;
+      place?: unknown;
+    }[]) {
+      const id = entry.membership?.id;
+      if (id) map.set(id, { presence: entry.presence, place: entry.place });
+    }
+    return map;
+  }, [presenceQuery.data]);
+
+  const members = useMemo(
+    () => (membersQuery.data?.data ?? []).map((m) => mapMembershipToMember(m, presenceMap)),
+    [membersQuery.data, presenceMap],
+  );
+
+  const teams = useMemo(
+    () => (teamsQuery.data?.data ?? []).map((team) => team.name),
+    [teamsQuery.data],
+  );
 
   const filteredMembers = useMemo(() => {
     return members.filter((member) => {
@@ -32,33 +68,61 @@ export default function AdminMembersPage() {
     });
   }, [members, activeTab, selectedTeam]);
 
-  const handleRoleChange = (id: string, role: MemberRole) => {
-    setMembers((prev) => prev.map((m) => (m.id === id ? { ...m, role } : m)));
-  };
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["members"] });
 
-  const handleRevokeSessions = (id: string) => {
-    setMembers((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, sessionsRevoked: true } : m)),
-    );
-  };
+  const roleMutation = useMutation({
+    mutationFn: ({ id, role }: { id: string; role: MemberRole }) =>
+      membersService.update(getSavedOrgId()!, id, {
+        role: role.toLowerCase() as "mentor" | "student",
+      }),
+    onSuccess: () => {
+      toast.success(t("Role updated", "اتحدّث الدور"));
+      invalidate();
+    },
+    onError: () => toast.error(t("Couldn't update the role.", "مقدرناش نحدّث الدور.")),
+  });
+
+  const revokeMutation = useMutation({
+    mutationFn: (id: string) => membersService.revokeSessions(getSavedOrgId()!, id),
+    onSuccess: () => {
+      toast.success(t("Sessions revoked", "اتسحبت الجلسات"));
+      invalidate();
+    },
+    onError: () => toast.error(t("Couldn't revoke sessions.", "مقدرناش نسحب الجلسات.")),
+  });
+
+  const inviteMutation = useMutation({
+    mutationFn: async (payload: InviteMembersPayload) => {
+      const orgId = getSavedOrgId()!;
+      await Promise.all(
+        payload.phones.map((phone) =>
+          membersService.create(orgId, {
+            name: phone,
+            phone: phone.replace(/\s+/g, ""),
+            role: payload.role.toLowerCase() as "mentor" | "student",
+          }),
+        ),
+      );
+    },
+    onSuccess: () => {
+      toast.success(t("Invitations sent", "اتبعتت الدعوات"));
+      invalidate();
+      setActiveTab("pending");
+    },
+    onError: () => toast.error(t("Couldn't send the invitations.", "مقدرناش نبعت الدعوات.")),
+  });
 
   const handleInvite = (payload: InviteMembersPayload) => {
-    const newInvites: MemberRecord[] = payload.phones.map((phone, index) => ({
-      id: `inv-${Date.now()}-${index}`,
-      name: `Invited ${index + 1}`,
-      initials: `I${index + 1}`,
-      avatarBg: "#4f46e5",
-      track: payload.team,
-      mobile: phone,
-      role: payload.role,
-      team: payload.team,
-      presence: "offline",
-      membership: "invite_pending",
-    }));
-
-    setMembers((prev) => [...newInvites, ...prev]);
-    setActiveTab("pending");
+    inviteMutation.mutate(payload);
   };
+
+  const teamCount = teams.length;
+  const subtitle = membersQuery.isLoading
+    ? t("Loading members…", "بنحمّل الأعضاء…")
+    : t(
+        `${members.length} members across ${teamCount} teams`,
+        `${members.length} عضوًا في ${teamCount} فرق`,
+      );
 
   return (
     <section className="space-y-6">
@@ -67,7 +131,7 @@ export default function AdminMembersPage() {
           <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
             {t("Members", "الأعضاء")}
           </h1>
-          <p className="text-sm text-text-sub">{t("46 members across 3 teams", "46 عضوًا في 3 فرق")}</p>
+          <p className="text-sm text-text-sub">{subtitle}</p>
         </div>
         <div className="w-full sm:w-auto sm:min-w-44">
           <Btn
@@ -85,14 +149,21 @@ export default function AdminMembersPage() {
           onTabChange={setActiveTab}
           selectedTeam={selectedTeam}
           onTeamChange={setSelectedTeam}
+          teams={teams}
         />
 
         <div className="min-w-0 overflow-x-auto">
-          <MembersTable
-            members={filteredMembers}
-            onRoleChange={handleRoleChange}
-            onRevokeSessions={handleRevokeSessions}
-          />
+          {membersQuery.isError ? (
+            <p className="py-10 text-center text-sm text-text-sub">
+              {t("Couldn't load members. Please try again.", "مقدرناش نحمّل الأعضاء. جرّبي تاني.")}
+            </p>
+          ) : (
+            <MembersTable
+              members={filteredMembers}
+              onRoleChange={(id, role) => roleMutation.mutate({ id, role })}
+              onRevokeSessions={(id) => revokeMutation.mutate(id)}
+            />
+          )}
         </div>
       </div>
 
@@ -100,6 +171,7 @@ export default function AdminMembersPage() {
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
         onInvite={handleInvite}
+        teams={teams}
       />
     </section>
   );

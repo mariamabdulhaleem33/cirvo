@@ -1,33 +1,78 @@
 import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import MentorAttendanceStats from "@/components/dashboard/mentor/attendance/MentorAttendanceStats";
 import MentorAttendanceTable from "@/components/dashboard/mentor/attendance/MentorAttendanceTable";
 import ReviewRequestModal from "@/components/dashboard/attendance/ReviewRequestModal";
 import {
   buildMentorAttendanceCsvText,
   computeMentorAttendanceStats,
-  INITIAL_STUDENTS_ATTENDANCE,
 } from "@/constants/dashboard/mentor/attendanceMentorData";
+import { useAttendanceQuery } from "@/hooks/queries/useOrgQueries";
+import { correctionRequestsService } from "@/services/attendance.service";
+import { getSavedOrgId } from "@/lib/auth";
+import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
+import { connectedLabel, fmtTime, normalizeStatus } from "@/lib/attendanceMapping";
 import type { MentorStudentAttendanceRecord } from "@/types/dashboard/attendance";
 import CsvReadyModal from "@/components/dashboard/admin/attendance/CsvReadyModal";
 import Btn from "@/components/ui/Btn";
 import { useSettings } from "@/context/SettingsContext";
 
 export default function MentorStudentsAttendancePage() {
-  const { t } = useSettings();
-  const [records, setRecords] = useState(INITIAL_STUDENTS_ATTENDANCE);
+  const { t, language } = useSettings();
+  const queryClient = useQueryClient();
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const attendanceQuery = useAttendanceQuery({ from: todayIso, to: todayIso });
   const [requestTarget, setRequestTarget] =
     useState<MentorStudentAttendanceRecord | null>(null);
+  const [requestedIds, setRequestedIds] = useState<string[]>([]);
   const [csvModalText, setCsvModalText] = useState<string | null>(null);
+
+  const records = useMemo<MentorStudentAttendanceRecord[]>(() => {
+    return (attendanceQuery.data?.data ?? [])
+      .filter((s) => (s.membership?.role ?? "student") === "student")
+      .map((s) => {
+        const mid = s.membership?.id ?? "";
+        const name = s.membership?.name ?? s.membership?.user?.name ?? "—";
+        const connected = s.connected_seconds ?? 0;
+        const lateMin = Math.round((s.counted_late_seconds ?? 0) / 60);
+        return {
+          id: s.attendance_session_id ?? mid,
+          studentName: name,
+          initials: initialsOf(name),
+          avatarBg: avatarColorOf(mid || name),
+          schedule: `${fmtTime(s.starts_at, language) ?? "—"} – ${fmtTime(s.ends_at, language) ?? "—"}`,
+          firstJoin: fmtTime(s.first_join_at, language),
+          latenessLabel: s.first_join_at ? (lateMin > 0 ? (language === "ar" ? `${lateMin} د` : `${lateMin} min`) : "0") : "—",
+          connectedLabel: connectedLabel(connected, language),
+          connectedMinutes: Math.round(connected / 60),
+          status: normalizeStatus(s.status),
+          editRequested: requestedIds.includes(s.attendance_session_id ?? mid),
+        };
+      });
+  }, [attendanceQuery.data, requestedIds, language]);
 
   const stats = useMemo(() => computeMentorAttendanceStats(records), [records]);
 
-  const handleSubmitEditRequest = () => {
+  const requestMutation = useMutation({
+    mutationFn: (payload: { sessionId: string; reason: string }) =>
+      correctionRequestsService.create(getSavedOrgId()!, {
+        attendance_session_id: payload.sessionId,
+        reason: payload.reason,
+      }),
+    onSuccess: () => {
+      toast.success(t("Edit request sent", "اتبعت طلب التعديل"));
+      queryClient.invalidateQueries({ queryKey: ["correction-requests"] });
+    },
+    onError: () => toast.error(t("Couldn't send the request.", "مقدرناش نبعت الطلب.")),
+  });
+
+  const handleSubmitEditRequest = (reason: string) => {
     if (!requestTarget) return;
-    setRecords((prev) =>
-      prev.map((row) =>
-        row.id === requestTarget.id ? { ...row, editRequested: true } : row,
-      ),
+    requestMutation.mutate({ sessionId: requestTarget.id, reason });
+    setRequestedIds((prev) =>
+      prev.includes(requestTarget.id) ? prev : [...prev, requestTarget.id],
     );
     setRequestTarget(null);
   };

@@ -1,16 +1,21 @@
 import { useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import ReviewRequestModal from "@/components/dashboard/attendance/ReviewRequestModal";
 import AttendanceCalendar from "@/components/dashboard/attendance/AttendanceCalendar";
 import AttendanceHeader from "@/components/dashboard/attendance/AttendanceHeader";
 import AttendanceStatsGrid from "@/components/dashboard/attendance/AttendanceStatsGrid";
 import AttendanceRecentSessions from "@/components/dashboard/attendance/AttendanceRecentSessions";
-import { STUDENT_ATTENDANCE_BY_PERIOD } from "@/constants/dashboard/student/attendanceStudentData";
 import type {
   AttendanceKpiItem,
   AttendancePeriod,
   StudentSessionItem,
 } from "@/types/dashboard/attendance";
 import { useSettings } from "@/context/SettingsContext";
+import { useAttendanceQuery } from "@/hooks/queries/useOrgQueries";
+import { correctionRequestsService } from "@/services/attendance.service";
+import { getSavedOrgId } from "@/lib/auth";
+import { buildMonthAttendance, monthRange } from "@/lib/attendanceMapping";
 
 type ReviewModalState =
   | { mode: "closed" }
@@ -18,15 +23,31 @@ type ReviewModalState =
   | { mode: "session"; session: StudentSessionItem };
 
 export default function StudentAttendancePage() {
-  const { t } = useSettings();
+  const { t, language } = useSettings();
+  const queryClient = useQueryClient();
 
   const [period, setPeriod] = useState<AttendancePeriod>("this_month");
-  const [sentReviewIds, setSentReviewIds] = useState<string[]>(["s-2"]);
+  const [sentReviewIds, setSentReviewIds] = useState<string[]>([]);
   const [modalState, setModalState] = useState<ReviewModalState>({
     mode: "closed",
   });
 
-  const currentData = STUDENT_ATTENDANCE_BY_PERIOD[period];
+  const range = useMemo(
+    () => monthRange(period === "this_month" ? 0 : -1),
+    [period],
+  );
+  const attendanceQuery = useAttendanceQuery({ from: range.from, to: range.to });
+
+  const currentData = useMemo(
+    () =>
+      buildMonthAttendance(
+        attendanceQuery.data?.data ?? [],
+        range.year,
+        range.month,
+        language,
+      ),
+    [attendanceQuery.data, range, language],
+  );
 
   const kpis = useMemo<AttendanceKpiItem[]>(
     () => [
@@ -34,7 +55,10 @@ export default function StudentAttendancePage() {
         id: "rate",
         label: t("Attendance rate", "نسبة الحضور"),
         value: `${currentData.attendanceRate}%`,
-        note: currentData.rateNote === "Above minimum" ? t("Above minimum", "أعلى من الحد الأدنى") : currentData.rateNote,
+        note:
+          currentData.attendanceRate >= 80
+            ? t("Above minimum", "أعلى من الحد الأدنى")
+            : t("Below minimum", "أقل من الحد الأدنى"),
         featured: true,
       },
       { id: "on-time", label: t("On time", "في الموعد"), value: currentData.onTime },
@@ -49,15 +73,28 @@ export default function StudentAttendancePage() {
     () =>
       currentData.recentSessions.map((item) => ({
         ...item,
-        badgeText: item.status === "late" ? t("Late 2 min", "تأخير دقيقتين") : undefined,
         reviewSent: item.reviewSent || sentReviewIds.includes(item.id),
       })),
-    [currentData.recentSessions, sentReviewIds, t]
+    [currentData.recentSessions, sentReviewIds]
   );
 
-  const handleSubmitReview = () => {
+  const reviewMutation = useMutation({
+    mutationFn: (payload: { sessionId: string; reason: string }) =>
+      correctionRequestsService.create(getSavedOrgId()!, {
+        attendance_session_id: payload.sessionId,
+        reason: payload.reason,
+      }),
+    onSuccess: () => {
+      toast.success(t("Review request sent", "اتبعت طلب المراجعة"));
+      queryClient.invalidateQueries({ queryKey: ["correction-requests"] });
+    },
+    onError: () => toast.error(t("Couldn't send the request.", "مقدرناش نبعت الطلب.")),
+  });
+
+  const handleSubmitReview = (reason: string) => {
     if (modalState.mode === "session") {
       const id = modalState.session.id;
+      reviewMutation.mutate({ sessionId: id, reason });
       setSentReviewIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
     }
     setModalState({ mode: "closed" });
@@ -77,8 +114,8 @@ export default function StudentAttendancePage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
         <AttendanceCalendar
-          monthLabel={currentData.monthLabel === "December 2026" ? t("December 2026", "ديسمبر ٢٠٢٦") : t("November 2026", "نوفمبر ٢٠٢٦")}
-          days={currentData.calendarDays}
+          monthLabel={currentData.monthLabel}
+          days={currentData.days}
         />
         <AttendanceRecentSessions
           sessions={sessionsWithStatus}

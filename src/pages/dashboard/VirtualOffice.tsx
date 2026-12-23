@@ -8,9 +8,14 @@ import OfficeControlsBar from "@/components/dashboard/virtual-office/OfficeContr
 import OfficeHeader from "@/components/dashboard/virtual-office/OfficeHeader";
 import VirtualOfficeViewport, { type VirtualOfficeViewportHandle } from "@/components/dashboard/virtual-office/VirtualOfficeViewport";
 import {
-  MOCK_ONLINE_MEMBERS,
   OFFICE_ROOMS,
 } from "@/constants/dashboard/virtualOfficeScene";
+import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
+import { presenceService } from "@/services/workspaces.service";
+import { getSavedOrgId } from "@/lib/auth";
+import { useMembersQuery, usePresenceQuery } from "@/hooks/queries/useOrgQueries";
+import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
+import { useNow } from "@/hooks/useNow";
 import { useSettings } from "@/context/SettingsContext";
 import { useLocalMedia } from "@/hooks/useLocalMedia";
 import { getRoleHomeRoute } from "@/lib/auth";
@@ -69,11 +74,143 @@ export default function VirtualOffice({
     [language],
   );
 
-  const [members, setMembers] = useState<OfficeOnlineMember[]>(() =>
-    MOCK_ONLINE_MEMBERS.map((m) =>
-      m.isCurrentUser ? { ...m, role } : m,
-    ),
+  // Real org members drive the office scene.
+  // The members directory is admin-only on the backend (403 otherwise) —
+  // other roles build the scene from the presence feed, which every role can read.
+  const isAdmin = role === "admin";
+  const membersQuery = useMembersQuery(undefined, isAdmin);
+  const presenceQuery = usePresenceQuery();
+  const meQuery = useCurrentUserQuery();
+
+  /** Simulated talking flags for NPCs in your room (until LiveKit wires real audio). */
+  const [speakingSim, setSpeakingSim] = useState<Record<string, boolean>>({});
+
+  // Announce yourself to the office: join presence, heartbeat every 30s
+  // (backend timeout is 90s), leave on exit.
+  const [presenceConnId] = useState(() =>
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `conn-${Math.random().toString(36).slice(2)}`,
   );
+  const presenceConnIdRef = useRef(presenceConnId);
+  useEffect(() => {
+    const orgId = getSavedOrgId();
+    if (!orgId) return;
+    const connId = presenceConnIdRef.current;
+    const beat = () => {
+      presenceService.update(orgId, connId, "join").catch(() => {});
+    };
+    beat();
+    const interval = window.setInterval(beat, 30_000);
+    const leave = () => {
+      presenceService.update(orgId, connId, "leave").catch(() => {});
+    };
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("pagehide", leave);
+      leave();
+    };
+  }, []);
+
+  const now = useNow();
+  const members = useMemo<OfficeOnlineMember[]>(() => {
+    // Deterministically seat members across the office rooms.
+    const seatFor = (id: string) => {
+      let hash = 0;
+      for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+      return OFFICE_ROOMS[hash % OFFICE_ROOMS.length].id;
+    };
+    const roomIdForPlace = (place?: string | null, fallbackId?: string) => {
+      if (place) {
+        const p = place.toLowerCase();
+        const hit = OFFICE_ROOMS.find(
+          (r) =>
+            r.name.en.toLowerCase().includes(p) ||
+            p.includes(r.name.en.toLowerCase()) ||
+            (p.includes("meeting") && r.id === "meeting"),
+        );
+        if (hit) return hit.id;
+      }
+      return seatFor(fallbackId ?? place ?? "");
+    };
+
+    const list: OfficeOnlineMember[] = [];
+    const seen = new Set<string>();
+    const myMembershipId = meQuery.data?.activeMembership?.id;
+
+    // 1) Presence feed — readable by every role, carries name + role.
+    for (const entry of presenceQuery.data?.data ?? []) {
+      const e = entry as {
+        membership?: { id?: string; name?: string; role?: string };
+        place?: string | null;
+      };
+      const mid = e.membership?.id;
+      if (!mid || seen.has(mid)) continue;
+      seen.add(mid);
+      const isMe = mid === myMembershipId;
+      const name = isMe
+        ? (meQuery.data?.name ?? "You")
+        : (e.membership?.name ?? "—");
+      list.push({
+        id: mid,
+        name,
+        initials: initialsOf(name),
+        role: isMe ? role : ((e.membership?.role as OfficeOnlineMember["role"]) ?? "student"),
+        roomId: roomIdForPlace(e.place, mid),
+        avatarBg: avatarColorOf(mid),
+        avatarColor: "#ffffff",
+        isCurrentUser: isMe,
+        isSpeaking: isMe ? false : (speakingSim[mid] ?? false),
+        hasMicOn: false,
+        hasCameraOn: false,
+      });
+    }
+
+    // 2) Admins also see members who are not present right now but were
+    //    active in the last 24h (the directory is admin-only).
+    for (const m of membersQuery.data?.data ?? []) {
+      const uid = m.user?.id;
+      if (!uid || seen.has(m.id)) continue;
+      seen.add(m.id);
+      const isMe = uid === meQuery.data?.id;
+      const lastSeen = m.last_seen_at ? new Date(m.last_seen_at as string).getTime() : 0;
+      const recentlyActive = lastSeen > now - 24 * 3600 * 1000;
+      if (!isMe && !recentlyActive) continue;
+
+      const name = isMe ? (meQuery.data?.name ?? "You") : (m.user?.name ?? "—");
+      list.push({
+        id: m.id,
+        name,
+        initials: initialsOf(name),
+        role: isMe ? role : ((m.role as OfficeOnlineMember["role"]) ?? "student"),
+        roomId: roomIdForPlace(null, m.id),
+        avatarBg: avatarColorOf(m.id, m.user?.avatar?.color),
+        avatarColor: "#ffffff",
+        isCurrentUser: isMe,
+        isSpeaking: isMe ? false : (speakingSim[m.id] ?? false),
+        hasMicOn: false,
+        hasCameraOn: false,
+      });
+    }
+
+    // Ensure the current user always exists even if members haven't loaded yet.
+    if (!list.some((m) => m.isCurrentUser)) {
+      const name = meQuery.data?.name ?? "You";
+      list.unshift({
+        id: "me",
+        name,
+        initials: initialsOf(name),
+        role,
+        roomId: "",
+        avatarBg: "#2563eb",
+        avatarColor: "#ffffff",
+        isCurrentUser: true,
+      });
+    }
+    return list;
+  }, [membersQuery.data, presenceQuery.data, meQuery.data, role, speakingSim, now]);
+
   const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
   const [viewResetKey, setViewResetKey] = useState(0);
   const [walkRequest, setWalkRequest] = useState<{
@@ -141,20 +278,24 @@ export default function VirtualOffice({
     );
   }, [liveMembers, joinedRoomId]);
 
-  // Simulate people talking in the room you're in.
+  // Simulate people talking in the room you're in (until real audio states arrive).
   useEffect(() => {
     if (!joinedRoomId) return;
+    const npcIds = members
+      .filter((m) => !m.isCurrentUser && m.roomId === joinedRoomId)
+      .map((m) => m.id);
+    if (npcIds.length === 0) return;
     const interval = window.setInterval(() => {
-      setMembers((prev) =>
-        prev.map((m) =>
-          !m.isCurrentUser && m.roomId === joinedRoomId
-            ? { ...m, isSpeaking: Math.random() < 0.28 ? !m.isSpeaking : m.isSpeaking }
-            : m,
-        ),
-      );
+      setSpeakingSim((prev) => {
+        const next = { ...prev };
+        for (const id of npcIds) {
+          if (Math.random() < 0.28) next[id] = !next[id];
+        }
+        return next;
+      });
     }, 1800);
     return () => window.clearInterval(interval);
-  }, [joinedRoomId]);
+  }, [joinedRoomId, members]);
 
   // Toast on meeting join/leave (skips the initial spawn).
   const prevRoomRef = useRef<string | null | undefined>(undefined);

@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
-import { getRoleHomeRoute } from "@/lib/auth";
+import { getRoleHomeRoute, getSavedOrgId, setSavedOrgId } from "@/lib/auth";
 import type { UserRole } from "@/types/auth";
 
 interface ProtectedRouteProps {
@@ -24,6 +25,18 @@ export function ProtectedRoute({
   const location = useLocation();
   const { data: currentUser, isLoading, isFetching, isError } =
     useCurrentUserQuery();
+  const queryClient = useQueryClient();
+
+  // Self-heal the saved org id: a stale value (e.g. after switching
+  // accounts) makes every org-scoped request fail with 403.
+  const activeOrgId = currentUser?.activeMembership?.organization?.id;
+  useEffect(() => {
+    if (!activeOrgId) return;
+    if (getSavedOrgId() !== activeOrgId) {
+      setSavedOrgId(activeOrgId);
+      queryClient.invalidateQueries();
+    }
+  }, [activeOrgId, queryClient]);
 
   const role = currentUser?.role as UserRole | undefined;
   const isAuthenticated = Boolean(currentUser);

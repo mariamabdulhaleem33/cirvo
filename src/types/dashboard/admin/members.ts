@@ -1,4 +1,4 @@
-export type MemberRole = "Mentor" | "Student";
+export type MemberRole = "Admin" | "Mentor" | "Student";
 
 export type MemberFilterTab = "all" | "mentors" | "students" | "pending";
 

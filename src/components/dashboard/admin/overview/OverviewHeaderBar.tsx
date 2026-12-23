@@ -31,7 +31,7 @@ export default function OverviewHeaderBar({
         ? `أهلًا بعودتك يا ${firstName}`
         : `Welcome back, ${firstName}`;
     return language === "ar" ? OVERVIEW_META.greeting.ar : OVERVIEW_META.greeting.en;
-  }, [currentUser?.name]);
+  }, [currentUser?.name, language]);
 
   const dateLineText = useMemo(() => {
     const todayIso = toLocalIsoDate();
@@ -51,7 +51,7 @@ export default function OverviewHeaderBar({
       id: String(team),
       name: team === "all" ? t("All teams", "كل الفرق") : String(team),
     }));
-  }, [teams]);
+  }, [teams, t]);
 
   return (
     <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">

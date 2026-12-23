@@ -1,4 +1,4 @@
-export type StudentTrackFilter = "all" | "Frontend" | "Backend" | "UI/UX";
+export type StudentTrackFilter = "all" | (string & {});
 
 export type StudentHealthStatus =
   | "on_track"
@@ -6,7 +6,7 @@ export type StudentHealthStatus =
   | "watching"
   | "under_review";
 
-export type WeekCellState = "on_time" | "late" | "absent";
+export type WeekCellState = "on_time" | "late" | "absent" | "none";
 
 export interface StudentDirectoryRecord {
   id: string;
@@ -14,7 +14,7 @@ export interface StudentDirectoryRecord {
   initials: string;
   avatarBg: string;
   mobile: string;
-  cohort: Exclude<StudentTrackFilter, "all">;
+  cohort: string;
   mentor: string;
   attendanceRate: number;
   lateCount: number;

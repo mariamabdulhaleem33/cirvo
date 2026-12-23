@@ -1,23 +1,39 @@
-
+import { useMemo } from "react";
 import { HomeGreeting } from "@/components/dashboard/home/HomeGreeting";
 import { KpiCard } from "@/components/dashboard/home/KpiCard";
 import { NextSessionBanner } from "@/components/dashboard/home/NextSessionBanner";
 import { SectionCard } from "@/components/dashboard/home/SectionCard";
 import Btn from "@/components/ui/Btn";
+import type {
+  FollowUpStatus,
+  KpiCardItem,
+  MentorSessionItem,
+  StudentFollowUpItem,
+} from "@/types/dashboard/home";
+import { useSettings } from "@/context/SettingsContext";
+import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
 import {
-  MENTOR_FOLLOW_UPS,
-  MENTOR_HOME_GREETING,
-  MENTOR_HOME_KPIS,
-  MENTOR_NEXT_SESSION_BANNER,
-  MENTOR_TODAY_SESSIONS,
-} from "@/constants/dashboard/mentor/mentorHome";
-import type { FollowUpStatus, SessionStatus } from "@/types/dashboard/home";
-import { useLocalized, useSettings } from "@/context/SettingsContext";
+  useAttendanceQuery,
+  useRecordingsQuery,
+  useScheduledSessionsQuery,
+} from "@/hooks/queries/useOrgQueries";
+import {
+  isoDay,
+  localHours,
+  sessionLifeStatus,
+  timeRangeLabel,
+  weekDates,
+} from "@/lib/scheduleMapping";
+import { monthRange } from "@/lib/attendanceMapping";
+import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
 
-const SESSION_BADGE: Record<SessionStatus, { label: [string, string]; className: string }> = {
+const SESSION_BADGE: Record<
+  string,
+  { label: [string, string]; className: string }
+> = {
   done: {
     label: ["Done", "خلصت"],
-    className: "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    className: "bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400",
   },
   next: {
     label: ["Next", "التالية"],
@@ -25,7 +41,7 @@ const SESSION_BADGE: Record<SessionStatus, { label: [string, string]; className:
   },
   upcoming: {
     label: ["Upcoming", "قادمة"],
-    className: "bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300",
+    className: "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
   },
 };
 
@@ -48,39 +64,172 @@ const FOLLOW_UP_BADGE: Record<
 };
 
 export default function MentorHome() {
-  const { t } = useSettings();
-  const greeting = useLocalized(MENTOR_HOME_GREETING);
-  const banner = useLocalized(MENTOR_NEXT_SESSION_BANNER);
-  const kpis = useLocalized(MENTOR_HOME_KPIS);
-  const todaySessions = useLocalized(MENTOR_TODAY_SESSIONS);
-  const followUps = useLocalized(MENTOR_FOLLOW_UPS);
+  const { t, language } = useSettings();
+  const meQuery = useCurrentUserQuery();
+  const firstName = (meQuery.data?.name ?? "").split(" ")[0] || "";
+
+  const today = useMemo(() => new Date(), []);
+  const todayIso = isoDay(today);
+  const week = useMemo(() => weekDates(0), []);
+  const month = useMemo(() => monthRange(0), []);
+
+  const todaySessionsQuery = useScheduledSessionsQuery({ from: todayIso, to: todayIso });
+  const weekRecordingsQuery = useRecordingsQuery({
+    from: isoDay(week[0]),
+    to: isoDay(week[6]),
+  });
+  const monthAttendanceQuery = useAttendanceQuery({ from: month.from, to: month.to });
+  const todayAttendanceQuery = useAttendanceQuery({ from: todayIso, to: todayIso });
+
+  // Today's sessions, sorted, with life status
+  const todaySessions = useMemo<MentorSessionItem[]>(() => {
+    const list = [...(todaySessionsQuery.data?.data ?? [])].sort((a, b) =>
+      (a.starts_at ?? "").localeCompare(b.starts_at ?? ""),
+    );
+    const items: MentorSessionItem[] = [];
+    let nextMarked = false;
+    for (const s of list) {
+      const policy = s.policy ?? {};
+      const start = localHours(s.starts_at, policy.start_time);
+      const end = localHours(s.ends_at, policy.end_time);
+      const life = sessionLifeStatus((s.local_date ?? "").slice(0, 10));
+      let status: MentorSessionItem["status"] = "upcoming";
+      if (life === "done") status = "done";
+      else if (!nextMarked) {
+        status = "next";
+        nextMarked = true;
+      }
+      items.push({
+        id: s.id,
+        title: policy.name ?? s.membership?.user?.name ?? s.membership?.name ?? "Session",
+        meta: `${timeRangeLabel(start, end, language)}${s.room?.name ? `, ${s.room.name}` : ""}`,
+        status,
+      });
+    }
+    return items;
+  }, [todaySessionsQuery.data, language]);
+
+  const nextSession = todaySessions.find((s) => s.status !== "done") ?? null;
+
+  // Follow-ups: today's late/absent students
+  const followUps = useMemo<StudentFollowUpItem[]>(() => {
+    return (todayAttendanceQuery.data?.data ?? [])
+      .filter((s) => {
+        const role = s.membership?.role ?? "student";
+        return role === "student" && (s.status === "late" || s.status === "absent");
+      })
+      .map((s) => {
+        const name = s.membership?.name ?? s.membership?.user?.name ?? "—";
+        const lateMin = Math.round((s.counted_late_seconds ?? 0) / 60);
+        return {
+          id: s.attendance_session_id ?? s.scheduled_session_id ?? name,
+          name,
+          initials: initialsOf(name),
+          reason:
+            s.status === "absent"
+              ? t("Absent today", "غائب اليوم")
+              : t(`Late ${lateMin} min`, `متأخر ${lateMin} دقيقة`),
+          status: s.status === "absent" ? "below_minimum" : "late",
+        };
+      });
+  }, [todayAttendanceQuery.data, t]);
+
+  // KPIs
+  const kpis = useMemo<KpiCardItem[]>(() => {
+    const todayAll = todayAttendanceQuery.data?.data ?? [];
+    const studentsToday = todayAll.filter((s) => (s.membership?.role ?? "student") === "student");
+    const presentNow = studentsToday.filter((s) => s.status && s.status !== "absent").length;
+    const lateToday = studentsToday.filter((s) => s.status === "late").length;
+    const monthMine = monthAttendanceQuery.data?.data ?? [];
+    const attended = monthMine.filter((s) => s.status !== "absent" && s.status !== "pending_review").length;
+    const total = monthMine.filter((s) => s.status !== "pending_review").length;
+    const rate = total > 0 ? Math.round((attended / total) * 100) : 100;
+    const weekRecs = weekRecordingsQuery.data?.data?.length ?? 0;
+    return [
+      {
+        id: "present-now",
+        label: t("Your students present today", "طلابك الموجودون اليوم"),
+        value: presentNow,
+        caption: t(`of ${studentsToday.length}`, `من ${studentsToday.length}`),
+        tone: "success",
+      },
+      {
+        id: "late-today",
+        label: t("Late today", "متأخرين النهاردة"),
+        value: lateToday,
+        caption: t("After grace", "بعد السماح"),
+        tone: "warning",
+      },
+      {
+        id: "attendance-month",
+        label: t("Your attendance this month", "حضورك هذا الشهر"),
+        value: `${rate}%`,
+        caption: t("Minimum 80%", "الحد الأدنى ٨٠٪"),
+        tone: rate >= 80 ? "success" : "danger",
+      },
+      {
+        id: "recordings-week",
+        label: t("This week's recordings", "تسجيلات هذا الأسبوع"),
+        value: weekRecs,
+        caption: t("Uploaded to Drive", "اترفعت على Drive"),
+        tone: "muted",
+      },
+    ];
+  }, [todayAttendanceQuery.data, monthAttendanceQuery.data, weekRecordingsQuery.data, t]);
+
+  const hour = today.getHours();
+  const greetingTitle = language === "ar"
+    ? `${hour < 12 ? "صباح الخير" : hour < 17 ? "مساء الخير" : "مساء النور"}${firstName ? ` يا ${firstName}` : ""}`
+    : `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}${firstName ? `, ${firstName}` : ""}`;
 
   return (
     <div className="w-full space-y-6 p-4 sm:p-6 lg:p-8 min-w-0">
-      <HomeGreeting title={greeting.title} subtitle={greeting.subtitle} />
+      <HomeGreeting
+        title={greetingTitle}
+        subtitle={t(
+          `You have ${todaySessions.length} session(s) today.`,
+          `عندك ${todaySessions.length} جلسة النهاردة.`,
+        )}
+      />
 
-      <NextSessionBanner
-        eyebrow={banner.eyebrow}
-        title={banner.title}
-        meta={banner.meta}
-        actions={
-          <>
+      {nextSession ? (
+        <NextSessionBanner
+          eyebrow={t("Your next session", "جلستك الجاية")}
+          title={nextSession.title}
+          meta={nextSession.meta}
+          actions={
+            <>
+              <Btn
+                type="main"
+                label={t("Join session", "انضم للجلسة")}
+                LinkTo="/mentor/virtual-office"
+                width="w-auto"
+              />
+              <Btn
+                type="secondary"
+                LinkLabel={t("view students", "عرض الطلاب")}
+                LinkTo="/mentor/student-attendance"
+                width="w-auto"
+                className="border-white/30 text-white hover:bg-white/10 hover:opacity-100"
+              />
+            </>
+          }
+        />
+      ) : (
+        <NextSessionBanner
+          eyebrow={t("No sessions left today", "مفيش جلسات تانية النهاردة")}
+          title={t("Enjoy your free time", "استمتع بوقتك")}
+          meta={t("Check tomorrow's schedule", "بص على جدول بكرة")}
+          actions={
             <Btn
               type="main"
-              label={t("Join session", "انضم للجلسة")}
-              LinkTo="/mentor/virtual-office"
+              label={t("My sessions", "جلساتي")}
+              LinkTo="/mentor/sessions"
               width="w-auto"
             />
-            <Btn
-              type="secondary"
-              LinkLabel={t("view students", "عرض الطلاب")}
-              LinkTo="/mentor/student-attendance"
-              width="w-auto"
-              className="border-white/30 text-white hover:bg-white/10 hover:opacity-100"
-            />
-          </>
-        }
-      />
+          }
+        />
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {kpis.map((kpi) => (
@@ -90,29 +239,35 @@ export default function MentorHome() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <SectionCard title={t("Today's sessions", "جلسات اليوم")}>
-          <ul className="divide-y divide-[#f1f5f9] dark:divide-white/5">
-            {todaySessions.map((session) => {
-              const badge = SESSION_BADGE[session.status];
-              return (
-                <li
-                  key={session.id}
-                  className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-text-ink">
-                      {session.title}
-                    </p>
-                    <p className="text-xs text-text-sub">{session.meta}</p>
-                  </div>
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium shrink-0 ${badge.className}`}
+          {todaySessions.length === 0 ? (
+            <p className="py-8 text-center text-sm text-text-sub">
+              {t("No sessions scheduled for today.", "مفيش جلسات مجدولة النهاردة.")}
+            </p>
+          ) : (
+            <ul className="divide-y divide-[#f1f5f9] dark:divide-white/5">
+              {todaySessions.map((session) => {
+                const badge = SESSION_BADGE[session.status];
+                return (
+                  <li
+                    key={session.id}
+                    className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                   >
-                    • {t(badge.label[0], badge.label[1])}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-text-ink">
+                        {session.title}
+                      </p>
+                      <p className="text-xs text-text-sub">{session.meta}</p>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-medium shrink-0 ${badge.className}`}
+                    >
+                      • {t(badge.label[0], badge.label[1])}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </SectionCard>
 
         <SectionCard
@@ -120,36 +275,36 @@ export default function MentorHome() {
           actionLabel={t("View all", "عرض الكل")}
           actionTo="/mentor/student-attendance"
         >
-          <ul className="divide-y divide-[#f1f5f9] dark:divide-white/5">
-            {followUps.map((item) => {
-              const badge = FOLLOW_UP_BADGE[item.status];
-              return (
-                <li
-                  key={item.id}
-                  className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="h-8 w-8 rounded-full bg-slate-100 dark:bg-white/10 text-xs font-semibold text-text-ink flex items-center justify-center shrink-0">
-                      {item.initials}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-text-ink truncate">
-                        {item.name}
-                      </p>
-                      <p className="text-xs text-text-sub truncate">
-                        {item.reason}
-                      </p>
+          {followUps.length === 0 ? (
+            <p className="py-8 text-center text-sm text-text-sub">
+              {t("Everyone is on track today 🎉", "الكل ملتزم النهاردة 🎉")}
+            </p>
+          ) : (
+            <ul className="divide-y divide-[#f1f5f9] dark:divide-white/5">
+              {followUps.map((f) => {
+                const badge = FOLLOW_UP_BADGE[f.status];
+                return (
+                  <li key={f.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="h-8 w-8 rounded-full text-xs font-semibold text-white flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: avatarColorOf(f.id) }}
+                      >
+                        {f.initials}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-text-ink truncate">{f.name}</p>
+                        <p className="text-xs text-text-sub">{f.reason}</p>
+                      </div>
                     </div>
-                  </div>
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium shrink-0 ${badge.className}`}
-                  >
-                    • {t(badge.label[0], badge.label[1])}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium shrink-0 ${badge.className}`}>
+                      • {t(badge.label[0], badge.label[1])}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </SectionCard>
       </div>
     </div>

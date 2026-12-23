@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   useForm,
+  useWatch,
   type FieldValues,
   type Path,
   type Resolver,
@@ -66,9 +67,9 @@ export function AuthForm({
   }, [schema]);
 
   const {
+    control,
     reset,
     setValue,
-    watch,
     handleSubmit: rhfHandleSubmit,
     formState: { errors },
   } = useForm<FieldValues>({
@@ -77,12 +78,18 @@ export function AuthForm({
     defaultValues,
   });
 
-  const watchedValues = watch();
+  // useWatch (reactive subscription) instead of watch() — the latter is not
+  // memoization-safe and blocks React Compiler.
+  const watchedValues = useWatch({ control }) as Record<string, unknown>;
 
   useEffect(() => {
     reset(defaultValues);
-    setCountryCode("+20");
-    setVisiblePasswords({});
+    // Defer ephemeral UI resets past the form swap to avoid cascading renders.
+    const id = window.setTimeout(() => {
+      setCountryCode("+20");
+      setVisiblePasswords({});
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [formKey, defaultValues, reset]);
 
   useEffect(() => {

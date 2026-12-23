@@ -5,7 +5,7 @@ export interface UsageMetric {
   percentage: number;
 }
 
-export type InvoiceStatus = "trial" | "paid";
+export type InvoiceStatus = "trial" | "paid" | "open";
 
 export interface InvoiceRecord {
   id: string;

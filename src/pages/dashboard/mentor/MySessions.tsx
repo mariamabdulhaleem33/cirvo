@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   SessionFilterTabs,
 } from "@/components/dashboard/mentor/sessions/SessionFilterTabs";
@@ -6,14 +6,26 @@ import {
   SessionRowCard,
 } from "@/components/dashboard/mentor/sessions/SessionRowCard";
 import {
-  MENTOR_SESSIONS_BY_RANGE,
   MY_SESSIONS_TABS,
 } from "@/constants/dashboard/mentor/mySessions";
-import type { SessionRangeTab } from "@/types/dashboard/mentor/sessions";
+import type {
+  MentorSessionItem,
+  SessionRangeTab,
+} from "@/types/dashboard/mentor/sessions";
 import { useSettings } from "@/context/SettingsContext";
+import { useScheduledSessionsQuery } from "@/hooks/queries/useOrgQueries";
+import {
+  isoDay,
+  localHours,
+  sessionLifeStatus,
+  timeRangeLabel,
+  weekDates,
+} from "@/lib/scheduleMapping";
+
+const ACCENTS = ["purple", "pink", "amber"] as const;
 
 export default function MySessions() {
-  const { t } = useSettings();
+  const { t, language } = useSettings();
   const sessionTabs = MY_SESSIONS_TABS.map((tab) => ({
     ...tab,
     label:
@@ -25,7 +37,55 @@ export default function MySessions() {
   }));
 
   const [activeRange, setActiveRange] = useState<SessionRangeTab>("this_week");
-  const sessions = MENTOR_SESSIONS_BY_RANGE[activeRange];
+
+  // Date range for the active tab
+  const range = useMemo(() => {
+    if (activeRange === "past") {
+      const from = new Date();
+      from.setDate(from.getDate() - 30);
+      const to = new Date();
+      to.setDate(to.getDate() - 1);
+      return { from: isoDay(from), to: isoDay(to) };
+    }
+    const dates = weekDates(activeRange === "next_week" ? 1 : 0);
+    return { from: isoDay(dates[0]), to: isoDay(dates[6]) };
+  }, [activeRange]);
+
+  const sessionsQuery = useScheduledSessionsQuery(range);
+
+  const sessions = useMemo<MentorSessionItem[]>(() => {
+    const list = [...(sessionsQuery.data?.data ?? [])].sort((a, b) =>
+      (a.starts_at ?? "").localeCompare(b.starts_at ?? ""),
+    );
+    return list.map((s, idx) => {
+      const policy = s.policy ?? {};
+      const start = localHours(s.starts_at, policy.start_time);
+      const end = localHours(s.ends_at, policy.end_time);
+      const life = sessionLifeStatus((s.local_date ?? "").slice(0, 10));
+      const title =
+        policy.name ??
+        s.membership?.user?.name ??
+        s.membership?.name ??
+        "Session";
+      const roomName = s.room?.name;
+      return {
+        id: s.id,
+        dayLabel: new Date(`${(s.local_date ?? "").slice(0, 10)}T00:00:00`).toLocaleDateString(
+          language === "ar" ? "ar-EG" : "en-US",
+          { weekday: "short", day: "numeric" },
+        ),
+        title,
+        scheduleMeta: `${timeRangeLabel(start, end, language)}${roomName ? `, ${roomName}` : ""}`,
+        attendanceSummary: s.state ?? "",
+        status: life,
+        accent: ACCENTS[idx % ACCENTS.length],
+        recordingTo:
+          life === "done" ? `/mentor/recordings?session=${s.id}` : undefined,
+        joinTo:
+          life !== "done" ? `/mentor/virtual-office?session=${s.id}` : undefined,
+      };
+    });
+  }, [sessionsQuery.data, language]);
 
   return (
     <div className="w-full space-y-6 p-4 sm:p-6 lg:p-8 min-w-0">

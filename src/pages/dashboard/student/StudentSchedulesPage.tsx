@@ -1,17 +1,43 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import WeeklyScheduleGrid from "@/components/dashboard/schedules/WeeklyScheduleGrid";
-import {
-  STUDENT_SCHEDULES_BY_WEEK,
-} from "@/constants/dashboard/schedulesData";
-import type { ScheduleWeek } from "@/types/dashboard/schedules";
+import type { ScheduleEvent, ScheduleWeek } from "@/types/dashboard/schedules";
 import { useSettings } from "@/context/SettingsContext";
+import { useScheduledSessionsQuery } from "@/hooks/queries/useOrgQueries";
+import {
+  isoDay,
+  mapSessionToGridEvent,
+  weekDates,
+  weekDayLabels,
+} from "@/lib/scheduleMapping";
 
 export default function StudentSchedulesPage() {
-  const { t } = useSettings();
+  const { t, language } = useSettings();
 
   const [week, setWeek] = useState<ScheduleWeek>("this_week");
 
-  const events = STUDENT_SCHEDULES_BY_WEEK[week];
+  const offset = week === "this_week" ? 0 : 1;
+  const dates = useMemo(() => weekDates(offset), [offset]);
+  const days = useMemo(() => weekDayLabels(dates, language), [dates, language]);
+
+  const sessionsQuery = useScheduledSessionsQuery({
+    from: isoDay(dates[0]),
+    to: isoDay(dates[6]),
+  });
+
+  const events = useMemo<ScheduleEvent[]>(
+    () =>
+      (sessionsQuery.data?.data ?? [])
+        .map((s) => mapSessionToGridEvent(s, dates, language))
+        .filter((e): e is ScheduleEvent => e !== null),
+    [sessionsQuery.data, dates, language],
+  );
+
+  const todayIndex = useMemo(() => {
+    if (week !== "this_week") return undefined;
+    const todayIso = isoDay(new Date());
+    const idx = dates.findIndex((d) => isoDay(d) === todayIso);
+    return idx === -1 ? undefined : idx;
+  }, [week, dates]);
 
   return (
     <section className="space-y-6">
@@ -45,7 +71,8 @@ export default function StudentSchedulesPage() {
 
       <WeeklyScheduleGrid
         events={events}
-        highlightDayIndex={week === "this_week" ? 3 : undefined}
+        days={days}
+        highlightDayIndex={todayIndex}
         showGrace={false}
       />
     </section>

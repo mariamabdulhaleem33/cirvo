@@ -13,11 +13,12 @@ interface StudentsDirectoryTableProps {
   onSelect: (student: StudentDirectoryRecord) => void;
   trackFilter: StudentTrackFilter;
   onTrackFilterChange: (track: StudentTrackFilter) => void;
+  tracks: string[];
   searchQuery: string;
   onSearchChange: (q: string) => void;
 }
 
-const TRACKS: StudentTrackFilter[] = ["all", "Frontend", "Backend", "UI/UX"];
+
 
 const STATUS_BADGE: Record<
   StudentHealthStatus,
@@ -53,6 +54,7 @@ export default function StudentsDirectoryTable({
   onTrackFilterChange,
   searchQuery,
   onSearchChange,
+  tracks,
 }: StudentsDirectoryTableProps) {
   const { t } = useSettings();
 
@@ -60,7 +62,7 @@ export default function StudentsDirectoryTable({
     <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-xl border border-[#e8ecf5] dark:border-white/10 bg-[#f8fafc] dark:bg-white/5 p-1 gap-1">
-          {TRACKS.map((track) => (
+          {["all", ...tracks].map((track) => (
             <button
               key={track}
               type="button"
@@ -71,7 +73,7 @@ export default function StudentsDirectoryTable({
                   : "text-text-sub hover:text-text-ink"
               }`}
             >
-              {track === "all" ? "All" : track}
+              {track === "all" ? t("All", "الكل") : track}
             </button>
           ))}
         </div>

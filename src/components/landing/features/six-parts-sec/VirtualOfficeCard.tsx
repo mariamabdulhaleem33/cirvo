@@ -73,7 +73,7 @@ export default function VirtualOfficeCard() {
                     className={`w-7 h-7 rounded-full text-[10px] font-semibold flex items-center justify-center ${
                       av.bg.includes("text-") ? av.bg : `${av.bg} text-white`
                     } ${
-                      Boolean(av.ringPurple)
+                      av.ringPurple
                         ? "ring-2 ring-dashed ring-[#7c5dfa] ring-offset-1"
                         : ""
                     }`}

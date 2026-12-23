@@ -1,5 +1,4 @@
 import { ChevronDown } from "lucide-react";
-import { MEMBER_TEAMS } from "@/constants/dashboard/admin/membersData";
 import type { MemberFilterTab } from "@/types/dashboard/admin/members";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -8,6 +7,7 @@ interface MembersFiltersBarProps {
   onTabChange: (tab: MemberFilterTab) => void;
   selectedTeam: string;
   onTeamChange: (team: string) => void;
+  teams: string[];
 }
 
 const FILTER_TABS: { key: MemberFilterTab; label: string }[] = [
@@ -22,6 +22,7 @@ export default function MembersFiltersBar({
   onTabChange,
   selectedTeam,
   onTeamChange,
+  teams,
 }: MembersFiltersBarProps) {
   const { t } = useSettings();
 
@@ -61,7 +62,7 @@ export default function MembersFiltersBar({
           className="h-10 appearance-none rounded-xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary ps-3.5 pe-9 text-xs font-medium text-text-ink focus:outline-none focus:border-[#2589f5] cursor-pointer"
         >
           <option value="all">{t("All teams", "كل الفرق")}</option>
-          {MEMBER_TEAMS.map((team) => (
+          {teams.map((team) => (
             <option key={team} value={team}>
               {team}
             </option>

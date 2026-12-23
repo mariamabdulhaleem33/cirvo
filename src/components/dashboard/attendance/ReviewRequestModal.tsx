@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -21,9 +21,12 @@ export default function ReviewRequestModal({
 
   const [reason, setReason] = useState("");
 
-  useEffect(() => {
+  // Reset the draft when the modal closes (render-adjust, no effect).
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
     if (!open) setReason("");
-  }, [open]);
+  }
 
   if (!open) return null;
 

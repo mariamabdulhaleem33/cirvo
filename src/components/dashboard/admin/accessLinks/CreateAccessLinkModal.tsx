@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { X } from "lucide-react";
-import { ACCESS_LINK_DESTINATIONS } from "@/constants/dashboard/admin/accessLinksData";
 import type {
   AccessLinkType,
   CreateAccessLinkPayload,
@@ -9,12 +8,14 @@ import Btn from "@/components/ui/Btn";
 import { useSettings } from "@/context/SettingsContext";
 
 interface CreateAccessLinkModalProps {
+  destinations: string[];
   open: boolean;
   onClose: () => void;
   onCreate: (payload: CreateAccessLinkPayload) => void;
 }
 
 export default function CreateAccessLinkModal({
+  destinations,
   open,
   onClose,
   onCreate,
@@ -23,7 +24,7 @@ export default function CreateAccessLinkModal({
 
   const [type, setType] = useState<AccessLinkType>("Public guest");
   const [destination, setDestination] = useState<string>(
-    ACCESS_LINK_DESTINATIONS[0]
+    destinations[0] ?? ""
   );
   const [expiresIn, setExpiresIn] = useState("7 days");
   const [maxUses, setMaxUses] = useState(20);
@@ -77,7 +78,7 @@ export default function CreateAccessLinkModal({
                 onChange={(e) => setDestination(e.target.value)}
                 className="w-full h-11 rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary px-3 text-sm text-text-ink"
               >
-                {ACCESS_LINK_DESTINATIONS.map((dest) => (
+                {destinations.map((dest: string) => (
                   <option key={dest} value={dest}>
                     {dest}
                   </option>

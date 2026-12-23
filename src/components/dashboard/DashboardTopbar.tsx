@@ -1,6 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell, Calendar, LogOut, Menu, Moon, Search, Sun } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNotificationsQuery } from "@/hooks/queries/useOrgQueries";
+import { notificationsService } from "@/services/messaging.service";
+import { getSavedOrgId } from "@/lib/auth";
 import { DASHBOARD_TOPBAR_BY_ROLE } from "@/constants/dashboard/navigation";
 import { useLocalized, useSettings } from "@/context/SettingsContext";
 import { getInitials, useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
@@ -37,6 +41,25 @@ export default function DashboardTopbar({
     useSettings();
   const config = useLocalized(DASHBOARD_TOPBAR_BY_ROLE[role]);
   const { data: currentUser, isLoading } = useCurrentUserQuery();
+
+  // Real notifications (polled) + dropdown
+  const orgId = getSavedOrgId();
+  const notificationsQuery = useNotificationsQuery();
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement | null>(null);
+  const queryClient = useQueryClient();
+
+  const notifications = notificationsQuery.data?.data ?? [];
+  const unread = notifications.filter((n) => !n.read_at);
+  const computedUnread = unread.length;
+
+  const markAllMutation = useMutation({
+    mutationFn: () => {
+      if (!orgId) return Promise.resolve();
+      return notificationsService.markRead(orgId, unread.map((n) => n.id));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+  });
 
   const todayLabel = useMemo(
     () => formatTodayDate(language, currentUser?.timezone),
@@ -145,16 +168,89 @@ export default function DashboardTopbar({
           )}
         </button>
 
-        <button
-          type="button"
-          aria-label={t("Notifications", "الإشعارات")}
-          className="relative w-9 h-9 rounded-lg border border-[#e2e8f0] dark:border-white/15 flex items-center justify-center text-text-sub hover:text-text-ink cursor-pointer shrink-0"
-        >
-          <Bell className="w-4 h-4" />
-          {unreadNotificationsCount > 0 && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444] absolute top-2 end-2" />
+        <div ref={notifRef} className="relative shrink-0">
+          <button
+            type="button"
+            aria-label={t("Notifications", "الإشعارات")}
+            onClick={() => setNotifOpen((v) => !v)}
+            className="relative w-9 h-9 rounded-lg border border-[#e2e8f0] dark:border-white/15 flex items-center justify-center text-text-sub hover:text-text-ink cursor-pointer"
+          >
+            <Bell className="w-4 h-4" />
+            {(unreadNotificationsCount || computedUnread) > 0 && (
+              <span className="min-w-4 h-4 px-1 rounded-full bg-[#ef4444] text-white text-[9px] font-bold absolute -top-1.5 -end-1.5 flex items-center justify-center">
+                {unreadNotificationsCount || computedUnread}
+              </span>
+            )}
+          </button>
+
+          {notifOpen && (
+            <>
+              <button
+                type="button"
+                aria-hidden
+                tabIndex={-1}
+                className="fixed inset-0 z-40 cursor-default"
+                onClick={() => setNotifOpen(false)}
+              />
+              <div className="absolute end-0 top-11 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-[#0b132b] shadow-2xl overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-[#eef2f7] dark:border-white/10">
+                  <p className="text-sm font-bold text-text-ink dark:text-white">
+                    {t("Notifications", "الإشعارات")}
+                  </p>
+                  {computedUnread > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => markAllMutation.mutate()}
+                      className="text-[11px] font-semibold text-[#2563eb] hover:underline cursor-pointer"
+                    >
+                      {t("Mark all read", "اقرأ الكل")}
+                    </button>
+                  )}
+                </div>
+                <div className="max-h-80 overflow-y-auto">
+                  {notificationsQuery.isLoading ? (
+                    <p className="py-8 text-center text-xs text-text-sub">
+                      {t("Loading…", "بنحمّل…")}
+                    </p>
+                  ) : notifications.length === 0 ? (
+                    <p className="py-8 text-center text-xs text-text-sub">
+                      {t("No notifications yet.", "مفيش إشعارات لسه.")}
+                    </p>
+                  ) : (
+                    notifications.slice(0, 12).map((n) => {
+                      const data = (n.data ?? {}) as Record<string, unknown>;
+                      const text =
+                        (data.message as string | undefined) ??
+                        [String(n.type ?? "").replace(/[._]/g, " "), data.room, data.guest]
+                          .filter(Boolean)
+                          .join(" · ");
+                      return (
+                        <div
+                          key={n.id}
+                          className={`px-4 py-3 border-b border-[#f4f7fb] dark:border-white/5 last:border-0 ${
+                            n.read_at ? "opacity-60" : ""
+                          }`}
+                        >
+                          <p className="text-xs font-medium text-text-ink dark:text-white leading-relaxed">
+                            {text}
+                          </p>
+                          <p className="text-[10px] text-text-sub mt-0.5">
+                            {n.created_at
+                              ? new Date(n.created_at).toLocaleString(
+                                  language === "ar" ? "ar-EG" : "en-US",
+                                  { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" },
+                                )
+                              : ""}
+                          </p>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </>
           )}
-        </button>
+        </div>
 
         <div className="flex items-center gap-2 ps-2 border-s border-[#e8ecf5] dark:border-white/10">
           <span

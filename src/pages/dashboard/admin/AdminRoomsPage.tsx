@@ -1,9 +1,15 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import NewRoomModal from "@/components/dashboard/admin/rooms/NewRoomModal";
 import RoomAccessRulesModal from "@/components/dashboard/admin/rooms/RoomAccessRulesModal";
 import RoomCard from "@/components/dashboard/admin/rooms/RoomCard";
-import { INITIAL_WORKSPACE_ROOMS } from "@/constants/dashboard/admin/roomsData";
+import { useWorkspacesQuery } from "@/hooks/queries/useOrgQueries";
+import { roomsService } from "@/services/workspaces.service";
+import { getSavedOrgId } from "@/lib/auth";
+import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
+import type { ApiRoom } from "@/types/api";
 import type {
   RoomAccessRules,
   RoomPrivacy,
@@ -14,11 +20,83 @@ import { useSettings } from "@/context/SettingsContext";
 
 export default function AdminRoomsPage() {
   const { t } = useSettings();
-  const [rooms, setRooms] = useState<WorkspaceRoom[]>(INITIAL_WORKSPACE_ROOMS);
+  const queryClient = useQueryClient();
+  const workspacesQuery = useWorkspacesQuery();
+  const workspace = workspacesQuery.data?.data?.[0] ?? null;
+  const workspaceId = workspace?.id ?? null;
   const [newRoomOpen, setNewRoomOpen] = useState(false);
   const [rulesRoomId, setRulesRoomId] = useState<string | null>(null);
 
+  const rooms = useMemo<WorkspaceRoom[]>(() => {
+    const apiRooms = (workspace?.rooms ?? []) as (ApiRoom & {
+      privacy?: string;
+      guests_allowed?: boolean;
+      microphone_allowed?: boolean;
+      camera_allowed?: boolean;
+      screen_share_allowed?: boolean;
+      recording_allowed?: boolean;
+      members?: { id?: string; name?: string }[];
+    })[];
+    return apiRooms.map((r, idx) => ({
+      id: r.id,
+      name: r.name,
+      privacy:
+        r.privacy === "private"
+          ? "private_invite"
+          : r.guests_allowed
+            ? "guests_allowed"
+            : (r.privacy as WorkspaceRoom["privacy"]) ?? "public",
+      theme: (["blue", "purple", "coral", "cyan", "amber", "mint"] as const)[idx % 6],
+      occupantsCount: r.members?.length ?? 0,
+      occupants: (r.members ?? []).slice(0, 5).map((m) => ({
+        initials: initialsOf(m.name ?? "؟"),
+        bg: avatarColorOf(m.id ?? m.name ?? ""),
+      })),
+      rules: {
+        privateRoom: r.privacy === "private",
+        allowGuests: r.guests_allowed ?? false,
+        microphone: r.microphone_allowed ?? true,
+        camera: r.camera_allowed ?? true,
+        screenShare: r.screen_share_allowed ?? true,
+        recordingAllowed: r.recording_allowed ?? false,
+      },
+    }));
+  }, [workspace]);
+
   const selectedRoom = rooms.find((r) => r.id === rulesRoomId) ?? null;
+
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["workspaces"] });
+
+  const createMutation = useMutation({
+    mutationFn: ({ name, privacy }: { name: string; privacy: RoomPrivacy }) =>
+      roomsService.create(getSavedOrgId()!, workspaceId!, {
+        name,
+        privacy: privacy === "private_invite" ? "private" : "public",
+        guests_allowed: privacy === "guests_allowed" || privacy === "public",
+      }),
+    onSuccess: () => {
+      toast.success(t("Room created", "اتعملت الغرفة"));
+      invalidate();
+    },
+    onError: () => toast.error(t("Couldn't create the room.", "مقدرناش نعمل الغرفة.")),
+  });
+
+  const rulesMutation = useMutation({
+    mutationFn: ({ roomId, rules }: { roomId: string; rules: RoomAccessRules }) =>
+      roomsService.update(getSavedOrgId()!, workspaceId!, roomId, {
+        privacy: rules.privateRoom ? "private" : "public",
+        guests_allowed: rules.allowGuests,
+        microphone_allowed: rules.microphone,
+        camera_allowed: rules.camera,
+        screen_share_allowed: rules.screenShare,
+        recording_allowed: rules.recordingAllowed,
+      }),
+    onSuccess: () => {
+      toast.success(t("Rules saved", "اتحفظت الصلاحيات"));
+      invalidate();
+    },
+    onError: () => toast.error(t("Couldn't save the rules.", "مقدرناش نحفظ الصلاحيات.")),
+  });
 
   const handleCreateRoom = ({
     name,
@@ -27,29 +105,13 @@ export default function AdminRoomsPage() {
     name: string;
     privacy: RoomPrivacy;
   }) => {
-    const created: WorkspaceRoom = {
-      id: `room-${Date.now()}`,
-      name,
-      privacy,
-      theme: "purple",
-      occupantsCount: 0,
-      occupants: [],
-      rules: {
-        privateRoom: privacy === "private_invite",
-        allowGuests: privacy === "guests_allowed" || privacy === "public",
-        microphone: true,
-        camera: true,
-        screenShare: true,
-        recordingAllowed: false,
-      },
-    };
-    setRooms((prev) => [...prev, created]);
+    if (!workspaceId) return;
+    createMutation.mutate({ name, privacy });
   };
 
   const handleSaveRules = (roomId: string, rules: RoomAccessRules) => {
-    setRooms((prev) =>
-      prev.map((r) => (r.id === roomId ? { ...r, rules } : r)),
-    );
+    if (!workspaceId) return;
+    rulesMutation.mutate({ roomId, rules });
   };
 
   return (

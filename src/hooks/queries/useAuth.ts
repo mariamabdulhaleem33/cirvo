@@ -8,6 +8,7 @@ import {
 import {
   clearSavedOrgId,
   extractAuthUser,
+  resolveActiveMembership,
   setSavedOrgId,
 } from "@/lib/auth";
 import type { ForgotPasswordPayload, LoginResponse, MeResponse, MessageResponse, RegisterCompanyPayload, RegisterCompanyResponse, ResetPasswordPayload } from "@/types/auth";
@@ -43,8 +44,8 @@ export function useLoginMutation() {
         const user = extractAuthUser(data);
         if (user) {
           queryClient.setQueryData(AUTH_QUERY_KEYS.me, data);
-          const firstOrg = user.memberships?.[0]?.organization;
-          if (firstOrg?.id) setSavedOrgId(firstOrg.id);
+          const active = resolveActiveMembership(user.memberships ?? []);
+          if (active?.organization?.id) setSavedOrgId(active.organization.id);
         }
       }
     },
@@ -74,8 +75,8 @@ export function useVerifyLoginOtpMutation() {
     onSuccess: (data) => {
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, data);
       const user = extractAuthUser(data);
-      const firstOrg = user?.memberships?.[0]?.organization;
-      if (firstOrg?.id) setSavedOrgId(firstOrg.id);
+      const active = resolveActiveMembership(user?.memberships ?? []);
+      if (active?.organization?.id) setSavedOrgId(active.organization.id);
     },
   });
 }

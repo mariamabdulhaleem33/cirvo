@@ -1,33 +1,131 @@
 import { useMemo, useState } from "react";
 import { Download, Plus } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import CsvReadyModal from "@/components/dashboard/admin/attendance/CsvReadyModal";
 import InviteMembersModal from "@/components/dashboard/admin/members/InviteMembersModal";
 import StudentDetailDrawer from "@/components/dashboard/admin/students/StudentDetailDrawer";
 import StudentsDirectoryTable from "@/components/dashboard/admin/students/StudentsDirectoryTable";
 import StudentsStatsCards from "@/components/dashboard/admin/students/StudentsStatsCards";
-import {
-  buildStudentsCsvText,
-  INITIAL_STUDENTS_DIRECTORY,
-} from "@/constants/dashboard/admin/studentsDirectoryData";
+import { buildStudentsCsvText } from "@/constants/dashboard/admin/studentsDirectoryData";
 import type {
   StudentDirectoryRecord,
   StudentTrackFilter,
+  WeekCellState,
 } from "@/types/dashboard/admin/studentsDirectory";
 import Btn from "@/components/ui/Btn";
 import { useSettings } from "@/context/SettingsContext";
+import { useAttendanceQuery, useMembersQuery, useTeamsQuery } from "@/hooks/queries/useOrgQueries";
+import { membersService } from "@/services/directory.service";
+import { getSavedOrgId } from "@/lib/auth";
+import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
+import type { ApiAttendanceSession } from "@/types/api";
+import { useNow } from "@/hooks/useNow";
+
+const COUNTED_STATUSES = new Set(["on_time", "late", "partial", "excused"]);
+const LATE_STATUSES = new Set(["late", "partial"]);
+
+function lastFourWeeksOf(sessions: ApiAttendanceSession[]): WeekCellState[][] {
+  // 4 rows (oldest → newest week) × 7 days, statuses by local_date
+  const byDate = new Map<string, WeekCellState>();
+  for (const s of sessions) {
+    const d = (s.local_date ?? s.date ?? "").slice(0, 10);
+    if (!d) continue;
+    const st = (s.status ?? "") as string;
+    byDate.set(
+      d,
+      st === "on_time" || st === "excused" ? "on_time" : LATE_STATUSES.has(st) ? "late" : st === "absent" ? "absent" : "none",
+    );
+  }
+  const today = new Date();
+  const rows: WeekCellState[][] = [];
+  for (let w = 3; w >= 0; w--) {
+    const row: WeekCellState[] = [];
+    for (let d = 6; d >= 0; d--) {
+      const day = new Date(today);
+      day.setDate(today.getDate() - (w * 7 + d));
+      const key = day.toISOString().slice(0, 10);
+      row.push(byDate.get(key) ?? "none");
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+function relativeDayLabel(iso: string | null | undefined, lang: "en" | "ar"): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  const days = Math.floor((Date.now() - date.getTime()) / 86400000);
+  if (days <= 0) return lang === "ar" ? "اليوم" : "Today";
+  if (days === 1) return lang === "ar" ? "أمس" : "Yesterday";
+  return date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", { month: "short", day: "numeric" });
+}
 
 export default function AdminStudentsPage() {
-  const { t } = useSettings();
-  const [students, setStudents] = useState<StudentDirectoryRecord[]>(
-    INITIAL_STUDENTS_DIRECTORY,
-  );
-  const [selectedId, setSelectedId] = useState<string>(
-    INITIAL_STUDENTS_DIRECTORY[0].id,
-  );
+  const { t, language } = useSettings();
+  const queryClient = useQueryClient();
+  const [selectedId, setSelectedId] = useState<string>("");
   const [trackFilter, setTrackFilter] = useState<StudentTrackFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [csvModalText, setCsvModalText] = useState<string | null>(null);
+
+  const membersQuery = useMembersQuery({ role: "student" });
+  const teamsQuery = useTeamsQuery();
+  const now = useNow();
+  const attendanceQuery = useAttendanceQuery({
+    from: new Date(now - 29 * 86400000).toISOString().slice(0, 10),
+    to: new Date(now).toISOString().slice(0, 10),
+  });
+
+  const teams = useMemo(
+    () => (teamsQuery.data?.data ?? []).map((team) => team.name),
+    [teamsQuery.data],
+  );
+
+  const students = useMemo<StudentDirectoryRecord[]>(() => {
+    const sessions = attendanceQuery.data?.data ?? [];
+    const byMembership = new Map<string, ApiAttendanceSession[]>();
+    for (const s of sessions) {
+      const mid = (s.membership as { id?: string } | null | undefined)?.id;
+      if (!mid) continue;
+      if (!byMembership.has(mid)) byMembership.set(mid, []);
+      byMembership.get(mid)!.push(s);
+    }
+
+    return (membersQuery.data?.data ?? []).map((m) => {
+      const mine = byMembership.get(m.id) ?? [];
+      const countable = mine.filter((s) => COUNTED_STATUSES.has(s.status ?? "") || s.status === "absent");
+      const attended = mine.filter((s) => COUNTED_STATUSES.has(s.status ?? ""));
+      const rate = countable.length ? Math.round((attended.length / countable.length) * 100) : 100;
+      const connectedHours = Math.round(
+        mine.reduce((sum, s) => sum + (s.connected_seconds ?? 0), 0) / 3600,
+      );
+      const name = m.user?.name ?? "—";
+      return {
+        id: m.id,
+        name,
+        initials: initialsOf(name),
+        avatarBg: avatarColorOf(m.id, m.user?.avatar?.color),
+        mobile: m.user?.phone ?? "—",
+        cohort: (m.teams as { name?: string }[] | undefined)?.[0]?.name ?? "—",
+        mentor: "—",
+        attendanceRate: rate,
+        lateCount: mine.filter((s) => LATE_STATUSES.has(s.status ?? "")).length,
+        status: rate >= 80 ? "on_track" : "below_min",
+        joinedLabel: m.created_at
+          ? new Date(m.created_at).toLocaleDateString(language === "ar" ? "ar-EG" : "en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })
+          : "—",
+        lastSeenLabel: relativeDayLabel(m.last_seen_at as string | null | undefined, language),
+        connectedHours,
+        lastFourWeeks: lastFourWeeksOf(mine),
+      };
+    });
+  }, [membersQuery.data, attendanceQuery.data, language]);
 
   const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -62,32 +160,25 @@ export default function AdminStudentsPage() {
     return { total, avgAttendance, belowMinimum, lateThisWeek };
   }, [students]);
 
-  const handleInviteStudents = ({
-    phones,
-    team,
-  }: {
-    phones: string[];
-    team: string;
-  }) => {
-    const cohort = team === "Backend" || team === "UI/UX" ? team : "Frontend";
-    const added: StudentDirectoryRecord[] = phones.map((mobile, idx) => ({
-      id: `stu-inv-${Date.now()}-${idx}`,
-      name: `Invited Student ${idx + 1}`,
-      initials: `S${idx + 1}`,
-      avatarBg: "#4f46e5",
-      mobile,
-      cohort,
-      mentor: "Omar Haddad",
-      attendanceRate: 100,
-      lateCount: 0,
-      status: "on_track",
-      joinedLabel: "Dec 21, 2026",
-      lastSeenLabel: "Invited",
-      connectedHours: 0,
-      lastFourWeeks: INITIAL_STUDENTS_DIRECTORY[0].lastFourWeeks,
-    }));
-    setStudents((prev) => [...added, ...prev]);
-  };
+  const inviteMutation = useMutation({
+    mutationFn: async ({ phones }: { phones: string[]; team: string }) => {
+      const orgId = getSavedOrgId()!;
+      await Promise.all(
+        phones.map((phone) =>
+          membersService.create(orgId, {
+            name: phone,
+            phone: phone.replace(/\s+/g, ""),
+            role: "student",
+          }),
+        ),
+      );
+    },
+    onSuccess: () => {
+      toast.success(t("Invitations sent", "اتبعتت الدعوات"));
+      queryClient.invalidateQueries({ queryKey: ["members"] });
+    },
+    onError: () => toast.error(t("Couldn't send the invitations.", "مقدرناش نبعت الدعوات.")),
+  });
 
   return (
     <section className="space-y-6">
@@ -135,6 +226,7 @@ export default function AdminStudentsPage() {
             onTrackFilterChange={setTrackFilter}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
+            tracks={teams}
           />
         </div>
 
@@ -148,7 +240,8 @@ export default function AdminStudentsPage() {
       <InviteMembersModal
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
-        onInvite={handleInviteStudents}
+        onInvite={({ phones, team }) => inviteMutation.mutate({ phones, team })}
+        teams={teams}
       />
 
       <CsvReadyModal

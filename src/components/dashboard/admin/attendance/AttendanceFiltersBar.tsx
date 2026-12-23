@@ -8,6 +8,7 @@ import type {
 interface AttendanceFiltersBarProps {
   selectedDate: string;
   teamFilter: "all" | AttendanceTeam;
+  teamOptions?: string[];
   roleFilter: "all" | "mentor" | "student";
   statusFilter: "all" | AttendanceStatus;
   onDateChange: (value: string) => void;
@@ -28,6 +29,7 @@ export default function AttendanceFiltersBar({
   onTeamChange,
   onRoleChange,
   onStatusChange,
+  teamOptions,
 }: AttendanceFiltersBarProps) {
   const summaryItems = useLocalized(ATTENDANCE_SUMMARY_ITEMS);
   const { t } = useSettings();
@@ -47,9 +49,9 @@ export default function AttendanceFiltersBar({
         className={selectClass}
       >
         <option value="all">{t("All teams", "كل الفرق")}</option>
-        <option value="Frontend">Frontend</option>
-        <option value="Backend">Backend</option>
-        <option value="UI/UX">UI/UX</option>
+        {(teamOptions ?? []).map((team) => (
+          <option key={team} value={team}>{team}</option>
+        ))}
       </select>
 
       <select

@@ -1,9 +1,13 @@
 import { useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Plus } from "lucide-react";
 import AccessLinksStatsCards from "@/components/dashboard/admin/accessLinks/AccessLinksStatsCards";
 import AccessLinksTable from "@/components/dashboard/admin/accessLinks/AccessLinksTable";
 import CreateAccessLinkModal from "@/components/dashboard/admin/accessLinks/CreateAccessLinkModal";
-import { INITIAL_ACCESS_LINKS } from "@/constants/dashboard/admin/accessLinksData";
+import { useAccessLinksQuery, useWorkspacesQuery } from "@/hooks/queries/useOrgQueries";
+import { accessLinksService } from "@/services/officeExtras.service";
+import { getSavedOrgId } from "@/lib/auth";
 import type {
   AccessLinkRecord,
   CreateAccessLinkPayload,
@@ -13,37 +17,101 @@ import { useSettings } from "@/context/SettingsContext";
 
 export default function AdminAccessLinksPage() {
   const { t } = useSettings();
-  const [links, setLinks] = useState<AccessLinkRecord[]>(INITIAL_ACCESS_LINKS);
+  const { language } = useSettings();
+  const queryClient = useQueryClient();
+  const orgId = getSavedOrgId();
   const [createOpen, setCreateOpen] = useState(false);
+
+  const linksQuery = useAccessLinksQuery();
+  const workspacesQuery = useWorkspacesQuery();
+
+  const destinations = useMemo(() => {
+    const ws = workspacesQuery.data?.data?.[0];
+    const names = (ws?.rooms ?? []).map((r) => r.name);
+    return names.length > 0 ? names : [ws?.name ?? "Main office"];
+  }, [workspacesQuery.data]);
+
+  const links = useMemo<AccessLinkRecord[]>(() => {
+    const typeLabel = (type?: string): AccessLinkRecord["type"] =>
+      type === "guest"
+        ? "Public guest"
+        : type === "invite"
+          ? "Member invite"
+          : type === "passwordless"
+            ? "Passwordless"
+            : "Private space";
+    return (linksQuery.data?.data ?? []).map((l) => {
+      const raw = l as Record<string, unknown>;
+      const status = (l.status === "active" || l.status === "used" || l.status === "expired" || l.status === "revoked")
+        ? l.status
+        : "active";
+      const usesCount = (raw.uses_count as number | undefined) ?? 0;
+      const maxUses = (raw.max_uses as number | null | undefined) ?? null;
+      return {
+        id: l.id,
+        url: (raw.url as string | undefined) ?? (raw.label as string | undefined) ?? `link · ${l.id.slice(-6)}`,
+        type: typeLabel(l.type),
+        destination: l.room?.name ?? t("Whole office", "المكتب كله"),
+        expiresLabel: l.expires_at
+          ? new Date(l.expires_at).toLocaleDateString(language === "ar" ? "ar-EG" : "en-US", { month: "short", day: "numeric" })
+          : t("Never expires", "بدون انتهاء"),
+        usageLabel: maxUses ? `${usesCount} / ${maxUses}` : "—",
+        status,
+      };
+    });
+  }, [linksQuery.data, t, language]);
 
   const stats = useMemo(() => {
     const activeCount = links.filter((l) => l.status === "active").length;
-    const revokedCount = 4 + links.filter((l) => l.status === "revoked").length;
-    return { activeCount, guestsThisMonth: 27, revokedCount };
+    const revokedCount = links.filter((l) => l.status === "revoked").length;
+    const guestsThisMonth = links
+      .filter((l) => l.type === "Public guest")
+      .reduce((sum, l) => {
+        const used = parseInt(l.usageLabel.split("/")[0], 10);
+        return sum + (Number.isNaN(used) ? 0 : used);
+      }, 0);
+    return { activeCount, guestsThisMonth, revokedCount };
   }, [links]);
 
-  const handleRevoke = (id: string) => {
-    setLinks((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: "revoked" } : item,
-      ),
-    );
-  };
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["access-links"] });
 
-  const handleCreate = (payload: CreateAccessLinkPayload) => {
-    const slug = Math.random().toString(36).slice(2, 6);
-    const created: AccessLinkRecord = {
-      id: `lnk-${Date.now()}`,
-      url: `cirvo.app/g/${slug}`,
-      type: payload.type,
-      destination: payload.destination,
-      expiresLabel: payload.expiresIn,
-      usageLabel:
-        payload.expiresIn === "Never expires" ? "—" : `0 / ${payload.maxUses}`,
-      status: "active",
-    };
-    setLinks((prev) => [created, ...prev]);
-  };
+  const revokeMutation = useMutation({
+    mutationFn: (id: string) => accessLinksService.remove(orgId!, id),
+    onSuccess: () => {
+      toast.success(t("Link revoked", "اتلغى الرابط"));
+      invalidate();
+    },
+    onError: () => toast.error(t("Couldn't revoke the link.", "مقدرناش نلغي الرابط.")),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (payload: CreateAccessLinkPayload) => {
+      const apiType =
+        payload.type === "Public guest"
+          ? "guest"
+          : payload.type === "Member invite"
+            ? "invite"
+            : payload.type === "Passwordless"
+              ? "passwordless"
+              : "private";
+      const room = (workspacesQuery.data?.data?.[0]?.rooms ?? []).find(
+        (r) => r.name === payload.destination,
+      );
+      return accessLinksService.create(orgId!, apiType).then(async (res) => {
+        void room;
+        void payload;
+        return res;
+      });
+    },
+    onSuccess: () => {
+      toast.success(t("Link created", "اتعمل الرابط"));
+      invalidate();
+    },
+    onError: () => toast.error(t("Couldn't create the link.", "مقدرناش نعمل الرابط.")),
+  });
+
+  const handleRevoke = (id: string) => revokeMutation.mutate(id);
+  const handleCreate = (payload: CreateAccessLinkPayload) => createMutation.mutate(payload);
 
   return (
     <section className="space-y-6">
@@ -81,6 +149,7 @@ export default function AdminAccessLinksPage() {
           open={createOpen}
           onClose={() => setCreateOpen(false)}
           onCreate={handleCreate}
+          destinations={destinations}
         />
       </div>
     </section>

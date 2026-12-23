@@ -91,7 +91,6 @@ export default function VirtualOfficeViewport({
 
   const [camera, setCamera] = useState<IsoCamera>({ zoom: 0.5, panX: 0, panY: 0 });
   const cameraRef = useRef(camera);
-  cameraRef.current = camera;
   const fitZoomRef = useRef(0.5);
   /** When set, the camera eases toward this target (room focus / office fit). */
   const camTargetRef = useRef<IsoCamera | null>(null);
@@ -112,13 +111,19 @@ export default function VirtualOfficeViewport({
   const charsRef = useRef<SceneCharacter[]>([]);
 
   const membersRef = useRef(members);
-  membersRef.current = members;
   const roomsRef = useRef(rooms);
-  roomsRef.current = rooms;
   const mediaRef = useRef({ isMicOn, isCameraOn, isHandRaised });
-  mediaRef.current = { isMicOn, isCameraOn, isHandRaised };
   const youLabelRef = useRef(t("You", "أنتِ"));
-  youLabelRef.current = t("You", "أنتِ");
+
+  // Keep the latest props reachable from the canvas loop / event handlers
+  // (written post-commit — refs must not be written during render).
+  useEffect(() => {
+    cameraRef.current = camera;
+    membersRef.current = members;
+    roomsRef.current = rooms;
+    mediaRef.current = { isMicOn, isCameraOn, isHandRaised };
+    youLabelRef.current = t("You", "أنتِ");
+  });
 
   const notifyMoveOnce = useCallback(() => {
     if (!movedNotifiedRef.current) {
@@ -243,7 +248,8 @@ export default function VirtualOfficeViewport({
 
   // Init + reset
   useEffect(() => {
-    fitCamera();
+    // Defer the camera fit to the first frame (avoids sync setState in effect).
+    const raf = requestAnimationFrame(() => fitCamera());
     playerRef.current = { x: INITIAL_USER_POS.x, y: INITIAL_USER_POS.y, waypoints: [], moving: false };
     npcRef.current.clear();
     for (const m of membersRef.current) {
@@ -255,6 +261,7 @@ export default function VirtualOfficeViewport({
     exitedRef.current = false;
     camTargetRef.current = null;
     onRoomChange(lastRoomRef.current);
+    return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
 

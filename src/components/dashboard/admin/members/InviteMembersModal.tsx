@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { ChevronDown, X } from "lucide-react";
-import { MEMBER_TEAMS } from "@/constants/dashboard/admin/membersData";
 import type { InviteMembersPayload, MemberRole } from "@/types/dashboard/admin/members";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -8,12 +7,14 @@ interface InviteMembersModalProps {
   open: boolean;
   onClose: () => void;
   onInvite: (payload: InviteMembersPayload) => void;
+  teams: string[];
 }
 
 export default function InviteMembersModal({
   open,
   onClose,
   onInvite,
+  teams,
 }: InviteMembersModalProps) {
   const { t } = useSettings();
 
@@ -33,7 +34,7 @@ export default function InviteMembersModal({
 
     onInvite({
       phones,
-      team: team || MEMBER_TEAMS[0],
+      team: team || teams[0] || "",
       role: role || "Student",
     });
     onClose();
@@ -78,7 +79,7 @@ export default function InviteMembersModal({
                 className="w-full h-11 appearance-none rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary px-3.5 pe-9 text-sm text-text-ink focus:outline-none focus:border-[#2589f5]"
               >
                 <option value="">{t("Team", "الفريق")}</option>
-                {MEMBER_TEAMS.map((t) => (
+                {teams.map((t) => (
                   <option key={t} value={t}>
                     {t}
                   </option>

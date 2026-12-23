@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 import type {
   AdminAttendanceRecord,
@@ -31,11 +31,15 @@ export default function AdjustAttendanceModal({
   const [status, setStatus] = useState<AttendanceStatus>("on_time");
   const [note, setNote] = useState("");
 
-  useEffect(() => {
-    if (!record) return;
-    setStatus(record.status);
-    setNote(record.note ?? "");
-  }, [record]);
+  // Sync the form with the record being edited (render-adjust, no effect).
+  const [prevRecord, setPrevRecord] = useState(record);
+  if (record !== prevRecord) {
+    setPrevRecord(record);
+    if (record) {
+      setStatus(record.status);
+      setNote(record.note ?? "");
+    }
+  }
 
   if (!record) return null;
 

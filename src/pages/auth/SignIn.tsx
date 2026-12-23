@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { FieldValues } from "react-hook-form";
 import { toast } from "react-toastify";
@@ -36,11 +36,20 @@ export default function SignIn() {
   const state = (location.state as SignInLocationState | null) ?? null;
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [warningMessage, setWarningMessage] = useState<string | null>(
-    state?.pendingApprovalMessage
+  // Shown when the typed phone has a stored pending-approval message.
+  const [typedWarning, setTypedWarning] = useState<string | null>(null);
+  // Saved message for the phone carried in navigation state (checked once on mount).
+  const [savedWarning] = useState<string | null>(() => {
+    if (!state?.phone || state?.pendingApprovalMessage) return null;
+    const saved = getPendingApprovalMessage(state.phone);
+    return saved ? localizeAuthMessage(saved) : null;
+  });
+  const warningMessage =
+    typedWarning ??
+    (state?.pendingApprovalMessage
       ? localizeAuthMessage(state.pendingApprovalMessage)
-      : null
-  );
+      : null) ??
+    savedWarning;
   const [pending2FA, setPending2FA] = useState<{
     phone: string;
     challenge_token?: string;
@@ -53,22 +62,9 @@ export default function SignIn() {
 
   const from = state?.from?.pathname;
 
-  const initialSignInValues = useMemo(() => {
-    if (!state?.phone) return undefined;
-    const withoutCode = state.phone.replace(/^\+\d{1,3}/, "");
-    return { "phone-number": withoutCode };
-  }, [state?.phone]);
-
-  useEffect(() => {
-    if (state?.pendingApprovalMessage) {
-      setWarningMessage(localizeAuthMessage(state.pendingApprovalMessage));
-      return;
-    }
-    if (state?.phone) {
-      const saved = getPendingApprovalMessage(state.phone);
-      setWarningMessage(saved ? localizeAuthMessage(saved) : null);
-    }
-  }, [state?.phone, state?.pendingApprovalMessage]);
+  const initialSignInValues = state?.phone
+    ? { "phone-number": state.phone.replace(/^\+\d{1,3}/, "") }
+    : undefined;
 
   const handleValuesChange = useCallback(
     (values: Record<string, string>) => {
@@ -84,7 +80,7 @@ export default function SignIn() {
       if (!phone) return;
       const saved = getPendingApprovalMessage(phone);
       if (saved) {
-        setWarningMessage(localizeAuthMessage(saved));
+        setTypedWarning(localizeAuthMessage(saved));
       }
     },
     []
@@ -132,7 +128,7 @@ export default function SignIn() {
     const savedApproval = getPendingApprovalMessage(phone);
 
     if (savedApproval) {
-      setWarningMessage(localizeAuthMessage(savedApproval));
+      setTypedWarning(localizeAuthMessage(savedApproval));
     }
 
     try {
@@ -167,7 +163,7 @@ export default function SignIn() {
           "Request sent. You can sign in once your organization is approved."
         );
         savePendingApprovalMessage(phone, approvalText);
-        setWarningMessage(approvalText);
+        setTypedWarning(approvalText);
         toast.warning(approvalText);
         return;
       }

@@ -16,6 +16,7 @@ const CELL_COLOR: Record<WeekCellState, string> = {
   on_time: "bg-[#10b981]",
   late: "bg-[#d97706]",
   absent: "bg-[#ef4444]",
+  none: "bg-[#e2e8f0] dark:bg-white/10",
 };
 
 export default function StudentDetailDrawer({

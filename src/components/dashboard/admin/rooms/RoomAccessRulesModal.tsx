@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X } from "lucide-react";
 import type { RoomAccessRules, WorkspaceRoom } from "@/types/dashboard/admin/rooms";
 import { useSettings } from "@/context/SettingsContext";
@@ -27,9 +27,12 @@ export default function RoomAccessRulesModal({
 
   const [draft, setDraft] = useState<RoomAccessRules | null>(room?.rules ?? null);
 
-  useEffect(() => {
+  // Re-seed the draft whenever a different room is opened (render-adjust, no effect).
+  const [prevRoomId, setPrevRoomId] = useState(room?.id);
+  if (room?.id !== prevRoomId) {
+    setPrevRoomId(room?.id);
     setDraft(room ? { ...room.rules } : null);
-  }, [room]);
+  }
 
   if (!room || !draft) return null;
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, Copy, Download, X } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -19,9 +19,12 @@ export default function CsvReadyModal({
 
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
+  // Reset the copied flag when the modal closes (render-adjust, no effect).
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
     if (!open) setCopied(false);
-  }, [open]);
+  }
 
   if (!open) return null;
 

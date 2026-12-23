@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useSettings } from "@/context/SettingsContext";
 import Btn from "@/components/ui/Btn";
 import AttendancePolicyCard from "@/components/dashboard/preferences/AttendancePolicyCard";
@@ -6,6 +8,10 @@ import AppearanceSecurityCard from "@/components/dashboard/preferences/Appearanc
 import DangerZoneCard from "@/components/dashboard/preferences/DangerZoneCard";
 import DeleteDataModal from "@/components/dashboard/preferences/DeleteDataModal";
 import { INITIAL_ADMIN_PREFERENCES } from "@/constants/dashboard/preferencesData";
+import { useOrgQuery } from "@/hooks/queries/useOrgQueries";
+import { orgsService } from "@/services/directory.service";
+import { attendanceService } from "@/services/attendance.service";
+import { getSavedOrgId } from "@/lib/auth";
 import type {
   AdminPreferencesState,
   PreferencesRole,
@@ -17,12 +23,39 @@ export default function PreferencesModuleView({
 }: {
   role: PreferencesRole;
 }) {
+  void role;
   const { t } = useSettings();
+  const queryClient = useQueryClient();
+  const orgQuery = useOrgQuery();
   const [prefs, setPrefs] = useState<AdminPreferencesState>(
     INITIAL_ADMIN_PREFERENCES,
   );
   const [dangerOpen, setDangerOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  // Seed the form from the real organization policy once it arrives
+  // (render-adjust pattern: guarded setState during render, no effect).
+  const org = orgQuery.data?.data;
+  const [loadedOrgId, setLoadedOrgId] = useState<string | null>(null);
+  if (org && org.id !== loadedOrgId) {
+    setLoadedOrgId(org.id);
+    const rules = (org as { rules?: Record<string, unknown> }).rules ?? {};
+    const settings = (org.settings ?? {}) as Record<string, unknown>;
+    setPrefs((prev) => ({
+      ...prev,
+      timezone: (org.timezone as string | undefined) ?? prev.timezone,
+      minimumAttendance:
+        (org.min_attendance_percent as number | undefined) != null
+          ? `${org.min_attendance_percent}%`
+          : prev.minimumAttendance,
+      trackIdleTimeSeparately: (rules.idle_tracking as boolean | undefined) ?? prev.trackIdleTimeSeparately,
+      allowBreaks: (rules.breaks_allowed as boolean | undefined) ?? prev.allowBreaks,
+      latenessAlertsForMentors: (rules.mentor_lateness_alerts as boolean | undefined) ?? prev.latenessAlertsForMentors,
+      recordingConsentNotice: (rules.recording_consent_notice as boolean | undefined) ?? prev.recordingConsentNotice,
+      twoStepVerification: (rules.two_factor_required as boolean | undefined) ?? prev.twoStepVerification,
+      dailyEmailSummary: ((settings.reports as { send_time?: string } | undefined)?.send_time != null) || prev.dailyEmailSummary,
+    }));
+  }
 
   const toggle = (key: ToggleFieldConfig["key"]) => {
     setSavedNotice(false);
@@ -46,9 +79,41 @@ export default function PreferencesModuleView({
     }));
   };
 
+  const saveMutation = useMutation({
+    mutationFn: () => {
+      const orgId = getSavedOrgId()!;
+      const minPct = parseInt(String(prefs.minimumAttendance), 10);
+      return orgsService.update(orgId, {
+        timezone: String(prefs.timezone).split(" ")[0] || "Africa/Cairo",
+        settings: {
+          min_attendance_percent: Number.isNaN(minPct) ? 80 : minPct,
+          idle_tracking: prefs.trackIdleTimeSeparately,
+          breaks_allowed: prefs.allowBreaks,
+          mentor_lateness_alerts: prefs.latenessAlertsForMentors,
+          recording_consent_notice: prefs.recordingConsentNotice,
+          two_factor_required: prefs.twoStepVerification,
+        },
+      });
+    },
+    onSuccess: () => {
+      setSavedNotice(true);
+      queryClient.invalidateQueries({ queryKey: ["org"] });
+    },
+    onError: () =>
+      toast.error(
+        t("Couldn't save. Only admins can change organization settings.", "مقدرناش نحفظ. بس الأدمن يقدروا يغيروا إعدادات المؤسسة."),
+      ),
+  });
+
+  const purgeMutation = useMutation({
+    mutationFn: () => attendanceService.clearHistory(getSavedOrgId()!),
+    onSuccess: () => toast.success(t("Attendance history cleared", "اتمسح سجل الحضور")),
+    onError: () => toast.error(t("Couldn't clear the history.", "مقدرناش نمسح السجل.")),
+  });
+
   const handleSave = () => {
-    setSavedNotice(true);
-    console.info(`Saved ${role} preferences:`, prefs);
+    setSavedNotice(false);
+    saveMutation.mutate();
   };
 
   return (
@@ -93,7 +158,7 @@ export default function PreferencesModuleView({
         onCancel={() => setDangerOpen(false)}
         onConfirm={() => {
           setDangerOpen(false);
-          console.info(`Purged attendance data > 1 year (${role})`);
+          purgeMutation.mutate();
         }}
       />
     </section>

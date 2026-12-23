@@ -16,6 +16,11 @@ const STATUS_META: Record<
     dot: "bg-[#3b82f6]",
     label: "Trial",
   },
+  open: {
+    pill: "bg-[#fff7ed] text-[#d97706]",
+    dot: "bg-[#f59e0b]",
+    label: "Open",
+  },
   paid: {
     pill: "bg-[#ecfdf5] text-[#059669]",
     dot: "bg-[#10b981]",

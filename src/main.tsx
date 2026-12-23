@@ -10,6 +10,12 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: 60 * 1000,
       refetchOnWindowFocus: false,
+      // Client errors (401/403/404/422) never resolve by retrying.
+      retry: (failureCount, error) => {
+        const status = (error as { status?: number } | null)?.status ?? 0;
+        if (status >= 400 && status < 500) return false;
+        return failureCount < 2;
+      },
     },
   },
 });

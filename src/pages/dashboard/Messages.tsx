@@ -1,78 +1,124 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import MessageComposer from "@/components/dashboard/messages/MessageComposer";
 import MessagesSidebar from "@/components/dashboard/messages/MessagesSidebar";
 import MessageThread from "@/components/dashboard/messages/MessageThread";
-import {
-  DIRECT_THREADS,
-  getAllowedChannels,
-  INITIAL_MESSAGES,
-} from "@/constants/dashboard/messagesData";
 import type { UserRole } from "@/types/auth";
-import type { ChatMessage, TrackKey } from "@/types/dashboard/messages";
+import type {
+  ChatChannel,
+  ChatMessage,
+  DirectMessageThread,
+  TrackKey,
+} from "@/types/dashboard/messages";
 import { useSettings } from "@/context/SettingsContext";
+import {
+  useConversationMessagesQuery,
+  useConversationsQuery,
+} from "@/hooks/queries/useOrgQueries";
+import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
+import { conversationsService } from "@/services/messaging.service";
+import { getSavedOrgId } from "@/lib/auth";
+import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
 
 interface MessagesProps {
   role: UserRole;
   userTrack?: TrackKey;
 }
 
-export default function Messages({ role, userTrack }: MessagesProps) {
-  const { t } = useSettings();
+export default function Messages(_props: MessagesProps) {
+  const { t, language } = useSettings();
+  const queryClient = useQueryClient();
+  const meQuery = useCurrentUserQuery();
+  const myMembershipId = meQuery.data?.activeMembership?.id ?? "";
 
-  const channels = useMemo(
-    () => getAllowedChannels(role, userTrack),
-    [role, userTrack],
-  );
+  const conversationsQuery = useConversationsQuery();
 
-  const [activeThreadId, setActiveThreadId] = useState<string>(
-    channels[0]?.id ?? "ch-general",
-  );
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+  const { channels, directThreads } = useMemo(() => {
+    const list = conversationsQuery.data?.data ?? [];
+    const channels: ChatChannel[] = [];
+    const directThreads: DirectMessageThread[] = [];
+    for (const c of list) {
+      if (c.kind === "direct") {
+        const other = (c.other ?? null) as { name?: string; role?: string } | null;
+        const name = other?.name ?? (c as { name?: string }).name ?? "—";
+        directThreads.push({
+          id: c.id,
+          name,
+          initials: initialsOf(name),
+          avatarBg: avatarColorOf(c.id),
+          roleLabel: other?.role ?? "",
+        });
+      } else {
+        channels.push({
+          id: c.id,
+          name: (c as { name?: string }).name ?? "general",
+          kind: c.kind === "general" ? "general" : "track",
+          allowedRoles: ["admin", "mentor", "student"],
+        });
+      }
+    }
+    return { channels, directThreads };
+  }, [conversationsQuery.data]);
+
+  const [selectedThreadId, setSelectedThreadId] = useState<string>("");
   const [draft, setDraft] = useState("");
 
-  useEffect(() => {
-    const stillAllowed =
-      channels.some((c) => c.id === activeThreadId) ||
-      DIRECT_THREADS.some((d) => d.id === activeThreadId);
-    if (!stillAllowed && channels[0]) {
-      setActiveThreadId(channels[0].id);
-    }
-  }, [channels, activeThreadId]);
+  // Default to the first conversation once they arrive — derived, no effect.
+  const activeThreadId =
+    selectedThreadId || channels[0]?.id || directThreads[0]?.id || "";
+
+  const messagesQuery = useConversationMessagesQuery(activeThreadId || null);
+
+  const threadMessages = useMemo<ChatMessage[]>(() => {
+    const list = messagesQuery.data?.data ?? [];
+    return list.map((m) => {
+      const sender = (m.sender ?? null) as {
+        id?: string;
+        name?: string;
+        avatar?: { color?: string } | null;
+      } | null;
+      const senderName = sender?.name ?? "—";
+      const created = m.created_at ? new Date(m.created_at) : null;
+      return {
+        id: String(m.id),
+        threadId: activeThreadId,
+        senderName,
+        senderInitials: initialsOf(senderName),
+        avatarBg: avatarColorOf(String(m.id), sender?.avatar?.color),
+        time: created
+          ? created.toLocaleTimeString(language === "ar" ? "ar-EG" : "en-US", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "",
+        text: m.body,
+        isOwn: !!sender?.id && sender.id === myMembershipId,
+      };
+    });
+  }, [messagesQuery.data, activeThreadId, myMembershipId, language]);
 
   const activeTitle = useMemo(() => {
     const channel = channels.find((c) => c.id === activeThreadId);
     if (channel) return `# ${channel.name}`;
-    const dm = DIRECT_THREADS.find((d) => d.id === activeThreadId);
+    const dm = directThreads.find((d) => d.id === activeThreadId);
     return dm ? dm.name : "# general";
-  }, [channels, activeThreadId]);
+  }, [channels, directThreads, activeThreadId]);
 
-  const threadMessages = useMemo(
-    () => messages.filter((m) => m.threadId === activeThreadId),
-    [messages, activeThreadId],
-  );
+  const sendMutation = useMutation({
+    mutationFn: (body: string) =>
+      conversationsService.sendMessage(getSavedOrgId()!, activeThreadId, body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["conversation-messages"] });
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+    },
+    onError: () => toast.error(t("Couldn't send the message.", "مقدرناش نبعت الرسالة.")),
+  });
 
   const handleSend = () => {
     const trimmed = draft.trim();
-    if (!trimmed) return;
-
-    const now = new Date();
-    const time = `${String(now.getHours()).padStart(2, "0")}:${String(
-      now.getMinutes(),
-    ).padStart(2, "0")}`;
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `msg-${Date.now()}`,
-        threadId: activeThreadId,
-        senderName: "You",
-        senderInitials: "MA",
-        avatarBg: "#2563eb",
-        time,
-        text: trimmed,
-        isOwn: true,
-      },
-    ]);
+    if (!trimmed || !activeThreadId || sendMutation.isPending) return;
+    sendMutation.mutate(trimmed);
     setDraft("");
   };
 
@@ -88,9 +134,9 @@ export default function Messages({ role, userTrack }: MessagesProps) {
       <div className="h-190 max-h-[calc(100vh-9.5rem)] rounded-2xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary overflow-hidden flex flex-col md:flex-row">
         <MessagesSidebar
           channels={channels}
-          directThreads={DIRECT_THREADS}
+          directThreads={directThreads}
           activeThreadId={activeThreadId}
-          onSelectThread={setActiveThreadId}
+          onSelectThread={setSelectedThreadId}
         />
 
         <div className="flex-1 min-h-0 min-w-0 flex flex-col">

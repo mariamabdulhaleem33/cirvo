@@ -10,6 +10,8 @@ interface WeeklyScheduleGridProps {
   events: ScheduleEvent[];
   highlightDayIndex?: number;
   showGrace?: boolean;
+  /** Real week labels (default: static sample labels). */
+  days?: { label: string; index: number }[];
 }
 
 const ROW_HEIGHT = 56;
@@ -18,8 +20,10 @@ export default function WeeklyScheduleGrid({
   events,
   highlightDayIndex,
   showGrace = true,
+  days,
 }: WeeklyScheduleGridProps) {
-  const scheduleDays = useLocalized(SCHEDULE_DAYS);
+  const fallbackDays = useLocalized(SCHEDULE_DAYS);
+  const scheduleDays = days ?? fallbackDays;
 
   return (
     <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary overflow-x-auto">

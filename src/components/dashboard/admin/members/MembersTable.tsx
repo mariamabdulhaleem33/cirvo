@@ -72,12 +72,16 @@ export default function MembersTable({
                     <div className="relative inline-flex items-center">
                       <select
                         value={member.role}
+                        disabled={member.role === "Admin"}
                         onChange={(e) =>
                           onRoleChange(member.id, e.target.value as MemberRole)
                         }
                         aria-label={`Role for ${member.name}`}
                         className="h-8 appearance-none rounded-lg border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary ps-3 pe-7 text-xs font-medium text-text-ink focus:outline-none focus:border-[#2589f5] cursor-pointer"
                       >
+                        {member.role === "Admin" && (
+                          <option value="Admin">{t("Admin", "أدمن")}</option>
+                        )}
                         <option value="Mentor">{t("Mentor", "منتور")}</option>
                         <option value="Student">{t("Student", "طالب")}</option>
                       </select>

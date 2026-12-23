@@ -1,8 +1,13 @@
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import NewScheduleModal from "@/components/dashboard/admin/schedules/NewScheduleModal";
 import WeeklyScheduleGrid from "@/components/dashboard/schedules/WeeklyScheduleGrid";
-import { INITIAL_ADMIN_SCHEDULES } from "@/constants/dashboard/schedulesData";
+import { useScheduledSessionsQuery } from "@/hooks/queries/useOrgQueries";
+import { schedulesService } from "@/services/scheduling.service";
+import { getSavedOrgId } from "@/lib/auth";
+import { isoDay, mapSessionToGridEvent, weekDates, weekDayLabels } from "@/lib/scheduleMapping";
 import type {
   NewSchedulePayload,
   ScheduleAudience,
@@ -18,9 +23,26 @@ const AUDIENCE_TABS: { key: ScheduleAudience; label: string }[] = [
 
 export default function AdminSchedulesPage() {
   const { t } = useSettings();
-  const [events, setEvents] = useState<ScheduleEvent[]>(INITIAL_ADMIN_SCHEDULES);
+  const { language } = useSettings();
+  const queryClient = useQueryClient();
   const [audience, setAudience] = useState<ScheduleAudience>("everyone");
   const [modalOpen, setModalOpen] = useState(false);
+
+  // Current Saturday-first week with real dated sessions
+  const dates = useMemo(() => weekDates(0), []);
+  const days = useMemo(() => weekDayLabels(dates, language), [dates, language]);
+  const sessionsQuery = useScheduledSessionsQuery({
+    from: isoDay(dates[0]),
+    to: isoDay(dates[6]),
+  });
+
+  const events = useMemo<ScheduleEvent[]>(
+    () =>
+      (sessionsQuery.data?.data ?? [])
+        .map((s) => mapSessionToGridEvent(s, dates, language))
+        .filter((e): e is ScheduleEvent => e !== null),
+    [sessionsQuery.data, dates, language],
+  );
 
   const visibleEvents = useMemo(() => {
     if (audience === "everyone") return events;
@@ -29,25 +51,33 @@ export default function AdminSchedulesPage() {
     );
   }, [events, audience]);
 
+  const createMutation = useMutation({
+    mutationFn: async (payload: NewSchedulePayload) => {
+      const orgId = getSavedOrgId()!;
+      const created = await schedulesService.create(orgId, {
+        kind: "weekly",
+        name: payload.title,
+        starts_on: isoDay(dates[0]),
+        start_time: payload.startTime,
+        end_time: payload.endTime,
+      });
+      const id = created.data.id;
+      await schedulesService.update(orgId, id, {
+        days: payload.days,
+        grace_minutes: payload.graceMinutes,
+        timezone: payload.timezone,
+      });
+    },
+    onSuccess: () => {
+      toast.success(t("Schedule created", "اتعمل الجدول"));
+      queryClient.invalidateQueries({ queryKey: ["scheduled-sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["schedules"] });
+    },
+    onError: () => toast.error(t("Couldn't create the schedule.", "مقدرناش نعمل الجدول.")),
+  });
+
   const handleCreateSchedule = (payload: NewSchedulePayload) => {
-    const [startH, startM] = payload.startTime.split(":").map(Number);
-    const [endH, endM] = payload.endTime.split(":").map(Number);
-    const startHour = startH + startM / 60;
-    const durationHours = Math.max(1, endH + endM / 60 - startHour);
-
-    const newEvents: ScheduleEvent[] = payload.days.map((dayIndex, idx) => ({
-      id: `sc-${Date.now()}-${idx}`,
-      title: payload.title,
-      dayIndex,
-      startHour,
-      durationHours,
-      timeLabel: `${payload.startTime} – ${payload.endTime}`,
-      graceLabel: `${payload.graceMinutes} min grace`,
-      variant: "blue",
-      audience: "students",
-    }));
-
-    setEvents((prev) => [...prev, ...newEvents]);
+    createMutation.mutate(payload);
   };
 
   return (
@@ -96,7 +126,7 @@ export default function AdminSchedulesPage() {
 
       <div className="min-w-0 overflow-x-auto">
         <div className="min-w-[720px]">
-          <WeeklyScheduleGrid events={visibleEvents} />
+          <WeeklyScheduleGrid events={visibleEvents} days={days} />
         </div>
       </div>
 

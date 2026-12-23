@@ -3,11 +3,17 @@ import { useSettings } from "@/context/SettingsContext";
 
 
 interface CurrentPlanCardProps {
+  planTitle: string;
+  planSubtitle: string;
+  hasPaymentMethod: boolean;
   onAddPaymentMethod: () => void;
   onComparePlans: () => void;
 }
 
 export default function CurrentPlanCard({
+  planTitle,
+  planSubtitle,
+  hasPaymentMethod,
   onAddPaymentMethod,
   onComparePlans,
 }: CurrentPlanCardProps) {
@@ -17,16 +23,16 @@ export default function CurrentPlanCard({
     <div className="rounded-3xl bg-linear-to-br from-[#0f172a] via-[#10253f] to-[#0e7490] p-6 sm:p-7 text-white flex flex-col justify-between gap-6">
       <div className="space-y-2">
         <p className="text-xs font-medium text-slate-300">{t("Current plan", "الخطة الحالية")}</p>
-        <h2 className="text-2xl font-bold tracking-tight">{t("Academy, trial", "الأكاديمية، تجريبية")}</h2>
+        <h2 className="text-2xl font-bold tracking-tight">{planTitle}</h2>
         <p className="text-xs text-slate-300">
-          9 days left. Then $8 per seat per month.
+          {planSubtitle}
         </p>
       </div>
 
       <div className="grid grid-cols-2 items-center gap-3">
         <Btn
           type="main"
-          label={t("Add payment method", "أضف وسيلة دفع")}
+          label={hasPaymentMethod ? t("Update payment method", "حدّث وسيلة الدفع") : t("Add payment method", "أضف وسيلة دفع")}
           onClick={onAddPaymentMethod}
           width="w-auto px-5"
         />

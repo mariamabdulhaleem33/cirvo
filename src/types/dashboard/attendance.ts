@@ -8,7 +8,7 @@ export type AttendanceStatus =
   | "excused"
   | "pending_review";
 
-export type AttendanceTeam = "Frontend" | "Backend" | "UI/UX";
+export type AttendanceTeam = string;
 
 export interface AdminAttendanceRecord {
   id: string;

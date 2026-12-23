@@ -1,13 +1,17 @@
 import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import AdjustAttendanceModal from "@/components/dashboard/attendance/AdjustAttendanceModal";
 import AdminAttendanceTable from "@/components/dashboard/admin/attendance/AdminAttendanceTable";
 import AttendanceFiltersBar from "@/components/dashboard/admin/attendance/AttendanceFiltersBar";
 import AttendanceSummaryGrid from "@/components/dashboard/admin/attendance/AttendanceSummaryGrid";
-import {
-  buildAttendanceCsvText,
-  INITIAL_ATTENDANCE_RECORDS,
-} from "@/constants/dashboard/admin/attendanceAdminData";
+import { buildAttendanceCsvText } from "@/constants/dashboard/admin/attendanceAdminData";
+import { useAttendanceQuery, useMembersQuery } from "@/hooks/queries/useOrgQueries";
+import { attendanceService } from "@/services/attendance.service";
+import { getSavedOrgId } from "@/lib/auth";
+import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
+import type { ApiAttendanceSession } from "@/types/api";
 import type {
   AdminAttendanceRecord,
   AttendanceStatus,
@@ -18,11 +22,63 @@ import CsvReadyModal from "@/components/dashboard/admin/attendance/CsvReadyModal
 import { useSettings } from "@/context/SettingsContext";
 
 export default function AdminAttendancePage() {
-  const { t } = useSettings();
-  const [records, setRecords] = useState<AdminAttendanceRecord[]>(
-    INITIAL_ATTENDANCE_RECORDS,
+  const { t, language } = useSettings();
+  const queryClient = useQueryClient();
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [selectedDate, setSelectedDate] = useState(todayIso);
+
+  const attendanceQuery = useAttendanceQuery({ from: selectedDate, to: selectedDate });
+  const membersQuery = useMembersQuery();
+
+  const teamByMembership = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const m of membersQuery.data?.data ?? []) {
+      const team = (m.teams as { name?: string }[] | undefined)?.[0]?.name ?? "—";
+      map.set(m.id, team);
+    }
+    return map;
+  }, [membersQuery.data]);
+
+  const teamOptions = useMemo(
+    () => [...new Set([...teamByMembership.values()])].filter((v) => v !== "—"),
+    [teamByMembership],
   );
-  const [selectedDate, setSelectedDate] = useState("2026-01-21");
+
+  const records = useMemo<AdminAttendanceRecord[]>(() => {
+    const timeFmt = (iso?: string | null) =>
+      iso
+        ? new Date(iso).toLocaleTimeString(language === "ar" ? "ar-EG" : "en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+          })
+        : null;
+    return (attendanceQuery.data?.data ?? []).map((s: ApiAttendanceSession) => {
+      const mid = s.membership?.id ?? "";
+      const name = s.membership?.name ?? s.membership?.user?.name ?? "—";
+      const scheduledSeconds =
+        s.starts_at && s.ends_at
+          ? Math.max(1, (new Date(s.ends_at).getTime() - new Date(s.starts_at).getTime()) / 1000)
+          : 1;
+      const connected = s.connected_seconds ?? 0;
+      const hours = Math.floor(connected / 3600);
+      const mins = Math.round((connected % 3600) / 60);
+      return {
+        id: s.attendance_session_id ?? s.id ?? mid,
+        memberName: name,
+        initials: initialsOf(name),
+        avatarBg: avatarColorOf(mid || name),
+        role: (s.membership?.role === "mentor" ? "mentor" : "student") as "mentor" | "student",
+        team: teamByMembership.get(mid) ?? "—",
+        scheduled: `${timeFmt(s.starts_at) ?? "—"} – ${timeFmt(s.ends_at) ?? "—"}`,
+        firstJoin: timeFmt(s.first_join_at),
+        countedLatenessMin: Math.round((s.counted_late_seconds ?? 0) / 60),
+        connectedLabel: hours > 0 ? `${hours}h ${mins}m` : `${mins}m`,
+        connectedRatio: Math.min(1, connected / scheduledSeconds),
+        disconnects: s.disconnect_count ?? 0,
+        status: (s.status ?? "pending_review") as AdminAttendanceRecord["status"],
+      };
+    });
+  }, [attendanceQuery.data, teamByMembership, language]);
   const [teamFilter, setTeamFilter] = useState<"all" | AttendanceTeam>("all");
   const [roleFilter, setRoleFilter] = useState<"all" | "mentor" | "student">(
     "all",
@@ -60,16 +116,22 @@ export default function AdminAttendancePage() {
     });
   }, [records, teamFilter, roleFilter, statusFilter]);
 
+  const correctMutation = useMutation({
+    mutationFn: ({ id, status, reason }: { id: string; status: string; reason: string }) =>
+      attendanceService.correct(getSavedOrgId()!, id, { status, reason }),
+    onSuccess: () => {
+      toast.success(t("Attendance adjusted", "اتعدّل الحضور"));
+      queryClient.invalidateQueries({ queryKey: ["attendance"] });
+    },
+    onError: () => toast.error(t("Couldn't save the adjustment.", "مقدرناش نحفظ التعديل.")),
+  });
+
   const handleSaveAdjust = (
     id: string,
     nextStatus: AttendanceStatus,
     nextNote: string,
   ) => {
-    setRecords((prev) =>
-      prev.map((row) =>
-        row.id === id ? { ...row, status: nextStatus, note: nextNote } : row,
-      ),
-    );
+    correctMutation.mutate({ id, status: nextStatus, reason: nextNote });
     setEditingRecord(null);
   };
 
@@ -109,6 +171,7 @@ export default function AdminAttendancePage() {
 
       <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-4 sm:p-5 space-y-4">
         <AttendanceFiltersBar
+          teamOptions={teamOptions}
           selectedDate={selectedDate}
           teamFilter={teamFilter}
           roleFilter={roleFilter}
