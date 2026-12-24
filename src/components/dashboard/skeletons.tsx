@@ -1,5 +1,10 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
+/**
+ * Themed loading skeletons for dashboard pages.
+ * Shapes mirror the real layouts so the page doesn't jump when data arrives.
+ */
+
 const CARD =
   "rounded-2xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary";
 

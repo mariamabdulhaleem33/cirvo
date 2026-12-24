@@ -1,18 +1,77 @@
 import Btn from "@/components/ui/Btn";
-import type { WorkspaceRoom } from "@/types/dashboard/admin/rooms";
+import type {
+  RoomPrivacy,
+  RoomTheme,
+  WorkspaceRoom,
+} from "@/types/dashboard/admin/rooms";
 import { useSettings } from "@/context/SettingsContext";
-import { PRIVACY_META, THEME_HEADER } from "@/i18n/roomsStrings";
 
 interface RoomCardProps {
   room: WorkspaceRoom;
-  roomNumber?: number;
   onGoToRoom: (room: WorkspaceRoom) => void;
   onOpenRules: (room: WorkspaceRoom) => void;
 }
 
+const THEME_HEADER: Record<
+  RoomTheme,
+  { bg: string; tile: string; shadow: string }
+> = {
+  blue: {
+    bg: "bg-[#eaf2fc]",
+    tile: "bg-[#93c5fd]",
+    shadow: "bg-[#60a5fa]/50",
+  },
+  purple: {
+    bg: "bg-[#f1ecfc]",
+    tile: "bg-[#c4b5fd]",
+    shadow: "bg-[#a78bfa]/50",
+  },
+  coral: {
+    bg: "bg-[#fceeed]",
+    tile: "bg-[#fda4af]",
+    shadow: "bg-[#fb7185]/50",
+  },
+  cyan: {
+    bg: "bg-[#e7f7fa]",
+    tile: "bg-[#67e8f9]",
+    shadow: "bg-[#22d3ee]/50",
+  },
+  amber: {
+    bg: "bg-[#fbf3e6]",
+    tile: "bg-[#fcd34d]",
+    shadow: "bg-[#fbbf24]/50",
+  },
+  mint: {
+    bg: "bg-[#e9f7f1]",
+    tile: "bg-[#6ee7b7]",
+    shadow: "bg-[#34d399]/50",
+  },
+};
+
+const PRIVACY_META: Record<
+  RoomPrivacy,
+  { dot: string; text: string; label: string }
+> = {
+  public: { dot: "bg-[#10b981]", text: "text-[#059669]", label: "Public" },
+  private_invite: {
+    dot: "bg-[#ef4444]",
+    text: "text-[#dc2626]",
+    label: "Private, invite only",
+  },
+  members_only: {
+    dot: "bg-[#2563eb]",
+    text: "text-[#2563eb]",
+    label: "Members only",
+  },
+  guests_allowed: {
+    dot: "bg-[#d97706]",
+    text: "text-[#d97706]",
+    label: "Guests allowed",
+  },
+};
+
 export default function RoomCard({
   room,
-  roomNumber,
   onGoToRoom,
   onOpenRules,
 }: RoomCardProps) {
@@ -40,30 +99,18 @@ export default function RoomCard({
 
       <div className="p-5 flex-1 flex flex-col justify-between gap-4">
         <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-text-ink truncate">
-              {room.name}
-            </h2>
-            {typeof roomNumber === "number" && (
-              <span className="shrink-0 rounded-full bg-[#f1f5f9] dark:bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-text-sub tabular-nums">
-                #{roomNumber}
-              </span>
-            )}
-          </div>
+          <h2 className="text-base font-bold text-text-ink">{room.name}</h2>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span
               className={`inline-flex items-center gap-1.5 font-medium ${privacy.text}`}
             >
               <span className={`h-1.5 w-1.5 rounded-full ${privacy.dot}`} />
-              {t(privacy.en, privacy.ar)}
+              {privacy.label}
             </span>
 
             <span className="text-text-sub tabular-nums">
-              {t(
-                `${room.occupantsCount} inside`,
-                `${room.occupantsCount} بالداخل`,
-              )}
+              {room.occupantsCount} inside
             </span>
 
             {room.occupants.length > 0 && (

@@ -12,7 +12,6 @@ interface BtnProps {
   LinkLabel?: string;
   LinkTo?: string;
   isLoading?: boolean;
-  disabled?: boolean
   ico?: ReactElement;
   onClick?: () => void;
   width?: string;
@@ -21,7 +20,6 @@ interface BtnProps {
 }
 
 export default function Btn({
-  disabled,
   type,
   label,
   LinkLabel,
@@ -50,7 +48,7 @@ export default function Btn({
       <Button
         type={buttonType || "button"}
         onClick={onClick}
-        disabled={disabled || isLoading}
+        disabled={isLoading}
         className={mainClasses}
       >
         {ico}

@@ -32,6 +32,8 @@ interface Pt {
   sy: number;
 }
 
+/* ---------- small helpers ---------- */
+
 function poly(ctx: CanvasRenderingContext2D, pts: Pt[], fill: string) {
   ctx.beginPath();
   ctx.moveTo(pts[0].sx, pts[0].sy);
@@ -50,6 +52,7 @@ function hexMix(hex: string, other: string, amount: number): string {
   return `#${((r << 16) | (g << 8) | bl).toString(16).padStart(6, "0")}`;
 }
 
+/** Extruded box with iso-projected faces (top + the two viewer-facing sides). */
 function isoBox(
   ctx: CanvasRenderingContext2D,
   cam: IsoCamera,
@@ -70,8 +73,8 @@ function isoBox(
   const B0 = toIso(x + w, y, z0, cam);
   const C0 = toIso(x + w, y + d, z0, cam);
   const D0 = toIso(x, y + d, z0, cam);
-  poly(ctx, [B0, C0, C, B], colors.right);
-  poly(ctx, [D0, C0, C, D], colors.left);
+  poly(ctx, [B0, C0, C, B], colors.right); // +x face
+  poly(ctx, [D0, C0, C, D], colors.left); // +y face
   poly(ctx, [A, B, C, D], colors.top);
   if (edgeStroke) {
     ctx.beginPath();
@@ -86,6 +89,7 @@ function isoBox(
   }
 }
 
+/** Vertical cylinder (tables, the monument pedestal, plant pots). */
 function isoCylinder(
   ctx: CanvasRenderingContext2D,
   cam: IsoCamera,
@@ -100,6 +104,7 @@ function isoCylinder(
   const ry = r * 0.68 * cam.zoom;
   const topC = toIso(cx, cy, z0 + h, cam);
   const botC = toIso(cx, cy, z0, cam);
+  // side band
   ctx.beginPath();
   ctx.moveTo(topC.sx - rx, topC.sy);
   ctx.lineTo(topC.sx - rx, botC.sy);
@@ -109,12 +114,14 @@ function isoCylinder(
   ctx.closePath();
   ctx.fillStyle = colors.side;
   ctx.fill();
+  // top
   ctx.beginPath();
   ctx.ellipse(topC.sx, topC.sy, rx, ry, 0, 0, Math.PI * 2);
   ctx.fillStyle = colors.top;
   ctx.fill();
 }
 
+/** Flat iso ellipse lying on the floor. */
 function floorEllipse(
   ctx: CanvasRenderingContext2D,
   cam: IsoCamera,
@@ -130,6 +137,8 @@ function floorEllipse(
   ctx.fill();
 }
 
+/* ---------- furniture ---------- */
+
 function drawFurniture(
   ctx: CanvasRenderingContext2D,
   cam: IsoCamera,
@@ -140,13 +149,16 @@ function drawFurniture(
 
   switch (f.kind) {
     case "desk": {
+      // legs shadow + body (light wood top, white sides — like the reference)
       isoBox(ctx, cam, x + 6, y + 6, w, h, 3, 0, { top: "rgba(0,0,0,0.18)", left: "rgba(0,0,0,0.18)", right: "rgba(0,0,0,0.18)" });
       isoBox(ctx, cam, x, y, w, h, 26, 0, { top: "#caa27b", left: "#efe9f6", right: "#d9d2ec" });
+      // monitor (dark screen with a blue glow face toward the room)
       isoBox(ctx, cam, x + w * 0.32, y + h * 0.3, w * 0.36, 8, 26, 26, {
         top: "#1e293b",
         left: "#0f172a",
         right: "#38bdf8",
       });
+      // chair on the near side
       isoBox(ctx, cam, x + w / 2 - 16, y + h + 12, 32, 30, 16, 0, {
         top: "#8b93b8",
         left: "#6d7499",
@@ -157,7 +169,9 @@ function drawFurniture(
     case "sofa": {
       isoBox(ctx, cam, x + 5, y + 5, w, h, 3, 0, { top: "rgba(0,0,0,0.16)", left: "rgba(0,0,0,0.16)", right: "rgba(0,0,0,0.16)" });
       isoBox(ctx, cam, x, y, w, h, 22, 0, { top: "#8b7cf6", left: "#7a6ae0", right: "#6a5cd0" });
+      // backrest
       isoBox(ctx, cam, x, y, w, 16, 40, 0, { top: "#9c8ffb", left: "#8b7cf6", right: "#7a6ae0" });
+      // armrests
       isoBox(ctx, cam, x, y, 16, h, 34, 0, { top: "#9c8ffb", left: "#8b7cf6", right: "#7a6ae0" });
       isoBox(ctx, cam, x + w - 16, y, 16, h, 34, 0, { top: "#9c8ffb", left: "#8b7cf6", right: "#7a6ae0" });
       break;
@@ -181,7 +195,9 @@ function drawFurniture(
     case "plant": {
       const cx = x + w / 2;
       const cy = y + h / 2;
+      // pot
       isoCylinder(ctx, cam, cx, cy, w * 0.22, 14, 0, { top: "#8a6a4f", side: "#6b4f35" });
+      // foliage — two-tone spheres
       const top = toIso(cx, cy, 34, cam);
       const r = w * 0.34 * z;
       const grad = ctx.createRadialGradient(
@@ -208,6 +224,7 @@ function drawFurniture(
     }
     case "shelf": {
       isoBox(ctx, cam, x, y, w, h, 64, 0, { top: "#caa27b", left: "#b08a64", right: "#966f4e" });
+      // shelf lines + books
       for (let i = 1; i <= 2; i++) {
         const p1 = toIso(x + 6, y + h, i * 20, cam);
         const p2 = toIso(x + w - 6, y + h, i * 20, cam);
@@ -230,10 +247,12 @@ function drawFurniture(
       break;
     }
     case "monument": {
+      // glowing "C" on a pedestal — the centerpiece from the reference
       const cx = x + w / 2;
       const cy = y + h / 2;
       isoCylinder(ctx, cam, cx, cy, 52, 10, 0, { top: "#e7e4f8", side: "#b9b4de" });
       isoCylinder(ctx, cam, cx, cy, 36, 10, 10, { top: "#f2f0fc", side: "#cfcaea" });
+      // C letter
       const cTop = toIso(cx, cy, 20, cam);
       ctx.save();
       ctx.textAlign = "center";
@@ -251,6 +270,8 @@ function drawFurniture(
     }
   }
 }
+
+/* ---------- characters (capsule pawns) ---------- */
 
 function drawCharacter(
   ctx: CanvasRenderingContext2D,
@@ -270,11 +291,13 @@ function drawCharacter(
   const torsoTop = baseY - 8 * z - bodyH;
   const headCY = torsoTop - headR * 0.85;
 
+  // shadow
   ctx.beginPath();
   ctx.ellipse(feet.sx, feet.sy + 2 * z, 14 * z, 6.5 * z, 0, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(15, 10, 40, 0.3)";
   ctx.fill();
 
+  // speaking glow ring
   if (ch.isSpeaking) {
     const pulse = 1 + Math.sin(now / 190) * 0.12;
     ctx.save();
@@ -288,6 +311,7 @@ function drawCharacter(
     ctx.restore();
   }
 
+  // "you" dashed ring
   if (ch.isYou) {
     ctx.beginPath();
     ctx.ellipse(feet.sx, feet.sy, 23 * z, 11.5 * z, 0, 0, Math.PI * 2);
@@ -301,6 +325,7 @@ function drawCharacter(
   const skin = "#fde8c8";
   const hair = hexMix(ch.color, "#1f2937", 0.62);
 
+  // legs (little scissor while walking)
   ctx.fillStyle = "#334155";
   const legSwing = walking ? Math.sin(now / 115) * 3.5 * z : 0;
   ctx.beginPath();
@@ -308,6 +333,7 @@ function drawCharacter(
   ctx.roundRect(feet.sx + 1 * z, baseY - 9 * z + Math.max(0, -legSwing), 5.5 * z, 10 * z - Math.max(0, -legSwing), 2.5 * z);
   ctx.fill();
 
+  // arms — swing while walking; the right arm goes up when the hand is raised
   const armW = 6 * z;
   const armH = 16 * z;
   const drawArm = (side: -1 | 1, raised: boolean) => {
@@ -324,6 +350,7 @@ function drawCharacter(
     ctx.roundRect(-armW / 2, -1 * z, armW, armH, armW / 2);
     ctx.fillStyle = hexMix(ch.color, "#000000", 0.08);
     ctx.fill();
+    // hand
     ctx.beginPath();
     ctx.arc(0, armH + 1 * z, 3.4 * z, 0, Math.PI * 2);
     ctx.fillStyle = skin;
@@ -333,6 +360,7 @@ function drawCharacter(
   drawArm(-1, false);
   drawArm(1, ch.handRaised);
 
+  // torso (rounded capsule with soft gradient)
   const grad = ctx.createLinearGradient(feet.sx - bodyW / 2, torsoTop, feet.sx + bodyW / 2, baseY);
   grad.addColorStop(0, hexMix(ch.color, "#ffffff", 0.35));
   grad.addColorStop(1, ch.color);
@@ -341,6 +369,7 @@ function drawCharacter(
   ctx.fillStyle = grad;
   ctx.fill();
 
+  // head: skin circle + hair cap
   ctx.beginPath();
   ctx.arc(feet.sx, headCY, headR, 0, Math.PI * 2);
   ctx.fillStyle = skin;
@@ -349,16 +378,19 @@ function drawCharacter(
   ctx.arc(feet.sx, headCY - headR * 0.12, headR, Math.PI * 1.02, Math.PI * 1.98);
   ctx.fillStyle = hair;
   ctx.fill();
+  // hair sides
   ctx.beginPath();
   ctx.roundRect(feet.sx - headR, headCY - headR * 0.35, headR * 0.32, headR * 0.75, 2 * z);
   ctx.roundRect(feet.sx + headR * 0.68, headCY - headR * 0.35, headR * 0.32, headR * 0.75, 2 * z);
   ctx.fill();
+  // eyes
   ctx.beginPath();
   ctx.arc(feet.sx - 3.4 * z, headCY + 0.5 * z, 1.35 * z, 0, Math.PI * 2);
   ctx.arc(feet.sx + 3.4 * z, headCY + 0.5 * z, 1.35 * z, 0, Math.PI * 2);
   ctx.fillStyle = "#1e293b";
   ctx.fill();
 
+  // media dots on the torso (green = mic live, blue = camera live)
   let dotX = feet.sx + bodyW * 0.08;
   const dotY = torsoTop + bodyH * 0.62;
   if (ch.micOn) {
@@ -375,6 +407,7 @@ function drawCharacter(
     ctx.fill();
   }
 
+  // full name pill below the feet
   if (z > 0.32) {
     ctx.font = `600 ${Math.max(9, 10.5 * z)}px "Readex Pro", sans-serif`;
     const tw = ctx.measureText(ch.name).width;
@@ -397,6 +430,8 @@ function drawCharacter(
     ctx.fillText(ch.name, feet.sx, py + pillH / 2 + 0.5);
   }
 }
+
+/* ---------- walls ---------- */
 
 const WALL_T = 10;
 const WALL_H = 34;
@@ -433,7 +468,7 @@ function doorPosts(
   room: OfficeRoom,
   now: number,
 ) {
-  const horizontal = room.door.y + room.door.h > room.rect.y + room.rect.h;
+  const horizontal = room.door.y + room.door.h > room.rect.y + room.rect.h; // door on bottom wall?
   const wallY = horizontal ? room.rect.y + room.rect.h : room.rect.y;
   const glow = 0.75 + Math.sin(now / 420) * 0.25;
   for (const px of [room.door.x, room.door.x + room.door.w]) {
@@ -449,6 +484,8 @@ function doorPosts(
   }
 }
 
+/* ---------- main entry ---------- */
+
 export function drawOfficeScene(
   ctx: CanvasRenderingContext2D,
   vw: number,
@@ -458,13 +495,10 @@ export function drawOfficeScene(
   characters: SceneCharacter[],
   joinedRoomId: string | null,
   now: number,
-  waypoints?: { x: number; y: number }[],
-  playerPos?: { x: number; y: number },
 ) {
   const z = cam.zoom;
-  const isArabic =
-    typeof document !== "undefined" && document.documentElement.dir === "rtl";
 
+  // ── deep navy backdrop with a soft radial light, like the reference ──
   const bg = ctx.createRadialGradient(vw * 0.42, vh * 0.4, 40, vw * 0.5, vh * 0.55, Math.max(vw, vh) * 0.85);
   bg.addColorStop(0, "#2a3280");
   bg.addColorStop(0.55, "#151b4e");
@@ -472,6 +506,7 @@ export function drawOfficeScene(
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, vw, vh);
 
+  // ── platform slab ──
   const M = 24;
   isoBox(
     ctx, cam,
@@ -479,6 +514,7 @@ export function drawOfficeScene(
     { top: "#d9d6ee", left: "#b3aede", right: "#9d97cf" },
   );
 
+  // corridor floor tint + dashed guide
   poly(
     ctx,
     [
@@ -490,17 +526,22 @@ export function drawOfficeScene(
     "rgba(148, 163, 184, 0.16)",
   );
 
+  // ── corridor end walls (east solid, west holds the entrance doorway) ──
   const CY0 = OFFICE_CORRIDOR.y;
   const CY1 = OFFICE_CORRIDOR.y + OFFICE_CORRIDOR.h;
+  // east end
   wallSegment(ctx, cam, OFFICE_CORRIDOR.x + OFFICE_CORRIDOR.w, CY0, OFFICE_CORRIDOR.x + OFFICE_CORRIDOR.w, CY1, "#94a3b8", false);
+  // west end with the entrance gap
   wallSegment(ctx, cam, OFFICE_CORRIDOR.x, CY0, OFFICE_CORRIDOR.x, OFFICE_ENTRANCE.y, "#94a3b8", false);
   wallSegment(ctx, cam, OFFICE_CORRIDOR.x, OFFICE_ENTRANCE.y + OFFICE_ENTRANCE.h, OFFICE_CORRIDOR.x, CY1, "#94a3b8", false);
 
+  // ── inter-room wall strips (rooms read as fully enclosed) ──
   for (const gx of [540, 1080]) {
     isoBox(ctx, cam, gx, 24, 24, 416, WALL_H, 0, { top: "#f2f1fa", left: "#dcd9f0", right: "#c9c5e6" }, "rgba(30, 27, 75, 0.35)");
     isoBox(ctx, cam, gx, 630, 24, 386, WALL_H, 0, { top: "#f2f1fa", left: "#dcd9f0", right: "#c9c5e6" }, "rgba(30, 27, 75, 0.35)");
   }
 
+  // ── entrance doorway: glowing posts + lintel + light spill ──
   {
     const glow = 0.8 + Math.sin(now / 380) * 0.2;
     ctx.save();
@@ -512,10 +553,12 @@ export function drawOfficeScene(
     isoBox(ctx, cam, OFFICE_CORRIDOR.x - 5, OFFICE_ENTRANCE.y + OFFICE_ENTRANCE.h - 6, 10, 10, 58, 0, {
       top: "#bae6fd", left: "#38bdf8", right: "#0284c7",
     });
+    // lintel
     isoBox(ctx, cam, OFFICE_CORRIDOR.x - 5, OFFICE_ENTRANCE.y - 4, 10, OFFICE_ENTRANCE.h + 8, 9, 52, {
       top: "#e0f2fe", left: "#7dd3fc", right: "#38bdf8",
     });
     ctx.restore();
+    // light spilling onto the floor inside the doorway
     const spill = toIso(OFFICE_ENTRANCE.x + 34, OFFICE_ENTRANCE.y + OFFICE_ENTRANCE.h / 2, 1, cam);
     const spillGrad = ctx.createRadialGradient(spill.sx, spill.sy, 2, spill.sx, spill.sy, 60 * cam.zoom);
     spillGrad.addColorStop(0, "rgba(125, 211, 252, 0.5)");
@@ -529,21 +572,20 @@ export function drawOfficeScene(
   const charIn = (roomId: string | null) =>
     characters.filter((c) => c.roomId === roomId);
 
+  const roomById = (id: string) => OFFICE_ROOMS.find((r) => r.id === id)!;
+
   const drawRoomInterior = (room: LocalizedOfficeRoom) => {
     const isHere = joinedRoomId === room.id;
-    const isRoomActive = room.isActive ?? true;
     const { x, y, w, h } = room.rect;
-    const baseRoom = OFFICE_ROOMS.find((r) => r.id === room.id) as OfficeRoom;
 
-    ctx.save();
-    ctx.globalAlpha = isRoomActive ? 1 : 0.55;
-
+    // tinted floor
     poly(
       ctx,
       [toIso(x, y, 1, cam), toIso(x + w, y, 1, cam), toIso(x + w, y + h, 1, cam), toIso(x, y + h, 1, cam)],
-      isHere ? hexMix(room.accent, "#e9e7f8", 0.72) : isRoomActive ? "#e6e4f4" : "#cfd2e6",
+      isHere ? hexMix(room.accent, "#e9e7f8", 0.72) : "#e6e4f4",
     );
 
+    // door mat on the floor
     const d = room.door;
     poly(
       ctx,
@@ -551,6 +593,7 @@ export function drawOfficeScene(
       hexMix(room.accent, "#ffffff", 0.55),
     );
 
+    // depth-sorted furniture + occupants
     type Item =
       | { kind: "furn"; furn: OfficeFurniture; depth: number }
       | { kind: "char"; ch: SceneCharacter; depth: number };
@@ -564,6 +607,7 @@ export function drawOfficeScene(
     }
     items.sort((a, b) => a.depth - b.depth);
 
+    // far walls first (top + left edges) — bottom-row rooms have their door in the top wall
     const doorOnTop = room.door.y + room.door.h / 2 <= room.rect.y + room.rect.h / 2;
     if (doorOnTop) {
       wallSegment(ctx, cam, x, y, room.door.x, y, room.accent, isHere);
@@ -578,7 +622,9 @@ export function drawOfficeScene(
       else drawCharacter(ctx, cam, it.ch, now);
     }
 
-    if (!doorOnTop) {
+    // near walls (bottom + right edges) with the door gap
+    const doorOnBottom = room.door.y + room.door.h / 2 > room.rect.y + room.rect.h / 2;
+    if (doorOnBottom) {
       wallSegment(ctx, cam, x, y + h, room.door.x, y + h, room.accent, isHere);
       wallSegment(ctx, cam, room.door.x + room.door.w, y + h, x + w, y + h, room.accent, isHere);
     } else {
@@ -586,8 +632,9 @@ export function drawOfficeScene(
     }
     wallSegment(ctx, cam, x + w, y, x + w, y + h, room.accent, isHere);
 
-    doorPosts(ctx, cam, baseRoom, now);
+    doorPosts(ctx, cam, roomById(room.id), now);
 
+    // corner posts — crisp room corners
     for (const [cx, cy] of [
       [x, y],
       [x + w, y],
@@ -601,68 +648,35 @@ export function drawOfficeScene(
       });
     }
 
-    ctx.restore();
-
+    // floating room label
     const center = toIso(x + w / 2, y + h / 2, 118, cam);
-    const cleanLabel = room.label?.trim() ?? "";
-    const hasCustomName = isRoomActive && cleanLabel.length > 0;
-    const labelPillH = Math.max(18, 24 * z);
-
-    if (hasCustomName) {
-      const count = charIn(room.id).length;
-      const label = `${cleanLabel} · ${count}`;
-
-      ctx.save();
-      ctx.font = `700 ${Math.max(10, 13 * z)}px "Readex Pro", sans-serif`;
-      const tw = ctx.measureText(label).width;
-      const pw = tw + 26 * z;
-      ctx.beginPath();
-      ctx.roundRect(center.sx - pw / 2, center.sy - labelPillH / 2, pw, labelPillH, labelPillH / 2);
-      ctx.fillStyle = isHere
-        ? hexMix(room.accent, "#0b132b", 0.35)
-        : "rgba(11, 19, 43, 0.66)";
-      ctx.fill();
-      ctx.strokeStyle = room.accent;
-      ctx.globalAlpha = isHere ? 0.95 : 0.45;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = "#f8fafc";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(label, center.sx, center.sy + 0.5);
-      ctx.restore();
-    }
-
-    if (!isRoomActive) {
-      const badgeText = isArabic ? "غير مفعّلة" : "Inactive";
-      const by = hasCustomName ? center.sy + labelPillH / 2 + 5 * z : center.sy;
-
-      ctx.save();
-      ctx.font = `600 ${Math.max(8.5, 10 * z)}px "Readex Pro", sans-serif`;
-      const btw = ctx.measureText(badgeText).width;
-      const bpw = btw + 16 * z;
-      const bph = Math.max(14, 17 * z);
-      const badgeTop = hasCustomName ? by : by - bph / 2;
-      ctx.beginPath();
-      ctx.roundRect(center.sx - bpw / 2, badgeTop, bpw, bph, bph / 2);
-      ctx.fillStyle = "rgba(30, 41, 59, 0.88)";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.fillStyle = "rgba(226, 232, 240, 0.88)";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(badgeText, center.sx, badgeTop + bph / 2 + 0.5);
-      ctx.restore();
-    }
+    const count = charIn(room.id).length;
+    const label = `${room.label} · ${count}`;
+    ctx.font = `700 ${Math.max(10, 13 * z)}px "Readex Pro", sans-serif`;
+    const tw = ctx.measureText(label).width;
+    const pw = tw + 26 * z;
+    const ph = Math.max(18, 24 * z);
+    ctx.beginPath();
+    ctx.roundRect(center.sx - pw / 2, center.sy - ph / 2, pw, ph, ph / 2);
+    ctx.fillStyle = isHere ? hexMix(room.accent, "#0b132b", 0.35) : "rgba(11, 19, 43, 0.66)";
+    ctx.fill();
+    ctx.strokeStyle = room.accent;
+    ctx.globalAlpha = isHere ? 0.95 : 0.4;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#f8fafc";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, center.sx, center.sy + 0.5);
   };
 
+  // ── draw order: top rooms → corridor layer → bottom rooms ──
   for (const room of rooms.filter((r) => r.rect.y < OFFICE_CORRIDOR.y)) {
     drawRoomInterior(room);
   }
 
+  // corridor layer: monument, corridor plants, and people walking between rooms
   {
     type Item =
       | { kind: "furn"; furn: OfficeFurniture; depth: number }
@@ -684,21 +698,5 @@ export function drawOfficeScene(
 
   for (const room of rooms.filter((r) => r.rect.y >= OFFICE_CORRIDOR.y)) {
     drawRoomInterior(room);
-  }
-
-  if (waypoints && waypoints.length > 0 && playerPos) {
-    ctx.save();
-    ctx.beginPath();
-    const startPt = toIso(playerPos.x, playerPos.y, 2, cam);
-    ctx.moveTo(startPt.sx, startPt.sy);
-    for (const wp of waypoints) {
-      const pt = toIso(wp.x, wp.y, 2, cam);
-      ctx.lineTo(pt.sx, pt.sy);
-    }
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.72)";
-    ctx.lineWidth = Math.max(1.5, 2.5 * z);
-    ctx.setLineDash([7 * z, 6 * z]);
-    ctx.stroke();
-    ctx.restore();
   }
 }

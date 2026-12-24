@@ -1,646 +1,556 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { Building2 } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
-import VirtualOfficeViewport, {
-  type VirtualOfficeViewportHandle,
-} from "@/components/dashboard/virtual-office/VirtualOfficeViewport";
+import CurrentRoomBadge from "@/components/dashboard/virtual-office/CurrentRoomBadge";
 import MeetingPanel from "@/components/dashboard/virtual-office/MeetingPanel";
-import Btn from "@/components/ui/Btn";
-import { OFFICE_ROOMS } from "@/constants/dashboard/virtualOfficeScene";
-import { useSettings } from "@/context/SettingsContext";
-import { useLiveKitMedia } from "@/hooks/useLiveKitMedia";
-import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
+import OfficeControlsBar from "@/components/dashboard/virtual-office/OfficeControlsBar";
+import OfficeHeader from "@/components/dashboard/virtual-office/OfficeHeader";
+import VirtualOfficeViewport, { type VirtualOfficeViewportHandle } from "@/components/dashboard/virtual-office/VirtualOfficeViewport";
+import {
+  OFFICE_ROOMS,
+} from "@/constants/dashboard/virtualOfficeScene";
+import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
+import { presenceService } from "@/services/workspaces.service";
 import { getSavedOrgId } from "@/lib/auth";
-import { workspacesService } from "@/services/workspaces.service";
-import type { ApiRoom } from "@/types/api";
+import { useMembersQuery, usePresenceQuery } from "@/hooks/queries/useOrgQueries";
+import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
+import type { OfficeMemberRole } from "@/types/dashboard/virtualOffice";
+import { useNow } from "@/hooks/useNow";
+import { useSettings } from "@/context/SettingsContext";
+import { useLocalMedia } from "@/hooks/useLocalMedia";
+import { getRoleHomeRoute } from "@/lib/auth";
+import type { UserRole } from "@/types/auth";
 import type { OfficeOnlineMember } from "@/types/dashboard/virtualOffice";
 
-interface VirtualOfficeProps {
-  role: "admin" | "mentor" | "student" | "guest";
-}
-
-interface RoomEntry {
-  id: string;
-  name: string;
-}
-
-interface ResolvedWorkspace {
-  id: string;
-  name: string;
-  roomsByKey: Record<string, RoomEntry>;
-}
-
-interface RawPresenceMember {
-  id?: string | number;
-  userId?: string | number;
-  user_id?: string | number;
-  name?: string;
-  full_name?: string;
-  role?: OfficeOnlineMember["role"];
-  roomId?: string | null;
-  room_id?: string | null;
-  roomKey?: string | null;
-  room_key?: string | null;
-  hasMicOn?: boolean;
-  micOn?: boolean;
-  hasCameraOn?: boolean;
-  cameraOn?: boolean;
-  isHandRaised?: boolean;
-  handRaised?: boolean;
-  isSpeaking?: boolean;
-  avatarBg?: string;
-  avatarColor?: string;
-}
-
-const ROOM_SLOTS_STORAGE_PREFIX = "cirvo_office_room_slots_";
-
-function loadSavedRoomSlots(workspaceId: string): Record<string, string> {
-  try {
-    const raw = localStorage.getItem(`${ROOM_SLOTS_STORAGE_PREFIX}${workspaceId}`);
-    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveRoomSlots(workspaceId: string, slots: Record<string, string>) {
-  try {
-    localStorage.setItem(
-      `${ROOM_SLOTS_STORAGE_PREFIX}${workspaceId}`,
-      JSON.stringify(slots),
-    );
-  } catch {
-    // تجاهل أخطاء التخزين المحلي
-  }
-}
-
-function extractPresenceList(payload: unknown): RawPresenceMember[] {
-  if (Array.isArray(payload)) return payload as RawPresenceMember[];
-  if (!payload || typeof payload !== "object") return [];
-
-  const obj = payload as Record<string, unknown>;
-  const candidates = [
-    obj.members,
-    obj.onlineMembers,
-    obj.online_members,
-    obj.participants,
-    obj.data,
-  ];
-
-  for (const candidate of candidates) {
-    if (Array.isArray(candidate)) return candidate as RawPresenceMember[];
-    if (candidate && typeof candidate === "object") {
-      const nested = candidate as Record<string, unknown>;
-      for (const key of ["members", "participants", "items", "list"]) {
-        if (Array.isArray(nested[key])) {
-          return nested[key] as RawPresenceMember[];
-        }
-      }
+/** Small live preview bound to the camera stream. */
+function SelfView({ stream }: { stream: MediaStream }) {
+  const ref = useRef<HTMLVideoElement | null>(null);
+  useEffect(() => {
+    if (ref.current && ref.current.srcObject !== stream) {
+      ref.current.srcObject = stream;
     }
-  }
-  return [];
+  }, [stream]);
+  return (
+    <video
+      ref={ref}
+      autoPlay
+      playsInline
+      muted
+      className="w-full aspect-video object-cover scale-x-[-1] bg-black"
+    />
+  );
 }
 
-export default function VirtualOffice({ role }: VirtualOfficeProps) {
-  const { t } = useSettings();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const isAdmin = role === "admin";
+/** Deep links like /mentor/virtual-office?session=tue-1-cohort land you in the right room. */
+function roomForSessionParam(param: string | null): string | null {
+  if (!param) return null;
+  if (param.includes("cohort")) return "studio-a";
+  if (param.includes("review")) return "meeting";
+  if (param.includes("clinic")) return "studio-b";
+  if (param.includes("office")) return "lobby";
+  return null;
+}
 
-  const viewportRef = useRef<VirtualOfficeViewportHandle | null>(null);
-  const [resetKey, setResetKey] = useState(0);
+interface VirtualOfficeProps {
+  role: UserRole;
+  workspaceName?: string;
+}
+
+export default function VirtualOffice({
+  role,
+  workspaceName = "Masar HQ",
+}: VirtualOfficeProps) {
+  const navigate = useNavigate();
+  const { t, language } = useSettings();
+  const [searchParams] = useSearchParams();
+  const viewportHandleRef = useRef<VirtualOfficeViewportHandle | null>(null);
+
+  const rooms = useMemo(
+    () =>
+      OFFICE_ROOMS.map((r) => ({
+        ...r,
+        label: language === "ar" ? r.name.ar : r.name.en,
+      })),
+    [language],
+  );
+
+  // Real org members drive the office scene.
+  // The members directory is admin-only on the backend (403 otherwise) —
+  // other roles build the scene from the presence feed, which every role can read.
+  const isAdmin = role === "admin";
+  const membersQuery = useMembersQuery(undefined, isAdmin);
+  // The scene only knows org roles — platform admins never enter the office.
+  const officeRole: OfficeMemberRole =
+    role === "admin" || role === "mentor" || role === "student" ? role : "guest";
+  const presenceQuery = usePresenceQuery();
+  const meQuery = useCurrentUserQuery();
+
+  /** Simulated talking flags for NPCs in your room (until LiveKit wires real audio). */
+  const [speakingSim, setSpeakingSim] = useState<Record<string, boolean>>({});
+
+  // Announce yourself to the office: join presence, heartbeat every 30s
+  // (backend timeout is 90s), leave on exit.
+  const [presenceConnId] = useState(() =>
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `conn-${Math.random().toString(36).slice(2)}`,
+  );
+  const presenceConnIdRef = useRef(presenceConnId);
+  /** The room you're standing in — broadcast with every heartbeat. */
+  const presencePlaceRef = useRef<string | null>(null);
+  useEffect(() => {
+    const orgId = getSavedOrgId();
+    if (!orgId) return;
+    const connId = presenceConnIdRef.current;
+    const beat = () => {
+      presenceService
+        .update(orgId, connId, "join", presencePlaceRef.current)
+        .catch(() => {});
+    };
+    beat();
+    const interval = window.setInterval(beat, 30_000);
+    const leave = () => {
+      presenceService.update(orgId, connId, "leave").catch(() => {});
+    };
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("pagehide", leave);
+      leave();
+    };
+  }, []);
+
+  const now = useNow();
+  const members = useMemo<OfficeOnlineMember[]>(() => {
+    // Deterministically seat members across the office rooms.
+    const seatFor = (id: string) => {
+      let hash = 0;
+      for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+      return OFFICE_ROOMS[hash % OFFICE_ROOMS.length].id;
+    };
+    const roomIdForPlace = (place?: string | null, fallbackId?: string) => {
+      if (place) {
+        const exact = OFFICE_ROOMS.find((r) => r.id === place);
+        if (exact) return exact.id;
+        const p = place.toLowerCase();
+        const hit = OFFICE_ROOMS.find(
+          (r) =>
+            r.name.en.toLowerCase().includes(p) ||
+            p.includes(r.name.en.toLowerCase()) ||
+            (p.includes("meeting") && r.id === "meeting"),
+        );
+        if (hit) return hit.id;
+      }
+      return seatFor(fallbackId ?? place ?? "");
+    };
+
+    const list: OfficeOnlineMember[] = [];
+    const seen = new Set<string>();
+    const myMembershipId = meQuery.data?.activeMembership?.id;
+
+    // 1) Presence feed — readable by every role, carries name + role.
+    for (const entry of presenceQuery.data?.data ?? []) {
+      const e = entry as {
+        membership?: { id?: string; name?: string; role?: string };
+        place?: string | null;
+      };
+      const mid = e.membership?.id;
+      if (!mid || seen.has(mid)) continue;
+      seen.add(mid);
+      const isMe = mid === myMembershipId;
+      const name = isMe
+        ? (meQuery.data?.name ?? "You")
+        : (e.membership?.name ?? "—");
+      list.push({
+        id: mid,
+        name,
+        initials: initialsOf(name),
+        role: isMe ? officeRole : ((e.membership?.role as OfficeOnlineMember["role"]) ?? "student"),
+        roomId: roomIdForPlace(e.place, mid),
+        avatarBg: avatarColorOf(mid),
+        avatarColor: "#ffffff",
+        isCurrentUser: isMe,
+        isSpeaking: isMe ? false : (speakingSim[mid] ?? false),
+        hasMicOn: false,
+        hasCameraOn: false,
+      });
+    }
+
+    // 2) Admins also see members who are not present right now but were
+    //    active in the last 24h (the directory is admin-only).
+    for (const m of membersQuery.data?.data ?? []) {
+      const uid = m.user?.id;
+      if (!uid || seen.has(m.id)) continue;
+      seen.add(m.id);
+      const isMe = uid === meQuery.data?.id;
+      const lastSeen = m.last_seen_at ? new Date(m.last_seen_at as string).getTime() : 0;
+      const recentlyActive = lastSeen > now - 24 * 3600 * 1000;
+      if (!isMe && !recentlyActive) continue;
+
+      const name = isMe ? (meQuery.data?.name ?? "You") : (m.user?.name ?? "—");
+      list.push({
+        id: m.id,
+        name,
+        initials: initialsOf(name),
+        role: isMe ? officeRole : ((m.role as OfficeOnlineMember["role"]) ?? "student"),
+        roomId: roomIdForPlace(null, m.id),
+        avatarBg: avatarColorOf(m.id, m.user?.avatar?.color),
+        avatarColor: "#ffffff",
+        isCurrentUser: isMe,
+        isSpeaking: isMe ? false : (speakingSim[m.id] ?? false),
+        hasMicOn: false,
+        hasCameraOn: false,
+      });
+    }
+
+    // Ensure the current user always exists even if members haven't loaded yet.
+    if (!list.some((m) => m.isCurrentUser)) {
+      const name = meQuery.data?.name ?? "You";
+      list.unshift({
+        id: "me",
+        name,
+        initials: initialsOf(name),
+        role: officeRole,
+        roomId: "",
+        avatarBg: "#2563eb",
+        avatarColor: "#ffffff",
+        isCurrentUser: true,
+      });
+    }
+    return list;
+  }, [membersQuery.data, presenceQuery.data, meQuery.data, officeRole, speakingSim, now]);
+
+  const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
+  const [viewResetKey, setViewResetKey] = useState(0);
   const [walkRequest, setWalkRequest] = useState<{
     roomId: string | null;
     memberId?: string;
     nonce: number;
   } | null>(null);
-  const [isHandRaised, setIsHandRaised] = useState(false);
-  const [panelExpanded, setPanelExpanded] = useState(false);
-  const [remoteMembers, setRemoteMembers] = useState<OfficeOnlineMember[]>([]);
-
-  const navState =
-    (location.state as {
-      workspaceId?: string;
-      roomId?: string;
-      roomKey?: string;
-      roomName?: string;
-      directJoin?: boolean;
-    } | null) ?? null;
-
-  const [loadingWorkspace, setLoadingWorkspace] = useState(true);
-  const [resolvedWorkspace, setResolvedWorkspace] =
-    useState<ResolvedWorkspace | null>(null);
-  const [joinedRoomId, setJoinedRoomId] = useState<string | null>(null);
-  const [toastReady, setToastReady] = useState(false);
-
-  const entrySourceRef = useRef<"init" | "nav" | "viewport">("init");
-  const lastToastedRoomRef = useRef<string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
-
-  const isWorkspaceMissing = !loadingWorkspace && !resolvedWorkspace;
-
-  const rooms = useMemo(() => {
-    return OFFICE_ROOMS.map((r: any) => {
-      const backendRoom = resolvedWorkspace?.roomsByKey[r.id];
-      const customName = backendRoom?.name?.trim() ?? "";
-      const isActive = Boolean(backendRoom && customName);
-      return {
-        ...r,
-        name: customName
-          ? { ar: customName, en: customName }
-          : { ar: "", en: "" },
-        label: customName,
-        isActive,
-      };
-    });
-  }, [resolvedWorkspace?.roomsByKey]);
-
-  const joinedRoom = rooms.find((r) => r.id === joinedRoomId) ?? null;
-  const isJoinedRoomActive = Boolean(joinedRoom?.isActive);
+  const [meetingExpanded, setMeetingExpanded] = useState(false);
+  const [hasMoved, setHasMoved] = useState(false);
 
   const {
     micOn: isMicOn,
     cameraOn: isCameraOn,
     sharing: isScreenSharing,
+    micSpeaking,
     cameraStream,
     screenStream,
-    remoteStreams,
     toggleMic,
     toggleCamera,
     toggleScreenShare,
-  } = useLiveKitMedia({
-    workspaceId: resolvedWorkspace?.id,
-    roomKey: isWorkspaceMissing || !isJoinedRoomActive ? null : joinedRoomId,
-    isGuest: role === "guest",
-  });
+  } = useLocalMedia();
+  const [isHandRaised, setIsHandRaised] = useState(false);
 
-  const currentUserMember = useMemo<OfficeOnlineMember>(() => {
-    let savedName = "";
-    let savedId = "current-user";
+  const canInvite = role === "admin";
 
-    try {
-      const rawUser =
-        localStorage.getItem("cirvo_user") ??
-        localStorage.getItem("user") ??
-        localStorage.getItem("auth_user");
-      if (rawUser) {
-        const parsed = JSON.parse(rawUser) as {
-          id?: string | number;
-          name?: string;
-          full_name?: string;
-        };
-        if (parsed?.id) savedId = String(parsed.id);
-        savedName = String(parsed?.name ?? parsed?.full_name ?? "").trim();
-      }
-    } catch {
-      // تجاهل أخطاء قراءة التخزين المحلي
-    }
+  const joinedRoom = rooms.find((r) => r.id === joinedRoomId) ?? null;
 
-    const fallbackName = t("You", "أنتِ");
-    const displayName = savedName || fallbackName;
-    const bg = avatarColorOf(savedId || displayName);
-
-    return {
-      id: savedId,
-      name: displayName,
-      initials: initialsOf(displayName) || "أ",
-      role,
-      roomId: joinedRoomId ?? "",
-      avatarBg: bg,
-      avatarColor: "#ffffff",
-      isCurrentUser: true,
-      hasMicOn: isMicOn,
-      hasCameraOn: isCameraOn,
-      isHandRaised,
-      isSpeaking: false,
-    };
-  }, [role, joinedRoomId, isMicOn, isCameraOn, isHandRaised, t]);
-
+  // Keep the heartbeat's place in sync with where you're standing.
   useEffect(() => {
-    if (!resolvedWorkspace?.id) {
-      setRemoteMembers([]);
-      return;
+    presencePlaceRef.current = joinedRoom?.name.en ?? null;
+  }, [joinedRoom]);
+
+  // Leaving a meeting cuts mic, camera and screen share automatically —
+  // so every new meeting starts fully muted.
+  const mediaRoomRef = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = mediaRoomRef.current;
+    mediaRoomRef.current = joinedRoomId;
+    if (prev && !joinedRoomId) {
+      if (isMicOn) void toggleMic();
+      if (isCameraOn) void toggleCamera();
+      if (isScreenSharing) void toggleScreenShare();
+      setIsHandRaised(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [joinedRoomId]);
 
-    let active = true;
-    const orgId = getSavedOrgId();
-    const wsService = workspacesService as unknown as {
-      getPresence?: (
-        workspaceId: string,
-        orgId?: string | null,
-      ) => Promise<unknown>;
-      members?: (
-        workspaceId: string,
-        orgId?: string | null,
-      ) => Promise<unknown>;
-    };
-
-    const roomIdToKey = new Map<string, string>();
-    for (const [key, entry] of Object.entries(resolvedWorkspace.roomsByKey)) {
-      if (entry?.id) roomIdToKey.set(entry.id, key);
-    }
-
-    const validRoomKeys = new Set(OFFICE_ROOMS.map((r) => r.id));
-
-    async function syncPresence() {
-      const fetchPresence = wsService.getPresence ?? wsService.members;
-      if (typeof fetchPresence !== "function") return;
-
-      try {
-        const rawRes = await fetchPresence(resolvedWorkspace!.id, orgId);
-        if (!active) return;
-
-        const rawList = extractPresenceList(rawRes);
-        const deduped = new Map<string, OfficeOnlineMember>();
-
-        for (const item of rawList) {
-          const memberId = String(
-            item.id ?? item.userId ?? item.user_id ?? "",
-          ).trim();
-          if (!memberId || memberId === currentUserMember.id) continue;
-
-          const name =
-            String(item.name ?? item.full_name ?? "").trim() ||
-            t("Member", "عضو");
-
-          const rawRoomKey = String(
-            item.roomKey ?? item.room_key ?? "",
-          ).trim();
-          const rawRoomId = String(item.roomId ?? item.room_id ?? "").trim();
-          const mappedRoomId =
-            (rawRoomKey && validRoomKeys.has(rawRoomKey) ? rawRoomKey : "") ||
-            (rawRoomId && roomIdToKey.get(rawRoomId)) ||
-            (rawRoomId && validRoomKeys.has(rawRoomId) ? rawRoomId : "") ||
-            "";
-
-          const memberRole: OfficeOnlineMember["role"] =
-            item.role === "admin" ||
-            item.role === "mentor" ||
-            item.role === "student" ||
-            item.role === "guest"
-              ? item.role
-              : "student";
-
-          deduped.set(memberId, {
-            id: memberId,
-            name,
-            initials: initialsOf(name) || "ع",
-            role: memberRole,
-            roomId: mappedRoomId,
-            avatarBg: item.avatarBg || avatarColorOf(memberId || name),
-            avatarColor: item.avatarColor || "#ffffff",
-            isCurrentUser: false,
-            hasMicOn: Boolean(item.hasMicOn ?? item.micOn ?? false),
-            hasCameraOn: Boolean(
-              item.hasCameraOn ??
-                item.cameraOn ??
-                Boolean(remoteStreams[memberId]),
-            ),
-            isHandRaised: Boolean(item.isHandRaised ?? item.handRaised ?? false),
-            isSpeaking: Boolean(item.isSpeaking ?? false),
-          });
-        }
-
-        if (active) {
-          setRemoteMembers(Array.from(deduped.values()));
-        }
-      } catch {
-        // الإبقاء على المستخدم الحالي دون كسر الواجهة
-      }
-    }
-
-    syncPresence();
-    const timer = window.setInterval(syncPresence, 10000);
-
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [resolvedWorkspace, currentUserMember.id, remoteStreams, t]);
-
-  const members = useMemo<OfficeOnlineMember[]>(() => {
-    const others = remoteMembers.filter((m) => m.id !== currentUserMember.id);
-    return [currentUserMember, ...others];
-  }, [currentUserMember, remoteMembers]);
-
-  const handleRoomChange = useCallback(
-    (nextRoomId: string | null) => {
-      if (loadingWorkspace) return;
-      entrySourceRef.current = "viewport";
-      setJoinedRoomId((prev) => (prev === nextRoomId ? prev : nextRoomId));
-    },
-    [loadingWorkspace],
+  // Members with your live media state merged in (scene + panel share this).
+  const liveMembers = useMemo(
+    () =>
+      members.map((m) =>
+        m.isCurrentUser
+          ? {
+              ...m,
+              isSpeaking: isMicOn && micSpeaking,
+              isHandRaised,
+              hasMicOn: isMicOn,
+              hasCameraOn: isCameraOn,
+            }
+          : m,
+      ),
+    [members, isMicOn, micSpeaking, isCameraOn, isHandRaised],
   );
 
-  const handleUserMove = useCallback(() => {
-    // جاهز لأي منطق إضافي عند حركة المستخدم
-  }, []);
-
-  const handleSelectMember = useCallback((member: OfficeOnlineMember) => {
-    entrySourceRef.current = "viewport";
-    setWalkRequest((prev) => ({
-      roomId: member.roomId,
-      memberId: member.id,
-      nonce: (prev?.nonce ?? 0) + 1,
-    }));
-  }, []);
-
-  const handleExitOffice = useCallback(() => {
-    entrySourceRef.current = "init";
-    setJoinedRoomId(null);
-    setToastReady(false);
-    setResetKey((k) => k + 1);
-    navigate(-1);
-  }, [navigate]);
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadWorkspace() {
-      const orgId = getSavedOrgId();
-      if (!orgId) {
-        if (active) {
-          setResolvedWorkspace(null);
-          setLoadingWorkspace(false);
-        }
-        return;
-      }
-
-      try {
-        setLoadingWorkspace(true);
-        const listRes = await workspacesService.list(orgId);
-        const workspaces = listRes?.data ?? [];
-
-        if (workspaces.length === 0) {
-          if (active) {
-            setResolvedWorkspace(null);
-            setLoadingWorkspace(false);
-          }
-          return;
-        }
-
-        const ws =
-          workspaces.find((w) => w.id === navState?.workspaceId) ??
-          workspaces[0];
-
-        let apiRooms: ApiRoom[] = Array.isArray(ws.rooms) ? ws.rooms : [];
-        if (
-          apiRooms.length === 0 &&
-          typeof workspacesService.get === "function"
-        ) {
-          try {
-            const detailRes = await workspacesService.get(orgId, ws.id);
-            const detailRooms =
-              (detailRes as { data?: { rooms?: ApiRoom[] }; rooms?: ApiRoom[] })
-                ?.data?.rooms ??
-              (detailRes as { rooms?: ApiRoom[] })?.rooms;
-            if (Array.isArray(detailRooms)) {
-              apiRooms = detailRooms;
-            }
-          } catch {
-            // الاحتفاظ بقائمة الغرف المتاحة من list
-          }
-        }
-
-        const sortedRooms = [...apiRooms].sort((a, b) => {
-          const timeA =
-            Date.parse(
-              String(
-                (a as { createdAt?: string; created_at?: string }).createdAt ??
-                  (a as { createdAt?: string; created_at?: string })
-                    .created_at ??
-                  "",
-              ),
-            ) || 0;
-          const timeB =
-            Date.parse(
-              String(
-                (b as { createdAt?: string; created_at?: string }).createdAt ??
-                  (b as { createdAt?: string; created_at?: string })
-                    .created_at ??
-                  "",
-              ),
-            ) || 0;
-          if (timeA !== timeB) return timeA - timeB;
-          return String(a.id).localeCompare(String(b.id));
-        });
-
-        const savedSlots = loadSavedRoomSlots(ws.id);
-        const nextSlots: Record<string, string> = {};
-        const roomsByKey: Record<string, RoomEntry> = {};
-        const usedBackendIds = new Set<string>();
-        const validKeys = new Set(OFFICE_ROOMS.map((or) => or.id));
-
-        // 1. تثبيت الغرف في خاناتها المحفوظة بدون تغيير أماكنها
-        for (const r of sortedRooms) {
-          const savedKey = savedSlots[r.id];
-          const cleanName = String(r.name ?? "").trim();
-          if (
-            savedKey &&
-            validKeys.has(savedKey) &&
-            !roomsByKey[savedKey] &&
-            cleanName
-          ) {
-            roomsByKey[savedKey] = { id: r.id, name: cleanName };
-            nextSlots[r.id] = savedKey;
-            usedBackendIds.add(r.id);
-          }
-        }
-
-        // 2. الغرف الجديدة تأخذ أول خانة فاضية بالترتيب (بدون شفت حسب الاسم)
-        for (const r of sortedRooms) {
-          if (usedBackendIds.has(r.id)) continue;
-          const cleanName = String(r.name ?? "").trim();
-          if (!cleanName) continue;
-          const firstEmpty = OFFICE_ROOMS.find((or) => !roomsByKey[or.id]);
-          if (firstEmpty) {
-            roomsByKey[firstEmpty.id] = { id: r.id, name: cleanName };
-            nextSlots[r.id] = firstEmpty.id;
-            usedBackendIds.add(r.id);
-          }
-        }
-
-        saveRoomSlots(ws.id, nextSlots);
-
-        if (active) {
-          setResolvedWorkspace({
-            id: ws.id,
-            name: ws.name,
-            roomsByKey,
-          });
-
-          // أول ما يدخل من الباب مفيش أي اجتماع مفتوح تلقائيًا
-          entrySourceRef.current = "init";
-          setJoinedRoomId(null);
-          if (navState?.directJoin) {
-            window.history.replaceState({}, document.title);
-          }
-        }
-      } catch {
-        if (active) {
-          setResolvedWorkspace(null);
-        }
-      } finally {
-        if (active) {
-          setLoadingWorkspace(false);
-        }
-      }
-    }
-
-    loadWorkspace();
-    return () => {
-      active = false;
-    };
-  }, [
-    navState?.workspaceId,
-    navState?.roomId,
-    navState?.roomKey,
-    navState?.roomName,
-    navState?.directJoin,
-  ]);
-
-  useEffect(() => {
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = null;
-    }
-
-    if (loadingWorkspace || !joinedRoomId) {
-      setToastReady(false);
-      lastToastedRoomRef.current = null;
-      return;
-    }
-
-    const delayMs = entrySourceRef.current === "nav" ? 450 : 900;
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastReady(true);
-    }, delayMs);
-
-    return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-        toastTimerRef.current = null;
-      }
-    };
-  }, [loadingWorkspace, joinedRoomId]);
-
-  useEffect(() => {
-    if (!toastReady || loadingWorkspace || !joinedRoom) {
-      return;
-    }
-    if (lastToastedRoomRef.current === joinedRoom.id) return;
-    lastToastedRoomRef.current = joinedRoom.id;
-
-    if (!joinedRoom.isActive) {
-      toast.info(
-        t(
-          "This room has no active meeting configured yet.",
-          "هذه الغرفة غير مفعّلة للاجتماعات حاليًا.",
-        ),
-      );
-      return;
-    }
-
-    toast.success(
-      t(`Joined ${joinedRoom.label}`, `تم دخول غرفة ${joinedRoom.label}`),
+  // Meeting participants: whoever sits in the room + you while you're inside.
+  const meetingParticipants = useMemo(() => {
+    if (!joinedRoomId) return [];
+    return liveMembers.filter((m) =>
+      m.isCurrentUser ? true : m.roomId === joinedRoomId,
     );
-  }, [toastReady, loadingWorkspace, joinedRoom, t]);
+  }, [liveMembers, joinedRoomId]);
+
+  // Simulate people talking in the room you're in (until real audio states arrive).
+  useEffect(() => {
+    if (!joinedRoomId) return;
+    const npcIds = members
+      .filter((m) => !m.isCurrentUser && m.roomId === joinedRoomId)
+      .map((m) => m.id);
+    if (npcIds.length === 0) return;
+    const interval = window.setInterval(() => {
+      setSpeakingSim((prev) => {
+        const next = { ...prev };
+        for (const id of npcIds) {
+          if (Math.random() < 0.28) next[id] = !next[id];
+        }
+        return next;
+      });
+    }, 1800);
+    return () => window.clearInterval(interval);
+  }, [joinedRoomId, members]);
+
+  // Toast on meeting join/leave (skips the initial spawn).
+  const prevRoomRef = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (prevRoomRef.current === undefined) {
+      prevRoomRef.current = joinedRoomId;
+      return;
+    }
+    if (prevRoomRef.current === joinedRoomId) return;
+    const prevRoom = prevRoomRef.current;
+    prevRoomRef.current = joinedRoomId;
+
+    if (joinedRoom) {
+      const others = members.filter((m) => !m.isCurrentUser && m.roomId === joinedRoom.id).length;
+      toast.success(
+        others > 0
+          ? t(
+              `Joined the ${joinedRoom.label} meeting with ${others} ${others === 1 ? "person" : "people"}`,
+              `انضميت لاجتماع ${joinedRoom.label} مع ${others} ${others === 1 ? "شخص" : "أشخاص"}`,
+            )
+          : t(
+              `Joined the ${joinedRoom.label} meeting — you're the first one here`,
+              `انضميت لاجتماع ${joinedRoom.label} — أنت أول واحد هنا`,
+            ),
+      );
+    } else if (prevRoom) {
+      const label = rooms.find((r) => r.id === prevRoom)?.label ?? "";
+      toast.info(t(`Left the ${label} meeting`, `سيبت اجتماع ${label}`));
+    }
+  }, [joinedRoomId, joinedRoom, members, rooms, t]);
+
+  // Deep link: ?session=<id> auto-walks you to that session's room.
+  useEffect(() => {
+    const roomId = roomForSessionParam(searchParams.get("session"));
+    if (!roomId) return;
+    const label = OFFICE_ROOMS.find((r) => r.id === roomId)?.name;
+    const timeout = window.setTimeout(() => {
+      setWalkRequest({ roomId, nonce: Date.now() });
+      setHasMoved(true);
+      if (label) {
+        toast.info(
+          language === "ar"
+            ? `بنوصلك بجلستك في ${label.ar}...`
+            : `Walking you to your session in ${label.en}...`,
+        );
+      }
+    }, 700);
+    return () => window.clearTimeout(timeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleResetView = () => {
+    setViewResetKey((prev) => prev + 1);
+    setWalkRequest(null);
+  };
+
+  const handleUserMove = useCallback(() => setHasMoved(true), []);
+
+  const handleSelectMember = useCallback(
+    (member: OfficeOnlineMember) => {
+      if (member.isCurrentUser) return;
+      // Follow the member — path straight to where they're standing.
+      setWalkRequest({ roomId: member.roomId, memberId: member.id, nonce: Date.now() });
+      setHasMoved(true);
+    },
+    [],
+  );
+
+  const handleLeaveMeeting = useCallback(() => {
+    setMeetingExpanded(false);
+    setWalkRequest({ roomId: null, nonce: Date.now() });
+  }, []);
+
+  const handleLeave = () => {
+    navigate(getRoleHomeRoute(role), { replace: true });
+  };
+
+  // Walking out through the entrance door = leaving the office.
+  const handleExitOffice = useCallback(() => {
+    toast.info(t("You left the office. See you soon!", "خرجتِ من المكتب. نشوفك قريب!"));
+    navigate(getRoleHomeRoute(role), { replace: true });
+  }, [navigate, role, t]);
+
+  const handleInviteClick = () => {
+    navigate("/admin/access-links");
+  };
 
   return (
-    <div className="relative h-[calc(100vh-5rem)] w-full overflow-hidden rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-[#0b132b]">
+    <section className="space-y-4">
+      <OfficeHeader
+        workspaceName={workspaceName}
+        canInvite={canInvite}
+        onResetView={handleResetView}
+        onInviteClick={handleInviteClick}
+      />
+
       <div
-        className={`h-full w-full transition duration-300 ${
-          isWorkspaceMissing ? "blur-md pointer-events-none select-none" : ""
-        }`}
+        key={viewResetKey}
+        className="relative isolate h-[78vh] min-h-140 rounded-3xl overflow-hidden border border-white/10 bg-[#070d1f]"
       >
         <VirtualOfficeViewport
-          viewportRef={viewportRef}
+          viewportRef={viewportHandleRef}
           rooms={rooms}
-          members={members}
-          resetKey={resetKey}
+          members={liveMembers}
+          resetKey={viewResetKey}
           walkRequest={walkRequest}
           isMicOn={isMicOn}
           isCameraOn={isCameraOn}
           isHandRaised={isHandRaised}
-          onRoomChange={handleRoomChange}
+          onRoomChange={(roomId) => {
+            setJoinedRoomId(roomId);
+            // Collapse the big meeting overlay if you walked out on foot.
+            if (!roomId) setMeetingExpanded(false);
+          }}
           onUserMove={handleUserMove}
           onSelectMember={handleSelectMember}
           onExitOffice={handleExitOffice}
         />
-      </div>
 
-      {joinedRoom && isJoinedRoomActive && (
-        <div className="pointer-events-auto absolute top-4 inset-e-4 z-20 w-[calc(100%-2rem)] max-w-sm">
-          <MeetingPanel
-            room={joinedRoom}
-            participants={members}
-            isMicOn={isMicOn}
-            isCameraOn={isCameraOn}
-            isHandRaised={isHandRaised}
-            isScreenSharing={isScreenSharing}
-            cameraStream={cameraStream}
-            screenStream={screenStream}
-            remoteStreams={remoteStreams}
-            onLeaveMeeting={() => {
-              entrySourceRef.current = "init";
-              lastToastedRoomRef.current = null;
-              setToastReady(false);
-              setJoinedRoomId(null);
-              setPanelExpanded(false);
-              setWalkRequest((prev) => ({
-                roomId: null,
-                nonce: (prev?.nonce ?? 0) + 1,
-              }));
-            }}
-            onToggleMic={toggleMic}
-            onToggleCamera={toggleCamera}
-            onToggleHand={() => setIsHandRaised((prev) => !prev)}
-            onToggleScreenShare={toggleScreenShare}
-            expanded={panelExpanded}
-            onToggleExpanded={setPanelExpanded}
-          />
-        </div>
-      )}
-
-      {isWorkspaceMissing && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#070d1f]/65 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0b132b]/95 p-6 text-center shadow-2xl space-y-4">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/5 text-white">
-              <Building2 className="h-6 w-6" />
-            </div>
-            <div className="space-y-1.5">
-              <h2 className="text-base font-bold text-white">
-                {t("No workspace yet", "لا يوجد مكتب بعد")}
-              </h2>
-              <p className="text-xs text-white/65 leading-relaxed">
-                {isAdmin
-                  ? t(
-                      "Go to Workspaces to create your office and configure its rooms.",
-                      "اذهب إلى صفحة المكاتب لإنشاء مكتبك وضبط الغرف التابعة له.",
-                    )
-                  : t(
-                      "An admin needs to create a workspace for this organization before rooms can be joined.",
-                      "لازم الأدمن ينشئ المكتب الافتراضي للمنظمة الأول قبل دخول الغرف.",
-                    )}
-              </p>
-            </div>
-
-            {isAdmin && (
-              <div className="flex justify-center pt-1">
-                <Btn
-                  type="main"
-                  buttonType="button"
-                  width="w-auto"
-                  className="px-6"
-                  label={t("Go to Workspaces", "الذهاب إلى المكاتب")}
-                  onClick={() => navigate("/admin/workspaces")}
-                />
-              </div>
-            )}
+        {/* Zoom controls — end side */}
+        <div className="absolute top-3 end-3 z-10 pointer-events-none">
+          <div className="pointer-events-auto flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => viewportHandleRef.current?.zoomBy(1.2)}
+              aria-label={t("Zoom in", "تقريب")}
+              className="h-9 w-9 rounded-xl border border-white/10 bg-[#0b132b]/80 backdrop-blur-md text-white flex items-center justify-center shadow-xl cursor-pointer hover:bg-white/10 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => viewportHandleRef.current?.zoomBy(1 / 1.2)}
+              aria-label={t("Zoom out", "إبعاد")}
+              className="h-9 w-9 rounded-xl border border-white/10 bg-[#0b132b]/80 backdrop-blur-md text-white flex items-center justify-center shadow-xl cursor-pointer hover:bg-white/10 transition-colors"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
           </div>
         </div>
-      )}
-    </div>
+
+        {/* Room / meeting badge — top center */}
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
+          <CurrentRoomBadge
+            roomLabel={joinedRoom?.label ?? null}
+            meetingCount={meetingParticipants.length}
+          />
+        </div>
+
+        {/* Meeting panel — compact side card, or an expanded focus overlay */}
+        {joinedRoom && (
+          meetingExpanded ? (
+            <MeetingPanel
+              room={joinedRoom}
+              participants={meetingParticipants}
+              isMicOn={isMicOn}
+              isCameraOn={isCameraOn}
+              isHandRaised={isHandRaised}
+              isScreenSharing={isScreenSharing}
+              cameraStream={cameraStream}
+              screenStream={screenStream}
+              onLeaveMeeting={handleLeaveMeeting}
+              onToggleMic={toggleMic}
+              onToggleCamera={toggleCamera}
+              onToggleHand={() => setIsHandRaised((h) => !h)}
+              onToggleScreenShare={toggleScreenShare}
+              expanded
+              onToggleExpanded={setMeetingExpanded}
+            />
+          ) : (
+            <div className="absolute z-10 pointer-events-none inset-x-3 bottom-20 lg:inset-x-auto lg:bottom-auto lg:end-3 lg:top-16 lg:w-84 lg:max-h-[calc(100%-8rem)]">
+              <div className="pointer-events-auto">
+                <MeetingPanel
+                  room={joinedRoom}
+                  participants={meetingParticipants}
+                  isMicOn={isMicOn}
+                  isCameraOn={isCameraOn}
+                  isHandRaised={isHandRaised}
+                  isScreenSharing={isScreenSharing}
+                  cameraStream={cameraStream}
+                  screenStream={screenStream}
+                  onLeaveMeeting={handleLeaveMeeting}
+                  onToggleMic={toggleMic}
+                  onToggleCamera={toggleCamera}
+                  onToggleHand={() => setIsHandRaised((h) => !h)}
+                  onToggleScreenShare={toggleScreenShare}
+                  expanded={false}
+                  onToggleExpanded={setMeetingExpanded}
+                />
+              </div>
+            </div>
+          )
+        )}
+
+        {/* Controls — bottom center */}
+        <div className="absolute bottom-3 inset-x-3 z-10 flex flex-col items-center gap-2 pointer-events-none">
+          <div className="pointer-events-auto">
+            <OfficeControlsBar
+              inMeeting={joinedRoom !== null}
+              isMicOn={isMicOn}
+              isCameraOn={isCameraOn}
+              isHandRaised={isHandRaised}
+              isScreenSharing={isScreenSharing}
+              onToggleMic={() => void toggleMic()}
+              onToggleCamera={() => void toggleCamera()}
+              onToggleHand={() => setIsHandRaised((v) => !v)}
+              onToggleScreenShare={() => void toggleScreenShare()}
+              onLeave={handleLeave}
+            />
+          </div>
+        </div>
+
+        {/* Live camera self-view (picture-in-picture) */}
+        {isCameraOn && cameraStream && (
+          <div
+            className={`absolute z-10 pointer-events-none ${
+              joinedRoom
+                ? "hidden lg:block lg:bottom-3 lg:end-3"
+                : "bottom-20 start-3 lg:bottom-3 lg:start-auto lg:end-3"
+            }`}
+          >
+            <div className="relative w-36 sm:w-44 rounded-2xl overflow-hidden border border-white/15 shadow-2xl">
+              <SelfView stream={cameraStream} />
+              <span className="absolute bottom-1.5 start-1.5 rounded-md bg-slate-950/75 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                {t("You", "أنتِ")}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* First-visit controls hint */}
+        {!hasMoved && (
+          <div className={`hidden lg:block absolute bottom-3 z-10 pointer-events-none rounded-xl border border-white/10 bg-[#0b132b]/80 backdrop-blur-md px-3.5 py-2.5 text-[11px] text-white/75 max-w-56 ${isCameraOn && cameraStream ? "end-52" : "end-3"}`}>
+            {t(
+              "Move with WASD / arrows, or click the floor. Drag to pan, scroll to zoom.",
+              "اتحرك بـ WASD / الأسهم، أو دوس على الأرض. اسحب للفة، وعجلة الماوس للتقريب.",
+            )}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

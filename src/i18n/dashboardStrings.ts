@@ -1,4 +1,8 @@
-
+/**
+ * Shared dashboard UI strings, keyed English → Arabic.
+ * Use with the `t` helper from SettingsContext:  t(...DS.exportCsv)
+ * or pick directly by language.
+ */
 
 const ds = {
   // Common actions
@@ -69,10 +73,12 @@ const ds = {
 
 export type DashboardStringKey = keyof typeof ds;
 
+/** Get [en, ar] tuple for a shared dashboard string. */
 export function DS(key: DashboardStringKey): readonly [string, string] {
   return ds[key];
 }
 
+/** Localized attendance status labels keyed by status id. */
 export const ATTENDANCE_STATUS_LABELS: {
   en: Record<string, string>;
   ar: Record<string, string>;
@@ -95,7 +101,7 @@ export const ATTENDANCE_STATUS_LABELS: {
   },
 };
 
-
+/** Localized recording status labels keyed by status id. */
 export const RECORDING_STATUS_LABELS: {
   en: Record<string, string>;
   ar: Record<string, string>;
@@ -116,6 +122,7 @@ export const RECORDING_STATUS_LABELS: {
   },
 };
 
+/** Localized role labels keyed by role id. */
 export const ROLE_LABELS: {
   en: Record<string, string>;
   ar: Record<string, string>;

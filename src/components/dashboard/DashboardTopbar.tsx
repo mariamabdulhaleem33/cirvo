@@ -10,8 +10,6 @@ import { useLocalized, useSettings } from "@/context/SettingsContext";
 import { getInitials, useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
 import type { UserRole } from "@/types/auth";
 import Btn from "../ui/Btn";
-import { formatReadableDate, toLocalIsoDate } from "@/lib/overviewDate";
-import { OVERVIEW_META } from "@/constants/dashboard/admin/overviewData";
 
 interface DashboardTopbarProps {
   role: UserRole;
@@ -19,6 +17,16 @@ interface DashboardTopbarProps {
   onSearchChange?: (value: string) => void;
   unreadNotificationsCount?: number;
   onOpenSidebar?: () => void;
+}
+
+function formatTodayDate(language: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat(language === "ar" ? "ar-EG" : "en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: timeZone || "Africa/Cairo",
+  }).format(new Date());
 }
 
 export default function DashboardTopbar({
@@ -53,12 +61,10 @@ export default function DashboardTopbar({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
   });
 
-   const dateLineText = useMemo(() => {
-      const todayIso = toLocalIsoDate();
-      const fallback =
-        language === "ar" ? OVERVIEW_META.dateLine.ar : OVERVIEW_META.dateLine.en;
-      return formatReadableDate(todayIso, language) || fallback;
-    }, [language]);
+  const todayLabel = useMemo(
+    () => formatTodayDate(language, currentUser?.timezone),
+    [language, currentUser?.timezone]
+  );
 
   const displayName = currentUser?.name ?? t("User", "مستخدم");
   const displayInitials = currentUser?.initials ?? getInitials(displayName);
@@ -90,7 +96,7 @@ export default function DashboardTopbar({
             </span>
             <span className="inline-flex items-center gap-1 shrink-0 font-medium text-text-sub">
               <Calendar className="w-3 h-3 text-[#4f46e5] dark:text-[#8b9aff]" />
-              {dateLineText}
+              {todayLabel}
             </span>
           </div>
         </div>
@@ -99,7 +105,7 @@ export default function DashboardTopbar({
       <div className="flex items-center gap-2 sm:gap-3">
         {config.showSearch && (
           <div className="relative hidden md:block w-56 lg:w-72">
-            <Search className="w-4 h-4 text-text-sub absolute inset-s-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-text-sub absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={searchValue}
@@ -107,7 +113,7 @@ export default function DashboardTopbar({
               placeholder={t("Search members, sessions...", "ابحث في الأعضاء، الجلسات...")}
               className="w-full h-9 rounded-lg border border-[#e2e8f0] dark:border-white/15 bg-[#f8fafc] dark:bg-white/5 ps-9 pe-11 text-xs text-text-ink focus:outline-none focus:border-[#4f46e5] focus:bg-white dark:focus:bg-white/10"
             />
-            <kbd className="text-[10px] text-text-sub border border-[#e2e8f0] dark:border-white/15 bg-white dark:bg-white/5 rounded px-1.5 py-0.5 absolute inset-e-2 top-1/2 -translate-y-1/2">
+            <kbd className="text-[10px] text-text-sub border border-[#e2e8f0] dark:border-white/15 bg-white dark:bg-white/5 rounded px-1.5 py-0.5 absolute end-2 top-1/2 -translate-y-1/2">
               ⌘K
             </kbd>
           </div>
@@ -188,7 +194,7 @@ export default function DashboardTopbar({
                 className="fixed inset-0 z-40 cursor-default"
                 onClick={() => setNotifOpen(false)}
               />
-              <div className="absolute inset-e-0 top-11 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-[#0b132b] shadow-2xl overflow-hidden">
+              <div className="absolute end-0 top-11 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-[#0b132b] shadow-2xl overflow-hidden">
                 <div className="flex items-center justify-between px-4 py-3 border-b border-[#eef2f7] dark:border-white/10">
                   <p className="text-sm font-bold text-text-ink dark:text-white">
                     {t("Notifications", "الإشعارات")}
@@ -206,7 +212,7 @@ export default function DashboardTopbar({
                 <div className="max-h-80 overflow-y-auto">
                   {notificationsQuery.isLoading ? (
                     <p className="py-8 text-center text-xs text-text-sub">
-                      {t("Loading…", "يتم التحميل")}
+                      {t("Loading…", "بنحمّل…")}
                     </p>
                   ) : notifications.length === 0 ? (
                     <p className="py-8 text-center text-xs text-text-sub">

@@ -105,7 +105,7 @@ export default function AdminAccessLinksPage() {
       });
     },
     onSuccess: () => {
-      toast.success(t("Link created", "اتعمل الرابط"));
+      toast.success(t("Link created", "تم إنشاء الرابط"));
       invalidate();
     },
     onError: () => toast.error(t("Couldn't create the link.", "تعذّر إنشاء الرابط.")),

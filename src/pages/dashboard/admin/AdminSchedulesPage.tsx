@@ -70,7 +70,7 @@ export default function AdminSchedulesPage() {
       });
     },
     onSuccess: () => {
-      toast.success(t("Schedule created", "اتعمل الجدول"));
+      toast.success(t("Schedule created", "تم إنشاء الجدول"));
       queryClient.invalidateQueries({ queryKey: ["scheduled-sessions"] });
       queryClient.invalidateQueries({ queryKey: ["schedules"] });
     },

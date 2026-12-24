@@ -63,7 +63,7 @@ export default function MentorStudentsAttendancePage() {
         reason: payload.reason,
       }),
     onSuccess: () => {
-      toast.success(t("Edit request sent", "اتبعت طلب التعديل"));
+      toast.success(t("Edit request sent", "تم إرسال طلب التعديل"));
       queryClient.invalidateQueries({ queryKey: ["correction-requests"] });
     },
     onError: () => toast.error(t("Couldn't send the request.", "تعذّر إرسال الطلب.")),

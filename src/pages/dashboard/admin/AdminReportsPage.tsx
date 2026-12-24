@@ -151,7 +151,7 @@ export default function AdminReportsPage() {
       );
     },
     onSuccess: () => {
-      toast.success(t("Report recipients saved", "اتحفظ مستلمو التقارير"));
+      toast.success(t("Report recipients saved", "تم حفظ مستلمي التقارير"));
       queryClient.invalidateQueries({ queryKey: ["report-recipients"] });
     },
     onError: () => toast.error(t("Couldn't save the recipients.", "تعذّر حفظ المستلمين.")),

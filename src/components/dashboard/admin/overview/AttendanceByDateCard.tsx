@@ -1,9 +1,6 @@
 import { Calendar, Phone } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
-import type {
-  AttendanceContactRow,
-  DatePreset,
-} from "@/types/dashboard/admin/adminOverview";
+import type { AttendanceContactRow, DatePreset } from "@/types/dashboard/admin/adminOverview";
 
 interface AttendanceByDateCardProps {
   datePreset: DatePreset;
@@ -35,9 +32,7 @@ export default function AttendanceByDateCard({
     <section className="rounded-2xl bg-white dark:bg-bg-secondary border border-[#e8ecf5] dark:border-white/10 p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-text-ink">
-            {t("Attendance by date", "الحضور حسب التاريخ")}
-          </h2>
+          <h2 className="text-base font-bold text-text-ink">{t("Attendance by date", "الحضور حسب التاريخ")}</h2>
           <p className="text-xs text-text-sub">{headingDate}</p>
         </div>
 
@@ -48,26 +43,22 @@ export default function AttendanceByDateCard({
                 key={preset}
                 type="button"
                 onClick={() => onChangeDatePreset(preset)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer ${
                   datePreset === preset
-                    ? "bg-[#e0e7ff] text-[#3730a3] dark:bg-indigo-500/20 dark:text-indigo-200"
+                    ? "bg-[#e0e7ff] text-[#3730a3]"
                     : "text-text-sub hover:text-text-ink"
                 }`}
               >
-                {t(
-                  preset === "today" ? "Today" : "Yesterday",
-                  preset === "today" ? "اليوم" : "أمس"
-                )}
+                {t(preset === "today" ? "Today" : "Yesterday", preset === "today" ? "اليوم" : "أمس")}
               </button>
             ))}
           </div>
 
-          <label className="inline-flex items-center gap-2 rounded-xl border border-[#0284c7] px-3 py-1.5 text-xs font-medium text-[#0284c7] dark:text-sky-400 cursor-pointer">
+          <label className="inline-flex items-center gap-2 rounded-xl border border-[#0284c7] px-3 py-1.5 text-xs font-medium text-[#0284c7] cursor-pointer">
             <Calendar className="w-3.5 h-3.5" />
             <span>{t("Pick a date", "اختار تاريخ")}</span>
             <input
               type="date"
-              dir="ltr"
               value={customDate}
               onChange={(e) => {
                 onChangeCustomDate(e.target.value);
@@ -96,10 +87,7 @@ export default function AttendanceByDateCard({
             <div className="divide-y divide-[#f1f5f9] dark:divide-white/5">
               {group.items.length === 0 ? (
                 <p className="px-4 py-4 text-xs text-text-sub">
-                  {t(
-                    "No records for this selection.",
-                    "لا توجد سجلات لهذا الاختيار."
-                  )}
+                  {t("No records for this selection.", "لا توجد سجلات لهذا الاختيار.")}
                 </p>
               ) : (
                 group.items.map((row) => (
@@ -122,18 +110,13 @@ export default function AttendanceByDateCard({
                       </span>
                     </div>
 
-                    {row.phone ? (
-                      <a
-                        href={`tel:${row.phone}`}
-                        dir="ltr"
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2563eb] dark:text-[#8b9aff] hover:underline shrink-0"
-                      >
-                        <Phone className="w-3.5 h-3.5" />
-                        {row.phone}
-                      </a>
-                    ) : (
-                      <span className="text-xs text-text-sub shrink-0">—</span>
-                    )}
+                    <a
+                      href={`tel:${row.phone}`}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2563eb] hover:underline shrink-0"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      {row.phone}
+                    </a>
                   </div>
                 ))
               )}
@@ -141,6 +124,8 @@ export default function AttendanceByDateCard({
           </div>
         ))}
       </div>
+
+      <p className="text-[11px] text-text-sub">{t("Sample phone numbers shown.", "أرقام هواتف تجريبية معروضة.")}</p>
     </section>
   );
 }

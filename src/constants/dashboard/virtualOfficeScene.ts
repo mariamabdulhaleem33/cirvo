@@ -129,3 +129,4 @@ export const OFFICE_FURNITURE: OfficeFurniture[] = [
 
 /** Where the player spawns — standing at the office entrance door. */
 export const INITIAL_USER_POS = { x: 66, y: CORRIDOR_CENTER_Y };
+

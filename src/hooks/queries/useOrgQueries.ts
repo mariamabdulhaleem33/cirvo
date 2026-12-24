@@ -54,6 +54,19 @@ export function useTeamsQuery() {
   });
 }
 
+export function useCreateTeamMutation() {
+  const orgId = useOrgId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { name: string; member_ids?: string[] }) =>
+      teamsService.create(orgId!, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teams", orgId] });
+      queryClient.invalidateQueries({ queryKey: ["members", orgId] });
+    },
+  });
+}
+
 /* ---------- workspaces + presence ---------- */
 
 export function useWorkspacesQuery() {

@@ -90,7 +90,7 @@ export const teamsService = {
   list(orgId: string) {
     return req(() => apiClient.get<ApiData<ApiTeam[]>>(`/api/v1/orgs/${orgId}/teams`));
   },
-  create(orgId: string, payload: { name: string }) {
+  create(orgId: string, payload: { name: string; member_ids?: string[] }) {
     return reqCsrf(() => apiClient.post<ApiData<ApiTeam>>(`/api/v1/orgs/${orgId}/teams`, payload));
   },
   get(orgId: string, teamId: string) {

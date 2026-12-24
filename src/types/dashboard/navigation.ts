@@ -6,6 +6,7 @@ export type DashboardIconName =
   | "schedules"
   | "reports"
   | "members"
+  | "teams"
   | "students"
   | "rooms"
   | "recordings"

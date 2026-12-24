@@ -2,12 +2,11 @@ import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import InviteMembersModal, {
-  type AddMemberPayload,
-} from "@/components/dashboard/admin/members/InviteMembersModal";
+import InviteMembersModal from "@/components/dashboard/admin/members/InviteMembersModal";
 import MembersFiltersBar from "@/components/dashboard/admin/members/MembersFiltersBar";
 import MembersTable from "@/components/dashboard/admin/members/MembersTable";
 import type {
+  InviteMembersPayload,
   MemberFilterTab,
   MemberRole,
 } from "@/types/dashboard/admin/members";
@@ -28,24 +27,9 @@ export default function AdminMembersPage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<MemberFilterTab>("all");
   const [selectedTeam, setSelectedTeam] = useState<string>("all");
-  const [search, setSearch] = useState("");
-  const [addOpen, setAddOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
 
-  const queryParams = useMemo(() => {
-    const params: {
-      role?: string;
-      status?: string;
-      search?: string;
-    } = {};
-    if ((activeTab as string) === "admins") params.role = "admin";
-    if (activeTab === "mentors") params.role = "mentor";
-    if (activeTab === "students") params.role = "student";
-    if (activeTab === "pending") params.status = "invited";
-    if (search.trim()) params.search = search.trim();
-    return Object.keys(params).length > 0 ? params : undefined;
-  }, [activeTab, search]);
-
-  const membersQuery = useMembersQuery(queryParams);
+  const membersQuery = useMembersQuery();
   const teamsQuery = useTeamsQuery();
   const presenceQuery = usePresenceQuery();
 
@@ -64,10 +48,7 @@ export default function AdminMembersPage() {
   }, [presenceQuery.data]);
 
   const members = useMemo(
-    () =>
-      (membersQuery.data?.data ?? []).map((m) =>
-        mapMembershipToMember(m, presenceMap),
-      ),
+    () => (membersQuery.data?.data ?? []).map((m) => mapMembershipToMember(m, presenceMap)),
     [membersQuery.data, presenceMap],
   );
 
@@ -78,40 +59,28 @@ export default function AdminMembersPage() {
 
   const filteredMembers = useMemo(() => {
     return members.filter((member) => {
-      if ((activeTab as string) === "admins" && member.role !== "Admin") {
-        return false;
-      }
       if (activeTab === "mentors" && member.role !== "Mentor") return false;
       if (activeTab === "students" && member.role !== "Student") return false;
       if (activeTab === "pending" && member.membership !== "invite_pending") {
         return false;
       }
       if (selectedTeam !== "all" && member.team !== selectedTeam) return false;
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
-        const hit =
-          member.name.toLowerCase().includes(q) ||
-          member.mobile.toLowerCase().includes(q);
-        if (!hit) return false;
-      }
       return true;
     });
-  }, [members, activeTab, selectedTeam, search]);
+  }, [members, activeTab, selectedTeam]);
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ["members"] });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["members"] });
 
   const roleMutation = useMutation({
     mutationFn: ({ id, role }: { id: string; role: MemberRole }) =>
       membersService.update(getSavedOrgId()!, id, {
-        role: role.toLowerCase() as "admin" | "mentor" | "student",
+        role: role.toLowerCase() as "mentor" | "student",
       }),
     onSuccess: () => {
       toast.success(t("Role updated", "اتحدّث الدور"));
       invalidate();
     },
-    onError: () =>
-      toast.error(t("Couldn't update the role.", "تعذّر تحديث الدور.")),
+    onError: () => toast.error(t("Couldn't update the role.", "تعذّر تحديث الدور.")),
   });
 
   const revokeMutation = useMutation({
@@ -120,41 +89,40 @@ export default function AdminMembersPage() {
       toast.success(t("Sessions revoked", "اتسحبت الجلسات"));
       invalidate();
     },
-    onError: () =>
-      toast.error(t("Couldn't revoke sessions.", "تعذّر إلغاء الجلسات.")),
+    onError: () => toast.error(t("Couldn't revoke sessions.", "تعذّر إلغاء الجلسات.")),
   });
 
-  const addMemberMutation = useMutation({
-    mutationFn: async (payload: AddMemberPayload) => {
+  const inviteMutation = useMutation({
+    mutationFn: async (payload: InviteMembersPayload) => {
       const orgId = getSavedOrgId()!;
-      return membersService.create(orgId, {
-        name: payload.name,
-        phone: payload.phone,
-        role: payload.role.toLowerCase() as "admin" | "mentor" | "student",
-      });
+      await Promise.all(
+        payload.phones.map((phone) =>
+          membersService.create(orgId, {
+            name: phone,
+            phone: phone.replace(/\s+/g, ""),
+            role: payload.role.toLowerCase() as "mentor" | "student",
+          }),
+        ),
+      );
     },
     onSuccess: () => {
-      toast.success(t("Member added", "تمت إضافة العضو"));
+      toast.success(t("Invitations sent", "تم إرسال الدعوات"));
       invalidate();
+      setActiveTab("pending");
     },
-    onError: (err: unknown) => {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data
-          ?.message ?? t("Couldn't add member.", "تعذّر إضافة العضو.");
-      toast.error(msg);
-    },
+    onError: () => toast.error(t("Couldn't send the invitations.", "تعذّر إرسال الدعوات.")),
   });
 
-  const handleAddMember = (payload: AddMemberPayload) => {
-    addMemberMutation.mutate(payload);
+  const handleInvite = (payload: InviteMembersPayload) => {
+    inviteMutation.mutate(payload);
   };
 
   const teamCount = teams.length;
   const subtitle = membersQuery.isLoading
     ? t("Loading members…", "بنحمّل الأعضاء…")
     : t(
-        `${filteredMembers.length} members across ${teamCount} teams`,
-        `${filteredMembers.length} عضوًا في ${teamCount} فرق`,
+        `${members.length} members across ${teamCount} teams`,
+        `${members.length} عضوًا في ${teamCount} فرق`,
       );
 
   if (membersQuery.isLoading) {
@@ -164,7 +132,7 @@ export default function AdminMembersPage() {
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
+        <div className="space-y-1 ">
           <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
             {t("Members", "الأعضاء")}
           </h1>
@@ -173,9 +141,9 @@ export default function AdminMembersPage() {
         <div className="w-full sm:w-auto sm:min-w-44">
           <Btn
             type="main"
-            label={t("Add member", "إضافة عضو")}
+            label={t("Invite member", "ادعُ عضوًا")}
             ico={<Plus className="w-4 h-4" />}
-            onClick={() => setAddOpen(true)}
+            onClick={() => setInviteOpen(true)}
           />
         </div>
       </div>
@@ -187,17 +155,12 @@ export default function AdminMembersPage() {
           selectedTeam={selectedTeam}
           onTeamChange={setSelectedTeam}
           teams={teams}
-          search={search}
-          onSearchChange={setSearch}
         />
 
         <div className="min-w-0 overflow-x-auto">
           {membersQuery.isError ? (
             <p className="py-10 text-center text-sm text-text-sub">
-              {t(
-                "Couldn't load members. Please try again.",
-                "تعذّر تحميل الأعضاء. حاولي مجددًا.",
-              )}
+              {t("Couldn't load members. Please try again.", "تعذّر تحميل الأعضاء. حاولي مجددًا.")}
             </p>
           ) : (
             <MembersTable
@@ -210,11 +173,10 @@ export default function AdminMembersPage() {
       </div>
 
       <InviteMembersModal
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        onAddMember={handleAddMember}
+        open={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+        onInvite={handleInvite}
         teams={teams}
-        isSubmitting={addMemberMutation.isPending}
       />
     </section>
   );

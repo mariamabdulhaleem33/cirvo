@@ -1,55 +1,42 @@
 import { useState } from "react";
 import { ChevronDown, X } from "lucide-react";
-import type { MemberRole } from "@/types/dashboard/admin/members";
+import type { InviteMembersPayload, MemberRole } from "@/types/dashboard/admin/members";
 import { useSettings } from "@/context/SettingsContext";
-
-export interface AddMemberPayload {
-  name: string;
-  phone: string;
-  role: MemberRole;
-  team?: string;
-}
 
 interface InviteMembersModalProps {
   open: boolean;
   onClose: () => void;
-  onAddMember: (payload: AddMemberPayload) => void;
+  onInvite: (payload: InviteMembersPayload) => void;
   teams: string[];
-  isSubmitting?: boolean;
 }
 
 export default function InviteMembersModal({
   open,
   onClose,
-  onAddMember,
+  onInvite,
   teams,
-  isSubmitting = false,
 }: InviteMembersModalProps) {
   const { t } = useSettings();
 
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [role, setRole] = useState<MemberRole>("Student");
+  const [phonesText, setPhonesText] = useState("+20 10 5555 0101\n+20 11 5555 0202");
   const [team, setTeam] = useState<string>("");
+  const [role, setRole] = useState<MemberRole | "">("");
 
   if (!open) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanName = name.trim();
-    const cleanPhone = phone.trim().replace(/\s+/g, "");
-    if (!cleanName || !cleanPhone) return;
+    const phones = phonesText
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (phones.length === 0) return;
 
-    onAddMember({
-      name: cleanName,
-      phone: cleanPhone,
-      role,
-      team: team || undefined,
+    onInvite({
+      phones,
+      team: team || teams[0] || "",
+      role: role || "Student",
     });
-    setName("");
-    setPhone("");
-    setRole("Student");
-    setTeam("");
     onClose();
   };
 
@@ -58,14 +45,9 @@ export default function InviteMembersModal({
       <div className="w-full max-w-xl rounded-3xl border border-[#e2e8f0] dark:border-white/15 bg-white dark:bg-bg-secondary p-6 shadow-xl space-y-5">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-xl font-bold text-text-ink">
-              {t("Add member", "إضافة عضو")}
-            </h2>
+            <h2 className="text-xl font-bold text-text-ink">{t("Invite members", "دعوة أعضاء")}</h2>
             <p className="text-sm text-text-sub">
-              {t(
-                "Add an admin, mentor, or student by phone number. Default password reference: password1234#",
-                "أضف أدمن أو منتور أو طالب برقم الموبايل. الباسورد الافتراضي المرجعي: password1234#",
-              )}
+              They’ll get an SMS invite to join Masar Bootcamp.
             </p>
           </div>
           <button
@@ -80,61 +62,41 @@ export default function InviteMembersModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-text-ink">
-              {t("Full name", "الاسم الكامل")}
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t("e.g. Sara Ahmed", "مثال: سارة أحمد")}
-              className="w-full h-11 rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary px-3.5 text-sm font-medium text-text-ink focus:outline-none focus:border-[#2589f5]"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-text-ink">
-              {t("Phone number", "رقم الموبايل")}
-            </label>
-            <input
-              type="tel"
-              required
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+201055550101"
-              className="w-full h-11 rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary px-3.5 text-sm font-medium text-text-ink focus:outline-none focus:border-[#2589f5]"
+            <label className="block text-xs font-semibold text-text-ink">{t("Phone numbers, one per line", "أرقام الموبايلات، رقم في كل سطر")}</label>
+            <textarea
+              rows={4}
+              value={phonesText}
+              onChange={(e) => setPhonesText(e.target.value)}
+              className="w-full rounded-2xl border border-[#1e293b]/70 bg-white dark:bg-bg-secondary p-3.5 text-xs font-medium text-text-ink leading-relaxed focus:outline-none focus:border-[#2589f5]"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="relative">
               <select
-                value={role}
-                onChange={(e) => setRole(e.target.value as MemberRole)}
-                aria-label={t("Role", "الدور")}
+                value={team}
+                onChange={(e) => setTeam(e.target.value)}
                 className="w-full h-11 appearance-none rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary px-3.5 pe-9 text-sm text-text-ink focus:outline-none focus:border-[#2589f5]"
               >
-                <option value="Admin">{t("Admin", "أدمن")}</option>
-                <option value="Mentor">{t("Mentor", "منتور")}</option>
-                <option value="Student">{t("Student", "طالب")}</option>
+                <option value="">{t("Team", "الفريق")}</option>
+                {teams.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
               </select>
               <ChevronDown className="w-4 h-4 text-text-sub pointer-events-none absolute end-3 top-1/2 -translate-y-1/2" />
             </div>
 
             <div className="relative">
               <select
-                value={team}
-                onChange={(e) => setTeam(e.target.value)}
-                aria-label={t("Team", "الفريق")}
+                value={role}
+                onChange={(e) => setRole(e.target.value as MemberRole | "")}
                 className="w-full h-11 appearance-none rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary px-3.5 pe-9 text-sm text-text-ink focus:outline-none focus:border-[#2589f5]"
               >
-                <option value="">{t("Team (optional)", "الفريق (اختياري)")}</option>
-                {teams.map((tm) => (
-                  <option key={tm} value={tm}>
-                    {tm}
-                  </option>
-                ))}
+                <option value="">{t("Role", "الدور")}</option>
+                <option value="Mentor">{t("Mentor", "منتور")}</option>
+                <option value="Student">{t("Student", "طالب")}</option>
               </select>
               <ChevronDown className="w-4 h-4 text-text-sub pointer-events-none absolute end-3 top-1/2 -translate-y-1/2" />
             </div>
@@ -145,18 +107,11 @@ export default function InviteMembersModal({
               type="button"
               onClick={onClose}
               className="h-10 px-5 rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary text-sm font-medium text-text-ink hover:bg-[#f8fafc] dark:bg-white/5 cursor-pointer"
-            >
-              {t("Close", "إغلاق")}
-            </button>
+            >{t("Close", "إغلاق")}</button>
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="h-10 px-5 rounded-xl bg-linear-to-r from-[#6c63ff] to-[#2589f5] text-sm font-semibold text-white hover:opacity-95 disabled:opacity-50 cursor-pointer"
-            >
-              {isSubmitting
-                ? t("Adding…", "جاري الإضافة…")
-                : t("Add member", "إضافة عضو")}
-            </button>
+              className="h-10 px-5 rounded-xl bg-linear-to-r from-[#6c63ff] to-[#2589f5] text-sm font-semibold text-white hover:opacity-95 cursor-pointer"
+            >{t("Send invitation", "إرسال الدعوة")}</button>
           </div>
         </form>
       </div>

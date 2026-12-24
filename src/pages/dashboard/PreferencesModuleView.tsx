@@ -108,7 +108,7 @@ export default function PreferencesModuleView({
 
   const purgeMutation = useMutation({
     mutationFn: () => attendanceService.clearHistory(getSavedOrgId()!),
-    onSuccess: () => toast.success(t("Attendance history cleared", "اتمسح سجل الحضور")),
+    onSuccess: () => toast.success(t("Attendance history cleared", "تم مسح سجل الحضور")),
     onError: () => toast.error(t("Couldn't clear the history.", "تعذّر مسح السجل.")),
   });
 

@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   TrendingUp,
   Users,
+  UsersRound,
   Video,
 } from "lucide-react";
 
@@ -48,6 +49,7 @@ export const DASHBOARD_NAV_BY_ROLE: Record<
         title: "Workspace",
         items: [
           { label: "Members", to: "/admin/members", icon: "members" },
+          { label: "Teams", to: "/admin/teams", icon: "teams" },
           { label: "Students", to: "/admin/students", icon: "students" },
           { label: "Rooms", to: "/admin/rooms", icon: "rooms" },
           { label: "Recordings", to: "/admin/recordings", icon: "recordings" },
@@ -92,6 +94,7 @@ export const DASHBOARD_NAV_BY_ROLE: Record<
         title: "مساحة العمل",
         items: [
           { label: "الأعضاء", to: "/admin/members", icon: "members" },
+          { label: "الفرق", to: "/admin/teams", icon: "teams" },
           { label: "الطلاب", to: "/admin/students", icon: "students" },
           { label: "الغرف", to: "/admin/rooms", icon: "rooms" },
           { label: "التسجيلات", to: "/admin/recordings", icon: "recordings" },
@@ -340,6 +343,7 @@ export const ICON_MAP: Record<DashboardIconName, typeof Home> = {
   schedules: Calendar,
   reports: TrendingUp,
   members: Users,
+  teams: UsersRound,
   students: GraduationCap,
   rooms: DoorOpen,
   recordings: Video,

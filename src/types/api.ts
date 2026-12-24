@@ -1,3 +1,9 @@
+/**
+ * Shared API shapes for the Virtual Office backend (`/api/v1`).
+ * Every response is wrapped in a `data` envelope; mutations return `message`.
+ * Entity fields are best-effort — the backend owns the final shape.
+ */
+
 export interface ApiData<T> {
   data: T;
 }
@@ -51,31 +57,9 @@ export interface ApiMembership {
   [key: string]: unknown;
 }
 
-export interface RoomBounds {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-export interface ApiRoomMember {
-  id?: string;
-  name?: string;
-}
-
 export interface ApiRoom {
   id: string;
   name: string;
-  privacy?: "public" | "private" | "members_only" | "guests_allowed" | string;
-  guests_allowed?: boolean;
-  bounds?: RoomBounds;
-  floor?: string | null;
-  microphone_allowed?: boolean;
-  camera_allowed?: boolean;
-  screen_share_allowed?: boolean;
-  recording_allowed?: boolean;
-  members?: ApiRoomMember[];
-  created_at?: string;
   [key: string]: unknown;
 }
 
@@ -87,6 +71,7 @@ export interface ApiWorkspace {
   [key: string]: unknown;
 }
 
+/** The office map the backend stores per workspace — mirrors our scene constants. */
 export interface OfficeMapConfig {
   width: number;
   height: number;

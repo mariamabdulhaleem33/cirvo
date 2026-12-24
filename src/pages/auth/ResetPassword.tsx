@@ -120,7 +120,7 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="flex flex-col gap-2 w-full">
+    <div className="flex w-full">
       <AuthForm
         formKey="reset-password"
         schema={authFormResetPasswordSchema}
@@ -130,7 +130,7 @@ export default function ResetPassword() {
       />
 
       <p className="mt-4 text-center text-xs text-text-sub">
-        {t("Didn't get the code?", "لم يصل بعد؟")}{" "}
+        {t("Didn't get the code?", "الكود موصلش؟")}{" "}
         <button
           type="button"
           onClick={handleResend}

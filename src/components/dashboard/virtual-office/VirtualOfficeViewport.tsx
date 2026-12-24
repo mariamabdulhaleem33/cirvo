@@ -3,6 +3,7 @@ import {
   CORRIDOR_CENTER_Y,
   ENTRANCE_EXIT_X,
   OFFICE_ENTRANCE,
+  OFFICE_ROOMS,
   INITIAL_USER_POS,
 } from "@/constants/dashboard/virtualOfficeScene";
 import { useSettings } from "@/context/SettingsContext";
@@ -21,7 +22,7 @@ import {
   roomAt,
   roomCenter,
 } from "@/lib/officeWalk";
-import { findPath, resetPathGrid } from "@/lib/officePathfinding";
+import { findPath } from "@/lib/officePathfinding";
 import {
   drawOfficeScene,
   type SceneCharacter,
@@ -31,9 +32,8 @@ import type {
   OfficeOnlineMember,
 } from "@/types/dashboard/virtualOffice";
 
-const PLAYER_SPEED = 300;
+const PLAYER_SPEED = 300; // world units / second
 const NPC_SPEED = 95;
-const WAYPOINT_REACH_DIST = 16;
 
 interface NpcState {
   x: number;
@@ -65,8 +65,11 @@ interface VirtualOfficeViewportProps {
   onRoomChange: (roomId: string | null) => void;
   onUserMove: () => void;
   onSelectMember: (member: OfficeOnlineMember) => void;
+  /** Fired once when the player steps out through the entrance door. */
   onExitOffice: () => void;
 }
+
+/* ---------- component ---------- */
 
 export default function VirtualOfficeViewport({
   viewportRef,
@@ -89,6 +92,7 @@ export default function VirtualOfficeViewport({
   const [camera, setCamera] = useState<IsoCamera>({ zoom: 0.5, panX: 0, panY: 0 });
   const cameraRef = useRef(camera);
   const fitZoomRef = useRef(0.5);
+  /** When set, the camera eases toward this target (room focus / office fit). */
   const camTargetRef = useRef<IsoCamera | null>(null);
 
   const playerRef = useRef({
@@ -96,8 +100,6 @@ export default function VirtualOfficeViewport({
     y: INITIAL_USER_POS.y,
     waypoints: [] as { x: number; y: number }[],
     moving: false,
-    stuckFrames: 0,
-    lastDist: Infinity,
   });
   const npcRef = useRef(new Map<string, NpcState>());
   const keysRef = useRef<Record<string, boolean>>({});
@@ -113,6 +115,8 @@ export default function VirtualOfficeViewport({
   const mediaRef = useRef({ isMicOn, isCameraOn, isHandRaised });
   const youLabelRef = useRef(t("You", "أنتِ"));
 
+  // Keep the latest props reachable from the canvas loop / event handlers
+  // (written post-commit — refs must not be written during render).
   useEffect(() => {
     cameraRef.current = camera;
     membersRef.current = members;
@@ -143,6 +147,7 @@ export default function VirtualOfficeViewport({
     };
   }, []);
 
+  /** The fitted whole-office camera for the current viewport size. */
   const computeFitCamera = useCallback((): IsoCamera | null => {
     const el = containerRef.current;
     if (!el) return null;
@@ -166,10 +171,11 @@ export default function VirtualOfficeViewport({
     });
   }, [clampCamera]);
 
+  /** A camera that zooms in and frames one room (walls + label included). */
   const computeRoomCamera = useCallback(
     (roomId: string): IsoCamera | null => {
       const el = containerRef.current;
-      const room = roomsRef.current.find((r) => r.id === roomId);
+      const room = OFFICE_ROOMS.find((r) => r.id === roomId);
       if (!el || !room) return null;
       const { x, y, w, h } = room.rect;
       const corners = [
@@ -181,7 +187,7 @@ export default function VirtualOfficeViewport({
       const minX = Math.min(...corners.map((c) => c.sx));
       const maxX = Math.max(...corners.map((c) => c.sx));
       const minY = Math.min(...corners.map((c) => c.sy));
-      const maxY = Math.max(...corners.map((c) => c.sy)) + 46;
+      const maxY = Math.max(...corners.map((c) => c.sy)) + 46; // name pills under characters
       const bw = maxX - minX;
       const bh = maxY - minY;
       const zoom = Math.max(
@@ -197,9 +203,12 @@ export default function VirtualOfficeViewport({
     [clampCamera],
   );
 
+  /** Ask the camera to glide to a room (or back to the whole office). */
   const focusCamera = useCallback(
     (roomId: string | null) => {
-      camTargetRef.current = roomId ? computeRoomCamera(roomId) : computeFitCamera();
+      camTargetRef.current = roomId
+        ? computeRoomCamera(roomId)
+        : computeFitCamera();
     },
     [computeFitCamera, computeRoomCamera],
   );
@@ -237,17 +246,11 @@ export default function VirtualOfficeViewport({
 
   useImperativeHandle(viewportRef, () => ({ zoomBy }), [zoomBy]);
 
+  // Init + reset
   useEffect(() => {
-    resetPathGrid();
+    // Defer the camera fit to the first frame (avoids sync setState in effect).
     const raf = requestAnimationFrame(() => fitCamera());
-    playerRef.current = {
-      x: INITIAL_USER_POS.x,
-      y: INITIAL_USER_POS.y,
-      waypoints: [],
-      moving: false,
-      stuckFrames: 0,
-      lastDist: Infinity,
-    };
+    playerRef.current = { x: INITIAL_USER_POS.x, y: INITIAL_USER_POS.y, waypoints: [], moving: false };
     npcRef.current.clear();
     for (const m of membersRef.current) {
       if (m.isCurrentUser) continue;
@@ -262,6 +265,7 @@ export default function VirtualOfficeViewport({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
 
+  // Resize: refit, but keep a focused room framed
   useEffect(() => {
     const onResize = () => {
       const currentRoom = lastRoomRef.current;
@@ -275,6 +279,7 @@ export default function VirtualOfficeViewport({
     return () => window.removeEventListener("resize", onResize);
   }, [fitCamera, focusCamera]);
 
+  // Walk requests (click a member / leave meeting / session deep links) — real shortest paths
   useEffect(() => {
     if (!walkRequest) return;
     const p = playerRef.current;
@@ -286,7 +291,10 @@ export default function VirtualOfficeViewport({
     }
     if (!target) {
       if (!walkRequest.roomId) {
-        target = { x: Math.min(Math.max(p.x, 120), 1480), y: CORRIDOR_CENTER_Y };
+        target = {
+          x: Math.min(Math.max(p.x, 120), 1480),
+          y: CORRIDOR_CENTER_Y,
+        };
       } else {
         const center = roomCenter(walkRequest.roomId);
         target = isWalkable(center.x, center.y, PLAYER_RADIUS)
@@ -296,12 +304,11 @@ export default function VirtualOfficeViewport({
     }
 
     p.waypoints = findPath(p.x, p.y, target.x, target.y);
-    p.stuckFrames = 0;
-    p.lastDist = Infinity;
     notifyMoveOnce();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walkRequest?.nonce]);
 
+  // Keyboard movement
   useEffect(() => {
     const isTypingTarget = (t2: EventTarget | null) =>
       t2 instanceof HTMLElement &&
@@ -332,6 +339,7 @@ export default function VirtualOfficeViewport({
     };
   }, []);
 
+  // Main loop: movement, NPCs, camera, scene render
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -356,14 +364,15 @@ export default function VirtualOfficeViewport({
       let fy = ny;
       if (!isWalkable(fx, y, r)) fx = x;
       if (!isWalkable(fx, fy, r)) fy = y;
-      if (!isWalkable(fx, fy, r)) return { x, y, blocked: true };
-      return { x: fx, y: fy, blocked: fx === x && fy === y };
+      if (!isWalkable(fx, fy, r)) return { x, y };
+      return { x: fx, y: fy };
     };
 
     const draw = (now: number) => {
       const dt = Math.min(0.05, (now - (lastFrameRef.current || now)) / 1000);
       lastFrameRef.current = now;
 
+      // --- player movement ---
       const p = playerRef.current;
       let vx = 0;
       let vy = 0;
@@ -375,7 +384,6 @@ export default function VirtualOfficeViewport({
 
       if (vx !== 0 || vy !== 0) {
         p.waypoints = [];
-        p.stuckFrames = 0;
         const len = Math.hypot(vx, vy);
         const step = (PLAYER_SPEED * dt) / len;
         const next = moveWithCollision(p.x, p.y, p.x + vx * step, p.y + vy * step, PLAYER_RADIUS);
@@ -388,42 +396,20 @@ export default function VirtualOfficeViewport({
         const dx = head.x - p.x;
         const dy = head.y - p.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < WAYPOINT_REACH_DIST) {
+        if (dist < 7) {
           p.waypoints.shift();
-          p.stuckFrames = 0;
-          p.lastDist = Infinity;
         } else {
           const step = Math.min(dist, PLAYER_SPEED * dt);
-          const next = moveWithCollision(
-            p.x,
-            p.y,
-            p.x + (dx / dist) * step,
-            p.y + (dy / dist) * step,
-            PLAYER_RADIUS,
-          );
-          const progressed = Math.hypot(next.x - p.x, next.y - p.y);
+          const next = moveWithCollision(p.x, p.y, p.x + (dx / dist) * step, p.y + (dy / dist) * step, PLAYER_RADIUS);
           p.x = next.x;
           p.y = next.y;
-
-          if (progressed < 0.4 || Math.abs(dist - p.lastDist) < 0.35) {
-            p.stuckFrames += 1;
-          } else {
-            p.stuckFrames = 0;
-          }
-          p.lastDist = dist;
-
-          if (p.stuckFrames > 14) {
-            p.waypoints.shift();
-            p.stuckFrames = 0;
-            p.lastDist = Infinity;
-          }
         }
-        p.moving = p.waypoints.length > 0;
+        p.moving = true;
       } else {
         p.moving = false;
-        p.stuckFrames = 0;
       }
 
+      // --- room detection + cinematic camera focus ---
       const room = roomAt(p.x, p.y);
       if (room !== lastRoomRef.current) {
         lastRoomRef.current = room;
@@ -431,6 +417,7 @@ export default function VirtualOfficeViewport({
         focusCamera(room);
       }
 
+      // --- stepping out through the entrance door ---
       if (
         !exitedRef.current &&
         p.x < ENTRANCE_EXIT_X &&
@@ -441,6 +428,7 @@ export default function VirtualOfficeViewport({
         onExitOffice();
       }
 
+      // --- camera: ease toward focus target, else gentle follow ---
       const camTarget = camTargetRef.current;
       if (camTarget) {
         const cam0 = cameraRef.current;
@@ -485,6 +473,7 @@ export default function VirtualOfficeViewport({
         }
       }
 
+      // --- NPC wandering ---
       for (const m of membersRef.current) {
         if (m.isCurrentUser) continue;
         let st = npcRef.current.get(m.id);
@@ -515,6 +504,7 @@ export default function VirtualOfficeViewport({
         }
       }
 
+      // --- build the character list for this frame ---
       const media = mediaRef.current;
       const chars: SceneCharacter[] = [];
       for (const m of membersRef.current) {
@@ -554,6 +544,7 @@ export default function VirtualOfficeViewport({
       }
       charsRef.current = chars;
 
+      // --- render ---
       drawOfficeScene(
         ctx,
         canvas.clientWidth,
@@ -563,8 +554,6 @@ export default function VirtualOfficeViewport({
         chars,
         lastRoomRef.current,
         now,
-        p.waypoints,
-        { x: p.x, y: p.y },
       );
 
       rafId = requestAnimationFrame(draw);
@@ -578,16 +567,10 @@ export default function VirtualOfficeViewport({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey, onRoomChange, notifyMoveOnce, clampCamera, focusCamera]);
 
+  // --- pointer: tap a character to walk to them, tap floor to move, drag to pan ---
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = {
-      isDown: true,
-      moved: false,
-      sx: e.clientX,
-      sy: e.clientY,
-      lx: e.clientX,
-      ly: e.clientY,
-    };
+    dragRef.current = { isDown: true, moved: false, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY };
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -620,7 +603,10 @@ export default function VirtualOfficeViewport({
     const rect = e.currentTarget.getBoundingClientRect();
     const w = fromIso(e.clientX - rect.left, e.clientY - rect.top, cameraRef.current);
 
-    const hit = charsRef.current.find((c) => !c.isYou && Math.hypot(c.x - w.x, c.y - w.y) < 34);
+    // character hit-test first — walk up to them (shortest path)
+    const hit = charsRef.current.find(
+      (c) => !c.isYou && Math.hypot(c.x - w.x, c.y - w.y) < 34,
+    );
     if (hit) {
       const member = membersRef.current.find((m) => m.id === hit.id);
       if (member) {
@@ -629,30 +615,20 @@ export default function VirtualOfficeViewport({
       }
     }
 
+    // floor: walk there via the shortest walkable path
     const p = playerRef.current;
-    let targetX = w.x;
-    let targetY = w.y;
-    if (!isWalkable(targetX, targetY, PLAYER_RADIUS)) {
-      let found = false;
-      for (const radius of [18, 36, 54]) {
-        for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
-          const cx = w.x + Math.cos(angle) * radius;
-          const cy = w.y + Math.sin(angle) * radius;
-          if (isWalkable(cx, cy, PLAYER_RADIUS)) {
-            targetX = cx;
-            targetY = cy;
-            found = true;
-            break;
-          }
-        }
-        if (found) break;
+    if (isWalkable(w.x, w.y, PLAYER_RADIUS)) {
+      p.waypoints = findPath(p.x, p.y, w.x, w.y);
+      notifyMoveOnce();
+      return;
+    }
+    for (const r of [8, 4]) {
+      if (isWalkable(w.x, w.y, r)) {
+        p.waypoints = findPath(p.x, p.y, w.x, w.y);
+        notifyMoveOnce();
+        break;
       }
     }
-
-    p.waypoints = findPath(p.x, p.y, targetX, targetY);
-    p.stuckFrames = 0;
-    p.lastDist = Infinity;
-    notifyMoveOnce();
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {

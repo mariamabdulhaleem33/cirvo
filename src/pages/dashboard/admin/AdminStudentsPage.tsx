@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { Download, Plus } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import CsvReadyModal from "@/components/dashboard/admin/attendance/CsvReadyModal";
+import InviteMembersModal from "@/components/dashboard/admin/members/InviteMembersModal";
 import StudentDetailDrawer from "@/components/dashboard/admin/students/StudentDetailDrawer";
 import StudentsDirectoryTable from "@/components/dashboard/admin/students/StudentsDirectoryTable";
 import StudentsStatsCards from "@/components/dashboard/admin/students/StudentsStatsCards";
@@ -13,6 +16,8 @@ import type {
 import Btn from "@/components/ui/Btn";
 import { useSettings } from "@/context/SettingsContext";
 import { useAttendanceQuery, useMembersQuery, useTeamsQuery } from "@/hooks/queries/useOrgQueries";
+import { membersService } from "@/services/directory.service";
+import { getSavedOrgId } from "@/lib/auth";
 import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
 import type { ApiAttendanceSession } from "@/types/api";
 import { useNow } from "@/hooks/useNow";
@@ -22,6 +27,7 @@ const COUNTED_STATUSES = new Set(["on_time", "late", "partial", "excused"]);
 const LATE_STATUSES = new Set(["late", "partial"]);
 
 function lastFourWeeksOf(sessions: ApiAttendanceSession[]): WeekCellState[][] {
+  // 4 rows (oldest → newest week) × 7 days, statuses by local_date
   const byDate = new Map<string, WeekCellState>();
   for (const s of sessions) {
     const d = (s.local_date ?? s.date ?? "").slice(0, 10);
@@ -58,9 +64,11 @@ function relativeDayLabel(iso: string | null | undefined, lang: "en" | "ar"): st
 
 export default function AdminStudentsPage() {
   const { t, language } = useSettings();
+  const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string>("");
   const [trackFilter, setTrackFilter] = useState<StudentTrackFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [csvModalText, setCsvModalText] = useState<string | null>(null);
 
   const membersQuery = useMembersQuery({ role: "student" });
@@ -153,6 +161,25 @@ export default function AdminStudentsPage() {
     return { total, avgAttendance, belowMinimum, lateThisWeek };
   }, [students]);
 
+  const inviteMutation = useMutation({
+    mutationFn: async ({ phones }: { phones: string[]; team: string }) => {
+      const orgId = getSavedOrgId()!;
+      await Promise.all(
+        phones.map((phone) =>
+          membersService.create(orgId, {
+            name: phone,
+            phone: phone.replace(/\s+/g, ""),
+            role: "student",
+          }),
+        ),
+      );
+    },
+    onSuccess: () => {
+      toast.success(t("Invitations sent", "تم إرسال الدعوات"));
+      queryClient.invalidateQueries({ queryKey: ["members"] });
+    },
+    onError: () => toast.error(t("Couldn't send the invitations.", "تعذّر إرسال الدعوات.")),
+  });
 
   if (membersQuery.isLoading) {
     return <TablePageSkeleton />;
@@ -175,6 +202,7 @@ export default function AdminStudentsPage() {
               type="main"
               label={t("Invite students", "ادعُ طلابًا")}
               ico={<Plus className="w-4 h-4" />}
+              onClick={() => setInviteOpen(true)}
             />
           </div>
 
@@ -213,6 +241,13 @@ export default function AdminStudentsPage() {
           onSendMessage={(s) => console.info("Message student:", s.id)}
         />
       </div>
+
+      <InviteMembersModal
+        open={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+        onInvite={({ phones, team }) => inviteMutation.mutate({ phones, team })}
+        teams={teams}
+      />
 
       <CsvReadyModal
         open={csvModalText !== null}

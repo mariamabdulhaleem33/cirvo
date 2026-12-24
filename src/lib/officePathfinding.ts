@@ -1,10 +1,5 @@
 import { OFFICE_WORLD } from "@/constants/dashboard/virtualOfficeScene";
-import {
-  doorAnchor,
-  isWalkable,
-  PLAYER_RADIUS,
-  roomAt,
-} from "@/lib/officeWalk";
+import { isWalkable } from "@/lib/officeWalk";
 
 /**
  * Grid A* pathfinding over the office walkable space, with greedy
@@ -12,26 +7,23 @@ import {
  * and always route through doors.
  */
 
-const CELL = 32;
+const CELL = 40;
 const COLS = Math.ceil(OFFICE_WORLD.w / CELL);
 const ROWS = Math.ceil(OFFICE_WORLD.h / CELL);
-const GRID_RADIUS = PLAYER_RADIUS;
+const GRID_RADIUS = 12;
 
 let walkGrid: boolean[] | null = null;
-
-export function resetPathGrid() {
-  walkGrid = null;
-}
 
 function buildGrid(): boolean[] {
   if (walkGrid) return walkGrid;
   walkGrid = new Array(COLS * ROWS).fill(false);
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
-      const cx = col * CELL + CELL / 2;
-      const cy = row * CELL + CELL / 2;
-      walkGrid[row * COLS + col] =
-        isWalkable(cx, cy, GRID_RADIUS) || isWalkable(cx, cy, 8);
+      walkGrid[row * COLS + col] = isWalkable(
+        col * CELL + CELL / 2,
+        row * CELL + CELL / 2,
+        GRID_RADIUS,
+      );
     }
   }
   return walkGrid;
@@ -48,7 +40,7 @@ function nearestWalkable(x: number, y: number) {
   const grid = buildGrid();
   const { col, row } = cellOf(x, y);
   if (grid[row * COLS + col]) return { col, row };
-  for (let r = 1; r <= 10; r++) {
+  for (let r = 1; r <= 8; r++) {
     for (let dr = -r; dr <= r; dr++) {
       for (let dc = -r; dc <= r; dc++) {
         if (Math.max(Math.abs(dr), Math.abs(dc)) !== r) continue;
@@ -65,33 +57,26 @@ function nearestWalkable(x: number, y: number) {
 /** Straight-line walkability test (sampled). */
 function lineWalkable(x1: number, y1: number, x2: number, y2: number) {
   const dist = Math.hypot(x2 - x1, y2 - y1);
-  const steps = Math.max(2, Math.ceil(dist / 8));
+  const steps = Math.max(2, Math.ceil(dist / 9));
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    if (!isWalkable(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, GRID_RADIUS)) {
-      return false;
-    }
+    if (!isWalkable(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, GRID_RADIUS)) return false;
   }
   return true;
 }
 
 const DIRS = [
-  [1, 0, 1],
-  [-1, 0, 1],
-  [0, 1, 1],
-  [0, -1, 1],
-  [1, 1, Math.SQRT2],
-  [1, -1, Math.SQRT2],
-  [-1, 1, Math.SQRT2],
-  [-1, -1, Math.SQRT2],
+  [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
+  [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2],
 ] as const;
 
-function runAStar(
+export function findPath(
   sx: number,
   sy: number,
   tx: number,
   ty: number,
-): { x: number; y: number }[] | null {
+): { x: number; y: number }[] {
+  // Trivial case: straight line is clear.
   if (lineWalkable(sx, sy, tx, ty)) return [{ x: tx, y: ty }];
 
   const grid = buildGrid();
@@ -112,17 +97,14 @@ function runAStar(
     return Math.max(dc, dr) + (Math.SQRT2 - 1) * Math.min(dc, dr);
   };
 
-  const open: { idx: number; f: number }[] = [
-    { idx: startIdx, f: heuristic(startIdx) },
-  ];
+  // Simple open list (grid is small).
+  const open: { idx: number; f: number }[] = [{ idx: startIdx, f: heuristic(startIdx) }];
   const inOpen = new Uint8Array(COLS * ROWS);
   inOpen[startIdx] = 1;
 
   while (open.length > 0) {
     let bestI = 0;
-    for (let i = 1; i < open.length; i++) {
-      if (open[i].f < open[bestI].f) bestI = i;
-    }
+    for (let i = 1; i < open.length; i++) if (open[i].f < open[bestI].f) bestI = i;
     const { idx: current } = open.splice(bestI, 1)[0];
     inOpen[current] = 0;
 
@@ -139,6 +121,7 @@ function runAStar(
       if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) continue;
       const nIdx = nr * COLS + nc;
       if (!grid[nIdx] || closed[nIdx]) continue;
+      // no corner cutting through blocked orthogonals
       if (dc !== 0 && dr !== 0) {
         if (!grid[cr * COLS + nc] || !grid[nr * COLS + cc]) continue;
       }
@@ -155,9 +138,11 @@ function runAStar(
   }
 
   if (cameFrom[goalIdx] === -1 && goalIdx !== startIdx) {
-    return null;
+    // Unreachable — walk straight and let collision sliding do its best.
+    return [{ x: tx, y: ty }];
   }
 
+  // Reconstruct cell path
   const cells: number[] = [];
   let cur = goalIdx;
   while (cur !== -1) {
@@ -196,45 +181,4 @@ function runAStar(
     }
   }
   return smoothed;
-}
-
-export function findPath(
-  sx: number,
-  sy: number,
-  tx: number,
-  ty: number,
-): { x: number; y: number }[] {
-  const direct = runAStar(sx, sy, tx, ty);
-  if (direct) return direct;
-
-  // Fallback: route via room doors if crossing rooms/corridor
-  const startRoom = roomAt(sx, sy);
-  const goalRoom = roomAt(tx, ty);
-  const waypoints: { x: number; y: number }[] = [];
-
-  if (startRoom && startRoom !== goalRoom) {
-    const startDoor = doorAnchor(startRoom);
-    if (startDoor) waypoints.push(startDoor);
-  }
-  if (goalRoom && goalRoom !== startRoom) {
-    const goalDoor = doorAnchor(goalRoom);
-    if (goalDoor) waypoints.push(goalDoor);
-  }
-  waypoints.push({ x: tx, y: ty });
-
-  const combined: { x: number; y: number }[] = [];
-  let cx = sx;
-  let cy = sy;
-  for (const wp of waypoints) {
-    const seg = runAStar(cx, cy, wp.x, wp.y);
-    if (seg && seg.length > 0) {
-      combined.push(...seg);
-    } else {
-      combined.push(wp);
-    }
-    cx = wp.x;
-    cy = wp.y;
-  }
-
-  return combined;
 }
