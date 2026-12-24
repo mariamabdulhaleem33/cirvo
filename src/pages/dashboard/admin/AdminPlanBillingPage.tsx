@@ -10,6 +10,7 @@ import { billingService } from "@/services/billing.service";
 import { getSavedOrgId } from "@/lib/auth";
 import type { InvoiceRecord, UsageMetric } from "@/types/dashboard/admin/billing";
 import { useNow } from "@/hooks/useNow";
+import { ChartsPageSkeleton } from "@/components/dashboard/skeletons";
 
 export default function AdminPlanBillingPage() {
   const { t, language } = useSettings();
@@ -107,7 +108,7 @@ export default function AdminPlanBillingPage() {
       if (url) window.location.href = url;
       else toast.success(t("Request sent", "اتبعت الطلب"));
     },
-    onError: () => toast.error(t("Couldn't open checkout.", "مقدرناش نفتح الدفع.")),
+    onError: () => toast.error(t("Couldn't open checkout.", "تعذّر فتح صفحة الدفع.")),
   });
 
   const planTitle = subscription
@@ -141,6 +142,10 @@ export default function AdminPlanBillingPage() {
     }
     return parts.join(" · ");
   })();
+
+  if (billingQuery.isLoading) {
+    return <ChartsPageSkeleton />;
+  }
 
   return (
     <section className="space-y-6">

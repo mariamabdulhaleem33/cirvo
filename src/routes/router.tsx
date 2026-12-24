@@ -26,12 +26,14 @@ import StudentSchedulesPage from "@/pages/dashboard/student/StudentSchedulesPage
 import AdminReportsPage from "@/pages/dashboard/admin/AdminReportsPage";
 import AdminMembersPage from "@/pages/dashboard/admin/AdminMembersPage";
 import AdminStudentsPage from "@/pages/dashboard/admin/AdminStudentsPage";
+import AdminWorkspacesPage from "@/pages/dashboard/admin/AdminWorkspacesPage";
 import AdminRoomsPage from "@/pages/dashboard/admin/AdminRoomsPage";
 import RecordingsModuleView from "@/pages/dashboard/RecordingsModuleView";
 import AdminAccessLinksPage from "@/pages/dashboard/admin/AdminAccessLinksPage";
 import AdminAuditLogPage from "@/pages/dashboard/admin/AdminAuditLogPage";
 import AdminPlanBillingPage from "@/pages/dashboard/admin/AdminPlanBillingPage";
 import PreferencesModuleView from "@/pages/dashboard/PreferencesModuleView";
+import PlatformRequestsPage from "@/pages/platform/PlatformRequestsPage";
 import MentorHome from "@/pages/dashboard/mentor/Home";
 import StudentHome from "@/pages/dashboard/student/Home";
 import MySessions from "@/pages/dashboard/mentor/MySessions";
@@ -88,7 +90,12 @@ export const router = createBrowserRouter([
       { path: "reports", element: <AdminReportsPage /> },
       { path: "members", element: <AdminMembersPage /> },
       { path: "students", element: <AdminStudentsPage /> },
-      { path: "rooms", element: <AdminRoomsPage /> },
+      { path: "workspaces", element: <AdminWorkspacesPage /> },
+      {
+        path: "workspaces/:workspaceId/rooms",
+        element: <AdminRoomsPage />,
+      },
+      { path: "rooms", element: <Navigate to="/admin/workspaces" replace /> },
       { path: "recordings", element: <RecordingsModuleView /> },
       { path: "access-links", element: <AdminAccessLinksPage /> },
       { path: "audit-log", element: <AdminAuditLogPage /> },
@@ -135,6 +142,19 @@ export const router = createBrowserRouter([
       { path: "settings", element: <PreferencesModuleView role="student" /> },
     ],
   },
+  {
+    path: "/platform",
+    element: (
+      <ProtectedRoute allowedRoles={["platform"]}>
+        <DashboardLayout role={"platform"} />
+      </ProtectedRoute>
+    ),
+    children: [
+      { index: true, element: <Navigate to="requests" replace /> },
+      { path: "requests", element: <PlatformRequestsPage /> },
+    ],
+  },
+
   {
     path: "*",
     element: <Navigate to="/" replace />,

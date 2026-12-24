@@ -1,3 +1,4 @@
+import { useSettings } from "@/context/SettingsContext";
 import type { OfficeOnlineMember } from "@/types/dashboard/virtualOffice";
 
 interface SpeakersOverlayProps {
@@ -5,6 +6,8 @@ interface SpeakersOverlayProps {
 }
 
 export default function SpeakersOverlay({ speakers }: SpeakersOverlayProps) {
+  const { t } = useSettings();
+
   if (speakers.length === 0) return null;
 
   return (
@@ -29,7 +32,7 @@ export default function SpeakersOverlay({ speakers }: SpeakersOverlayProps) {
               {speaker.initials}
             </span>
             <p className="text-xs font-semibold text-white truncate max-w-full">
-              {speaker.isCurrentUser ? "You" : speaker.name}
+              {speaker.isCurrentUser ? t("You", "أنتِ") : speaker.name}
             </p>
           </div>
         </div>

@@ -19,9 +19,9 @@ export const FEATURES_HERO_DATA: { en: FeaturesHeroContent; ar: FeaturesHeroCont
   },
   ar: {
     pill: "المميزات",
-    title: "كل اللي فريقك محتاجه للشغل سوا، في مكان واحد",
+    title: "كل ما يحتاجه فريقك للعمل معًا، في مكان واحد",
     subtitle:
-      "مكتب افتراضي بتتحرك فيه، حضور بيتحسب لوحده، وتسجيلات بتتخزن في Drive من غير ما حد يفتكر.",
+      "مكتب افتراضي تتحرك فيه، وحضور يُحتسب تلقائيًا، وتسجيلات تُخزَّن في Drive دون أن يتذكّر أحد.",
     imageSrc: "/images/features/cirvo-isometric-office.png",
     imageAlt: "مخطط المكتب الافتراضي في سيرفو",
   },
@@ -318,13 +318,13 @@ export const SIX_PARTS_DATA: { en: SixPartsContent; ar: SixPartsContent } = {
     },
   },
   ar: {
-    heading: "ست أجزاء بتشتغل مع بعض",
+    heading: "ستة أجزاء تعمل معًا",
     subheading:
-      "كل جزء بيغذي اللي بعده، عشان الحضور والتقارير تيجي من اللي حصل فعلًا.",
+      "كل جزء يغذّي ما يليه، ليستند الحضور والتقارير إلى ما حدث فعليًا.",
     virtualOffice: {
       title: "المكتب الافتراضي",
       description:
-        "غرف ومكاتب واستراحة. امشي ناحية أي حد والصوت والفيديو بيشتغلوا لوحدهم؛ والغرف الخاصة بتفضل مقفولة.",
+        "غرف ومكاتب واستراحة. امشِ باتجاه أي شخص فيعمل الصوت والفيديو تلقائيًا؛ وتظل الغرف الخاصة مقفلة.",
       rooms: VIRTUAL_ROOMS_AR,
       footerAvatars: [
         { initials: "OH", bg: "bg-[#1947ba]" },
@@ -333,7 +333,7 @@ export const SIX_PARTS_DATA: { en: SixPartsContent; ar: SixPartsContent } = {
         { initials: "HF", bg: "bg-[#9a3412]" },
         { initials: "FA", bg: "bg-[#78350f]" },
       ],
-      footerSummary: "14 متصل الآن، 2 بيتكلموا في البهو",
+      footerSummary: "14 متصلًا الآن، 2 يتحدثان في البهو",
       demoLinkLabel: "جرب الديمو",
       demoLinkTo: "/#workflow",
     },
@@ -549,32 +549,32 @@ export const DETAILS_COMPARISON_DATA: { en: DetailsComparisonContent; ar: Detail
     },
   },
   ar: {
-    heading: "التفاصيل اللي بتفرق",
-    subheading: "حاجات صغيرة بتخلي الأرقام في تقاريرك تستاهل الثقة.",
+    heading: "التفاصيل التي تصنع الفرق",
+    subheading: "تفاصيل صغيرة تجعل الأرقام في تقاريرك جديرة بالثقة.",
     usualSheet: {
       title: "كشف الحضور التقليدي",
       rows: [
         {
           id: "reconnects",
           label: "إعادة الاتصال",
-          detail: "تبويبين أو انقطاع اتصال بيتحسبوا مرتين.",
+          detail: "يُحتسب وجود تبويبين أو انقطاع اتصال مرتين.",
           icon: "link",
         },
         {
           id: "verification",
           label: "نافذة التحقق",
-          detail: "بيتحسب غائب الساعة 6:01، قبل ما حد ياخد فرصة ينضم.",
+          detail: "يُحتسب غائبًا الساعة 6:01، قبل أن تتاح لأحد فرصة الانضمام.",
           icon: "clock",
         },
         {
           id: "corrections",
           label: "التعديلات",
-          detail: "خلايا بتتعدل في هدوء، من غير سجل بمين أو ليه.",
+          detail: "خلايا تتعدل بصمت، دون سجل لمَن عدّل أو لماذا.",
           icon: "shield",
         },
         {
           id: "measured",
-          label: "إيه اللي بيتقاس",
+          label: "ما الذي يُقاس",
           detail: "رقم واحد متسمى “ساعات العمل”.",
           icon: "chart",
         },
@@ -586,21 +586,21 @@ export const DETAILS_COMPARISON_DATA: { en: DetailsComparisonContent; ar: Detail
         {
           id: "reconnects",
           detail:
-            "بيتحسب مرة واحدة عبر التبويبات والأجهزة، مع فصل وقت الانقطاع.",
+            "يُحتسب مرة واحدة عبر التبويبات والأجهزة، مع فصل وقت الانقطاع.",
         },
         {
           id: "verification",
-          detail: "الغياب بيتسجل بس بعد انتهاء الجلسة ونافذة التحقق بتاعتها.",
+          detail: "يُسجَّل الغياب فقط بعد انتهاء الجلسة ونافذة التحقق الخاصة بها.",
         },
         {
           id: "corrections",
           detail:
-            "كل تعديل محتاج سبب وبيتسجل في سجل المراجعة مع اسم الشخص والوقت.",
+            "كل تعديل يتطلب سببًا ويُسجَّل في سجل المراجعة مع اسم الشخص والوقت.",
         },
         {
           id: "measured",
           detail:
-            "وقت الاتصال ووقت الخمول والمشاركة بالصوت/الفيديو، كل واحد معروض بصراحة لوحده.",
+            "وقت الاتصال ووقت الخمول والمشاركة بالصوت/الفيديو، كلٌّ منها معروض بشفافية على حدة.",
         },
       ] satisfies CirvoComparisonRowItem[],
     },

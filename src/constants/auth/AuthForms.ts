@@ -32,7 +32,7 @@ export const AUTH_FORMS_CONFIG: Record<
     },
     ar: {
       title: "تسجيل الدخول",
-      subtitle: "الطلاب والشركات بيسجلوا دخولهم برقم الموبايل وكلمة المرور.",
+      subtitle: "يسجّل الطلاب والشركات دخولهم برقم الهاتف وكلمة المرور.",
       submitLabel: "تسجيل الدخول",
       showForgotPasswordLink: true,
       fields: [
@@ -50,7 +50,7 @@ export const AUTH_FORMS_CONFIG: Record<
         },
       ],
       footerText:
-        "الطلاب مش بيسجلوا. سجل دخولك بالحساب اللي شركتك أنشأتهولك.",
+        "الطلاب لا يسجّلون بأنفسهم. سجّل دخولك بالحساب الذي أنشأته لك شركتك.",
       footerLinkLabel: "سجل شركتك",
       footerLinkTo: "/auth/register-company",
     },
@@ -113,7 +113,7 @@ export const AUTH_FORMS_CONFIG: Record<
       },
       title: "سجل شركتك",
       subtitle:
-        "ابعت طلب. لما الأدمن يوافق عليه، تقدر تسجل دخولك وتنشئ حسابات لطلابك.",
+        "أرسل طلبًا. وبعد الموافقة عليه، يمكنك تسجيل الدخول وإنشاء حسابات لطلابك.",
       submitLabel: "ابعت الطلب",
       showForgotPasswordLink: false,
       fields: [
@@ -231,7 +231,7 @@ export const AUTH_FORMS_CONFIG: Record<
         to: "/auth/forgot-password",
       },
       title: "إعادة تعيين كلمة المرور",
-      subtitle: "ادخل الكود المكون من 6 أرقام اللي بعناهولك واختار كلمة مرور جديدة.",
+      subtitle: "أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إليك واختر كلمة مرور جديدة.",
       submitLabel: "تحقق",
       fields: [
         {
@@ -250,6 +250,41 @@ export const AUTH_FORMS_CONFIG: Record<
           label: "تأكيد كلمة المرور",
           type: "password",
           placeholder: "أعد إدخال كلمة المرور الجديدة",
+        },
+      ],
+    },
+  },
+  "verify-login": {
+    en: {
+      backLink: {
+        label: "Back to sign in",
+        to: "/auth/signin",
+      },
+      title: "Two-step verification",
+      subtitle:
+        "Enter the 6-digit code we texted to your number to finish signing in.",
+      submitLabel: "Verify & sign in",
+      fields: [
+        {
+          name: "otp",
+          type: "otp",
+          otpLength: 6,
+        },
+      ],
+    },
+    ar: {
+      backLink: {
+        label: "العودة لتسجيل الدخول",
+        to: "/auth/signin",
+      },
+      title: "التحقق بخطوتين",
+      subtitle: "أدخل الرمز المكوّن من 6 أرقام الذي أُرسل إلى رقمك لإكمال تسجيل الدخول.",
+      submitLabel: "تحقق وسجّل الدخول",
+      fields: [
+        {
+          name: "otp",
+          type: "otp",
+          otpLength: 6,
         },
       ],
     },

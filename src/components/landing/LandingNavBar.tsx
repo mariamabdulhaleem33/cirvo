@@ -144,7 +144,7 @@ export default function LandingNavbar({ onSelectNav }: LandingNavbarProps) {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="lg:hidden border-t border-[#e6e9f2] dark:border-white/10 bg-bg-secondary px-4 sm:px-6 py-4">
+        <div className="lg:hidden border-t border-[#e6e9f2] dark:border-white/10 bg-bg-secondary px-4 sm:px-6 py-4 max-h-[calc(100dvh-4.5rem)] overflow-y-auto">
           <nav
             aria-label="Mobile navigation"
             className="flex flex-col gap-4 pb-4"
@@ -157,8 +157,13 @@ export default function LandingNavbar({ onSelectNav }: LandingNavbarProps) {
               LinkLabel={t("Sign in", "تسجيل الدخول")}
               LinkTo="/auth/signin"
               onClick={() => setMobileOpen(false)}
+              className="sm:flex-1"
             />
-            <Link to="/auth/register-company" onClick={() => setMobileOpen(false)}>
+            <Link
+              to="/auth/register-company"
+              onClick={() => setMobileOpen(false)}
+              className="sm:flex-1"
+            >
               <Btn type="main" label={t("Start free", "ابدأ مجانًا")} />
             </Link>
           </div>

@@ -25,7 +25,7 @@ export default function CurrentRoomBadge({ roomLabel, meetingCount }: CurrentRoo
           <p className="text-[10px] text-white/50 leading-tight mt-0.5">
             {t(
               "Walk through any door to join that room's meeting",
-              "عدّي من أي باب عشان تنضمي لاجتماع الغرفة",
+              "مرّي من أي باب لتنضمي إلى اجتماع الغرفة",
             )}
           </p>
         </>

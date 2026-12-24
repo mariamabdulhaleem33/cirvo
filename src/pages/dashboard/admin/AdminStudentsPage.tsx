@@ -21,6 +21,7 @@ import { getSavedOrgId } from "@/lib/auth";
 import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
 import type { ApiAttendanceSession } from "@/types/api";
 import { useNow } from "@/hooks/useNow";
+import { TablePageSkeleton } from "@/components/dashboard/skeletons";
 
 const COUNTED_STATUSES = new Set(["on_time", "late", "partial", "excused"]);
 const LATE_STATUSES = new Set(["late", "partial"]);
@@ -177,8 +178,12 @@ export default function AdminStudentsPage() {
       toast.success(t("Invitations sent", "اتبعتت الدعوات"));
       queryClient.invalidateQueries({ queryKey: ["members"] });
     },
-    onError: () => toast.error(t("Couldn't send the invitations.", "مقدرناش نبعت الدعوات.")),
+    onError: () => toast.error(t("Couldn't send the invitations.", "تعذّر إرسال الدعوات.")),
   });
+
+  if (membersQuery.isLoading) {
+    return <TablePageSkeleton />;
+  }
 
   return (
     <section className="space-y-6">

@@ -1,6 +1,7 @@
 import type { UserRole } from "@/types/auth";
 import type { DashboardIconName, DashboardNavGroup, DashboardTopbarConfig } from "@/types/dashboard/navigation";
 import {
+  Building2,
   Calendar,
   DoorOpen,
   GraduationCap,
@@ -229,6 +230,30 @@ export const DASHBOARD_NAV_BY_ROLE: Record<
       },
     ],
   },
+  platform: {
+    en: [
+      {
+        items: [
+          {
+            label: "Company requests",
+            to: "/platform/requests",
+            icon: "platform-requests",
+          },
+        ],
+      },
+    ],
+    ar: [
+      {
+        items: [
+          {
+            label: "طلبات الشركات",
+            to: "/platform/requests",
+            icon: "platform-requests",
+          },
+        ],
+      },
+    ],
+  },
 };
 
 export const DASHBOARD_TOPBAR_BY_ROLE: Record<
@@ -293,6 +318,18 @@ export const DASHBOARD_TOPBAR_BY_ROLE: Record<
       enterOfficeTo: "/student/virtual-office",
     },
   },
+  platform: {
+    en: {
+      title: "Platform admin",
+      subtitle: "Company requests",
+      showSearch: false,
+    },
+    ar: {
+      title: "إدارة المنصة",
+      subtitle: "طلبات الشركات",
+      showSearch: false,
+    },
+  },
 };
 
 export const ICON_MAP: Record<DashboardIconName, typeof Home> = {
@@ -310,4 +347,5 @@ export const ICON_MAP: Record<DashboardIconName, typeof Home> = {
   "audit-log": ShieldCheck,
   billing: Receipt,
   settings: Settings,
+  "platform-requests": Building2,
 };

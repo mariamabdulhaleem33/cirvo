@@ -26,6 +26,7 @@ import {
 } from "@/lib/scheduleMapping";
 import { monthRange } from "@/lib/attendanceMapping";
 import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
+import { HomeSkeleton } from "@/components/dashboard/skeletons";
 
 const SESSION_BADGE: Record<
   string,
@@ -155,7 +156,7 @@ export default function MentorHome() {
       },
       {
         id: "late-today",
-        label: t("Late today", "متأخرين النهاردة"),
+        label: t("Late today", "المتأخرون اليوم"),
         value: lateToday,
         caption: t("After grace", "بعد السماح"),
         tone: "warning",
@@ -182,13 +183,17 @@ export default function MentorHome() {
     ? `${hour < 12 ? "صباح الخير" : hour < 17 ? "مساء الخير" : "مساء النور"}${firstName ? ` يا ${firstName}` : ""}`
     : `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}${firstName ? `, ${firstName}` : ""}`;
 
+  if (meQuery.isLoading || todaySessionsQuery.isLoading) {
+    return <HomeSkeleton />;
+  }
+
   return (
     <div className="w-full space-y-6 p-4 sm:p-6 lg:p-8 min-w-0">
       <HomeGreeting
         title={greetingTitle}
         subtitle={t(
           `You have ${todaySessions.length} session(s) today.`,
-          `عندك ${todaySessions.length} جلسة النهاردة.`,
+          `لديك ${todaySessions.length} جلسة اليوم.`,
         )}
       />
 
@@ -217,7 +222,7 @@ export default function MentorHome() {
         />
       ) : (
         <NextSessionBanner
-          eyebrow={t("No sessions left today", "مفيش جلسات تانية النهاردة")}
+          eyebrow={t("No sessions left today", "لا توجد جلسات أخرى اليوم")}
           title={t("Enjoy your free time", "استمتع بوقتك")}
           meta={t("Check tomorrow's schedule", "بص على جدول بكرة")}
           actions={
@@ -241,7 +246,7 @@ export default function MentorHome() {
         <SectionCard title={t("Today's sessions", "جلسات اليوم")}>
           {todaySessions.length === 0 ? (
             <p className="py-8 text-center text-sm text-text-sub">
-              {t("No sessions scheduled for today.", "مفيش جلسات مجدولة النهاردة.")}
+              {t("No sessions scheduled for today.", "لا توجد جلسات مجدولة اليوم.")}
             </p>
           ) : (
             <ul className="divide-y divide-[#f1f5f9] dark:divide-white/5">
@@ -277,7 +282,7 @@ export default function MentorHome() {
         >
           {followUps.length === 0 ? (
             <p className="py-8 text-center text-sm text-text-sub">
-              {t("Everyone is on track today 🎉", "الكل ملتزم النهاردة 🎉")}
+              {t("Everyone is on track today 🎉", "الجميع ملتزم اليوم 🎉")}
             </p>
           ) : (
             <ul className="divide-y divide-[#f1f5f9] dark:divide-white/5">

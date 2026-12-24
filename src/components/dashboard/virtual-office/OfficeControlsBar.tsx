@@ -110,7 +110,7 @@ export default function OfficeControlsBar({
         <span className="hidden sm:inline text-[11px] text-white/55 px-2 leading-snug">
           {t(
             "Mic, camera and sharing turn on inside a meeting",
-            "المايك والكاميرا والمشاركة بيشتغلوا جوه الاجتماع",
+            "الميكروفون والكاميرا والمشاركة تعمل داخل الاجتماع",
           )}
         </span>
       )}

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AuthForm } from "@/components/auth/AuthForm";
-import { useResetPasswordMutation } from "@/hooks/queries/useAuth";
+import { useForgotPasswordMutation, useResetPasswordMutation } from "@/hooks/queries/useAuth";
+import { useSettings } from "@/context/SettingsContext";
 import { localizeAuthMessage } from "@/lib/authMessages";
 import { normalizePhone } from "@/lib/utils";
 import { authFormResetPasswordSchema } from "@/validation/authSchemas";
@@ -17,9 +18,33 @@ export default function ResetPassword() {
   const location = useLocation();
   const state = (location.state as ResetLocationState | null) ?? {};
 
+  const { t } = useSettings();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const resetMutation = useResetPasswordMutation();
+  const resendMutation = useForgotPasswordMutation();
+  const [resendCooldown, setResendCooldown] = useState(0);
   const shownToastRef = useRef(false);
+
+  // Resend countdown (seconds remaining).
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const id = window.setInterval(
+      () => setResendCooldown((c) => (c > 1 ? c - 1 : 0)),
+      1000,
+    );
+    return () => window.clearInterval(id);
+  }, [resendCooldown]);
+
+  const handleResend = async () => {
+    if (!phone || resendCooldown > 0 || resendMutation.isPending) return;
+    try {
+      await resendMutation.mutateAsync({ phone });
+      setResendCooldown(60);
+      toast.success(t("A new code was sent to your number.", "تم إرسال كود جديد لرقمك."));
+    } catch {
+      toast.error(t("Failed to resend the code.", "فشل إعادة إرسال الكود."));
+    }
+  };
 
   const phone =
     state.phone ??
@@ -103,6 +128,20 @@ export default function ResetPassword() {
         isLoading={resetMutation.isPending}
         errorMessage={errorMessage}
       />
+
+      <p className="mt-4 text-center text-xs text-text-sub">
+        {t("Didn't get the code?", "الكود موصلش؟")}{" "}
+        <button
+          type="button"
+          onClick={handleResend}
+          disabled={resendCooldown > 0 || resendMutation.isPending}
+          className="font-semibold text-[#4f46e5] dark:text-[#8b9aff] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer disabled:cursor-default"
+        >
+          {resendCooldown > 0
+            ? t(`Resend in ${resendCooldown}s`, `أعد الإرسال بعد ${resendCooldown} ثانية`)
+            : t("Resend code", "أعد إرسال الكود")}
+        </button>
+      </p>
     </div>
   );
 }

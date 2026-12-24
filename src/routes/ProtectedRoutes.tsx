@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
 import { getRoleHomeRoute, getSavedOrgId, setSavedOrgId } from "@/lib/auth";
 import type { UserRole } from "@/types/auth";
+import { AppFrameSkeleton, AuthPageSkeleton } from "@/components/dashboard/skeletons";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -11,11 +12,11 @@ interface ProtectedRouteProps {
 }
 
 function AuthLoadingFallback() {
-  return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-bg-primary text-text-sub text-sm">
-      Loading...
-    </div>
-  );
+  return <AppFrameSkeleton />;
+}
+
+function GuestLoadingFallback() {
+  return <AuthPageSkeleton />;
 }
 
 export function ProtectedRoute({
@@ -71,7 +72,7 @@ export function GuestRoute({ children }: GuestRouteProps) {
   const isAuthenticated = Boolean(currentUser);
 
   if (isLoading) {
-    return <AuthLoadingFallback />;
+    return <GuestLoadingFallback />;
   }
 
   if (!isError && isAuthenticated && role) {

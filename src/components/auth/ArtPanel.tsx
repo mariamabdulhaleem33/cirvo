@@ -64,7 +64,7 @@ export default function ArtPanel() {
           <p className="text-lg font-bold leading-snug text-text-ink-light">
             {t(
               "We stopped chasing attendance sheets. The report is ready before the session ends.",
-              "بطلنا نجري ورا كشوف الحضور. التقرير بيكون جاهز قبل ما الجلسة تخلص."
+              "توقّفنا عن ملاحقة كشوف الحضور. يكون التقرير جاهزًا قبل انتهاء الجلسة."
             )}
           </p>
           <p className="text-sm text-text-sub">

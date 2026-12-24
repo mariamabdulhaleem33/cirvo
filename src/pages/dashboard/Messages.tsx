@@ -20,6 +20,7 @@ import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
 import { conversationsService } from "@/services/messaging.service";
 import { getSavedOrgId } from "@/lib/auth";
 import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
+import { MessagesSkeleton } from "@/components/dashboard/skeletons";
 
 interface MessagesProps {
   role: UserRole;
@@ -112,7 +113,7 @@ export default function Messages(_props: MessagesProps) {
       queryClient.invalidateQueries({ queryKey: ["conversation-messages"] });
       queryClient.invalidateQueries({ queryKey: ["conversations"] });
     },
-    onError: () => toast.error(t("Couldn't send the message.", "مقدرناش نبعت الرسالة.")),
+    onError: () => toast.error(t("Couldn't send the message.", "تعذّر إرسال الرسالة.")),
   });
 
   const handleSend = () => {
@@ -121,6 +122,10 @@ export default function Messages(_props: MessagesProps) {
     sendMutation.mutate(trimmed);
     setDraft("");
   };
+
+  if (conversationsQuery.isLoading) {
+    return <MessagesSkeleton />;
+  }
 
   return (
     <section className="space-y-5">

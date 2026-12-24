@@ -18,6 +18,7 @@ import type { MentorStudentAttendanceRecord } from "@/types/dashboard/attendance
 import CsvReadyModal from "@/components/dashboard/admin/attendance/CsvReadyModal";
 import Btn from "@/components/ui/Btn";
 import { useSettings } from "@/context/SettingsContext";
+import { TablePageSkeleton } from "@/components/dashboard/skeletons";
 
 export default function MentorStudentsAttendancePage() {
   const { t, language } = useSettings();
@@ -65,7 +66,7 @@ export default function MentorStudentsAttendancePage() {
       toast.success(t("Edit request sent", "اتبعت طلب التعديل"));
       queryClient.invalidateQueries({ queryKey: ["correction-requests"] });
     },
-    onError: () => toast.error(t("Couldn't send the request.", "مقدرناش نبعت الطلب.")),
+    onError: () => toast.error(t("Couldn't send the request.", "تعذّر إرسال الطلب.")),
   });
 
   const handleSubmitEditRequest = (reason: string) => {
@@ -77,6 +78,10 @@ export default function MentorStudentsAttendancePage() {
     setRequestTarget(null);
   };
 
+  if (attendanceQuery.isLoading) {
+    return <TablePageSkeleton />;
+  }
+
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -87,7 +92,7 @@ export default function MentorStudentsAttendancePage() {
           <p className="text-sm text-text-sub">
             {t(
               "Frontend cohort, today. Admins make changes; you can request one with a reason.",
-              "دفعة الفرونت إند، اليوم. الأدمن بيعدلوا؛ وأنت تقدر تطلب تعديل بسبب."
+              "دفعة الفرونت إند، اليوم. يعدّلها المسؤولون؛ ويمكنك طلب تعديل مع ذكر السبب."
             )}
           </p>
         </div>

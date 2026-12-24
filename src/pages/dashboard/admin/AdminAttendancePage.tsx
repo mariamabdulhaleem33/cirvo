@@ -20,6 +20,7 @@ import type {
 import Btn from "@/components/ui/Btn";
 import CsvReadyModal from "@/components/dashboard/admin/attendance/CsvReadyModal";
 import { useSettings } from "@/context/SettingsContext";
+import { TablePageSkeleton } from "@/components/dashboard/skeletons";
 
 export default function AdminAttendancePage() {
   const { t, language } = useSettings();
@@ -123,7 +124,7 @@ export default function AdminAttendancePage() {
       toast.success(t("Attendance adjusted", "اتعدّل الحضور"));
       queryClient.invalidateQueries({ queryKey: ["attendance"] });
     },
-    onError: () => toast.error(t("Couldn't save the adjustment.", "مقدرناش نحفظ التعديل.")),
+    onError: () => toast.error(t("Couldn't save the adjustment.", "تعذّر حفظ التعديل.")),
   });
 
   const handleSaveAdjust = (
@@ -134,6 +135,10 @@ export default function AdminAttendancePage() {
     correctMutation.mutate({ id, status: nextStatus, reason: nextNote });
     setEditingRecord(null);
   };
+
+  if (attendanceQuery.isLoading) {
+    return <TablePageSkeleton />;
+  }
 
   return (
     <section className="space-y-6 w-full">

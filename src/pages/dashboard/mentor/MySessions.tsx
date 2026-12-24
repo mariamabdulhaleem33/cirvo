@@ -21,6 +21,7 @@ import {
   timeRangeLabel,
   weekDates,
 } from "@/lib/scheduleMapping";
+import { ListPageSkeleton } from "@/components/dashboard/skeletons";
 
 const ACCENTS = ["purple", "pink", "amber"] as const;
 
@@ -86,6 +87,10 @@ export default function MySessions() {
       };
     });
   }, [sessionsQuery.data, language]);
+
+  if (sessionsQuery.isLoading) {
+    return <ListPageSkeleton />;
+  }
 
   return (
     <div className="w-full space-y-6 p-4 sm:p-6 lg:p-8 min-w-0">

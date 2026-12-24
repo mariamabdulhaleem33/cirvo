@@ -14,6 +14,7 @@ import { integrationsService } from "@/services/billing.service";
 import { recordingsService } from "@/services/officeExtras.service";
 import { getSavedOrgId } from "@/lib/auth";
 import { useSettings } from "@/context/SettingsContext";
+import { ListPageSkeleton } from "@/components/dashboard/skeletons";
 
 const STATUS_MAP: Record<string, RecordingUploadStatus> = {
   uploaded: "uploaded",
@@ -103,7 +104,7 @@ export default function RecordingsModuleView() {
       const url = (res.data as { redirect_url?: string }).redirect_url;
       if (url) window.location.href = url;
     },
-    onError: () => toast.error(t("Couldn't start Google Drive connection.", "مقدرناش نبدأ ربط Google Drive.")),
+    onError: () => toast.error(t("Couldn't start Google Drive connection.", "تعذّر بدء ربط Google Drive.")),
   });
 
   const disconnectMutation = useMutation({
@@ -112,7 +113,7 @@ export default function RecordingsModuleView() {
       toast.success(t("Google Drive disconnected", "اتفصل Google Drive"));
       queryClient.invalidateQueries({ queryKey: ["drive"] });
     },
-    onError: () => toast.error(t("Couldn't disconnect Drive.", "مقدرناش نفصل Drive.")),
+    onError: () => toast.error(t("Couldn't disconnect Drive.", "تعذّر فصل Drive.")),
   });
 
   const retryMutation = useMutation({
@@ -121,7 +122,7 @@ export default function RecordingsModuleView() {
       toast.success(t("Upload retried", "اتعادت محاولة الرفع"));
       queryClient.invalidateQueries({ queryKey: ["recordings"] });
     },
-    onError: () => toast.error(t("Couldn't retry the upload.", "مقدرناش نعيد الرفع.")),
+    onError: () => toast.error(t("Couldn't retry the upload.", "تعذّر إعادة الرفع.")),
   });
 
   const handleChangeFolder = () => {
@@ -134,6 +135,10 @@ export default function RecordingsModuleView() {
       window.open(item.driveUrl, "_blank", "noopener,noreferrer");
     }
   };
+
+  if (recordingsQuery.isLoading) {
+    return <ListPageSkeleton />;
+  }
 
   return (
     <section className="space-y-6">

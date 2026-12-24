@@ -3,6 +3,7 @@ import AuditLogTimeline from "@/components/dashboard/admin/auditLog/AuditLogTime
 import { useSettings } from "@/context/SettingsContext";
 import { useAuditLogQuery } from "@/hooks/queries/useOrgQueries";
 import type { AuditLogEntry } from "@/types/dashboard/admin/auditLog";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AdminAuditLogPage() {
   const { t, language } = useSettings();
@@ -48,14 +49,23 @@ export default function AdminAuditLogPage() {
           {t("Audit log", "سجل المراجعة")}
         </h1>
         <p className="text-sm text-text-sub">
-          {t("Append-only. Shows who changed what, when, and why.", "إضافة فقط. يعرض مين غير إيه، إمتى، وليه.")}
+          {t("Append-only. Shows who changed what, when, and why.", "إضافة فقط. يعرض مَن غيّر ماذا ومتى ولماذا.")}
         </p>
       </div>
 
       {auditQuery.isLoading ? (
-        <p className="py-10 text-center text-sm text-text-sub">
-          {t("Loading audit log…", "بنحمّل السجل…")}
-        </p>
+        <div className="space-y-3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <Skeleton className="w-8 h-8 rounded-full shrink-0" />
+              <div className="space-y-1.5 flex-1">
+                <Skeleton className="h-3.5 w-1/2" />
+                <Skeleton className="h-3 w-1/3" />
+              </div>
+              <Skeleton className="h-3 w-16" />
+            </div>
+          ))}
+        </div>
       ) : (
         <AuditLogTimeline entries={entries} />
       )}

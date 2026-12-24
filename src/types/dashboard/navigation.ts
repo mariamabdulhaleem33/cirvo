@@ -12,7 +12,8 @@ export type DashboardIconName =
   | "access-links"
   | "audit-log"
   | "billing"
-  | "settings";
+  | "settings"
+  | "platform-requests";
 
 export interface DashboardNavItem {
   label: string;
@@ -34,5 +35,5 @@ export interface DashboardTopbarConfig {
     label: string;
     variant: "warning" | "primary";
   };
-  enterOfficeTo: string;
+  enterOfficeTo?: string;
 }

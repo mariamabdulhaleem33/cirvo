@@ -29,8 +29,11 @@ export default function OfficeAvatarMarker({
         onClick();
       }}
       onPointerDown={(e) => e.stopPropagation()}
-      className="flex flex-col items-center gap-1 cursor-pointer group focus:outline-none in-data-[moving=1]:animate-bounce"
-      style={{ animationDuration: "0.5s", animationIterationCount: "infinite" }}
+      className="flex flex-col items-center gap-1 cursor-pointer group focus:outline-none in-data-moving:animate-bounce"
+      style={{
+        animationDuration: "0.5s",
+        animationIterationCount: "infinite",
+      }}
       aria-label={member.name}
     >
       {isHandRaised && (
@@ -75,7 +78,7 @@ export default function OfficeAvatarMarker({
         </svg>
 
         <span
-          className={`absolute -bottom-1 -end-1 h-5 w-5 rounded-full flex items-center justify-center border border-slate-900 ${
+          className={`absolute -bottom-1 -inset-e-1 h-5 w-5 rounded-full flex items-center justify-center border border-slate-900 ${
             isMicOn ? "bg-emerald-500 text-white" : "bg-slate-800 text-slate-300"
           }`}
         >
@@ -90,7 +93,7 @@ export default function OfficeAvatarMarker({
       </div>
 
       <span className="rounded-md bg-slate-950/80 px-2 py-0.5 text-[10px] font-medium text-white whitespace-nowrap border border-white/10">
-        {member.isCurrentUser ? t("You", "أنت") : member.name.split(" ")[0]}
+        {member.isCurrentUser ? t("You", "أنتِ") : member.name.split(" ")[0]}
       </span>
     </button>
   );

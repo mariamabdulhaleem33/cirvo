@@ -17,6 +17,7 @@ import type {
   PreferencesRole,
   ToggleFieldConfig,
 } from "@/types/dashboard/preferences";
+import { FormPageSkeleton } from "@/components/dashboard/skeletons";
 
 export default function PreferencesModuleView({
   role,
@@ -101,20 +102,24 @@ export default function PreferencesModuleView({
     },
     onError: () =>
       toast.error(
-        t("Couldn't save. Only admins can change organization settings.", "مقدرناش نحفظ. بس الأدمن يقدروا يغيروا إعدادات المؤسسة."),
+        t("Couldn't save. Only admins can change organization settings.", "تعذّر الحفظ. يمكن للمسؤولين فقط تغيير إعدادات المؤسسة."),
       ),
   });
 
   const purgeMutation = useMutation({
     mutationFn: () => attendanceService.clearHistory(getSavedOrgId()!),
     onSuccess: () => toast.success(t("Attendance history cleared", "اتمسح سجل الحضور")),
-    onError: () => toast.error(t("Couldn't clear the history.", "مقدرناش نمسح السجل.")),
+    onError: () => toast.error(t("Couldn't clear the history.", "تعذّر مسح السجل.")),
   });
 
   const handleSave = () => {
     setSavedNotice(false);
     saveMutation.mutate();
   };
+
+  if (orgQuery.isLoading) {
+    return <FormPageSkeleton />;
+  }
 
   return (
     <section className="space-y-6">
@@ -126,7 +131,7 @@ export default function PreferencesModuleView({
           <p className="text-sm text-text-sub">
             {t(
               "Organization rules that shape attendance and access.",
-              "قواعد المؤسسة اللي بتحدد الحضور والوصول."
+              "قواعد المؤسسة التي تحدد الحضور والوصول."
             )}
           </p>
         </div>

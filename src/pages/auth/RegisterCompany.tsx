@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { FieldValues } from "react-hook-form";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import type { ZodType } from "zod";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { authFormRegisterSchema } from "@/validation/authSchemas";

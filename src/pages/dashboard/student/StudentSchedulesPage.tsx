@@ -9,6 +9,7 @@ import {
   weekDates,
   weekDayLabels,
 } from "@/lib/scheduleMapping";
+import { ListPageSkeleton } from "@/components/dashboard/skeletons";
 
 export default function StudentSchedulesPage() {
   const { t, language } = useSettings();
@@ -38,6 +39,10 @@ export default function StudentSchedulesPage() {
     const idx = dates.findIndex((d) => isoDay(d) === todayIso);
     return idx === -1 ? undefined : idx;
   }, [week, dates]);
+
+  if (sessionsQuery.isLoading) {
+    return <ListPageSkeleton />;
+  }
 
   return (
     <section className="space-y-6">

@@ -38,9 +38,9 @@ export const ABOUT_HERO_DATA: { en: AboutHeroContent; ar: AboutHeroContent } = {
   },
   ar: {
     pill: "عن سيرفو",
-    title: "بنيناه عشان الفرق عن بُعد تحس إنها في مكان واحد",
+    title: "بنيناه لتشعر الفرق العاملة عن بُعد أنها في مكان واحد",
     subtitle:
-      "بدأنا لما شفنا البوتكامبس والأكاديميات بتضيع ساعات كل أسبوع على كشوف حضور محدش واثق فيها.",
+      "بدأنا عندما رأينا المعسكرات التدريبية والأكاديميات تهدر ساعات كل أسبوع على كشوف حضور لا يثق بها أحد.",
     stats: [
       {
         id: "organizations",
@@ -86,8 +86,8 @@ export const OUR_STORY_DATA: { en: OurStoryContent; ar: OurStoryContent } = {
   ar: {
     title: "قصتنا",
     paragraphs: [
-      "في 2024 كنا بنشغل بوتكامب أونلاين لـ 200 طالب. كل يوم كنا بنقضي ساعة في مطابقة روابط الاجتماعات مع كشف الحضور، والأرقام برضه مكانتش متطابقة.",
-      "عشان كده بنينا سيرفو: مكتب افتراضي الناس بتحب تدخله، بحضور بيطلع منه بقواعد واضحة أي حد يقدر يشرحها.",
+      "في 2024 كنا ندير معسكرًا تدريبيًا عن بُعد لـ 200 طالب. كنا نقضي كل يوم ساعة في مطابقة روابط الاجتماعات مع كشف الحضور، ومع ذلك لم تكن الأرقام متطابقة.",
+      "لهذا بنينا سيرفو: مكتب افتراضي يحب الناس دخوله، بحضور تنبثق منه قواعد واضحة يمكن لأي شخص شرحها.",
     ],
     imageSrc: "/images/features/cirvo-isometric-office.png",
     imageAlt: "رسم توضيحي للمكتب الافتراضي في سيرفو",
@@ -205,7 +205,7 @@ export const OUR_PRINCIPLES_DATA: { en: OurPrinciplesContent; ar: OurPrinciplesC
     ] satisfies PrincipleItem[],
   },
   ar: {
-    heading: "إيه اللي بنؤمن بيه",
+    heading: "ما نؤمن به",
     items: [
       {
         id: "honest-numbers",
@@ -243,7 +243,7 @@ export const OUR_PRINCIPLES_DATA: { en: OurPrinciplesContent; ar: OurPrinciplesC
       {
         id: "privacy-first",
         title: "الخصوصية أولًا",
-        subtitle: "بياناتك بتفضل بتاعتك",
+        subtitle: "تظل بياناتك ملكًا لك",
         icon: "lock",
         iconBgClass: "bg-[#ede9fe] dark:bg-[#7c5dfa]/20",
         iconColorClass: "text-[#7c5dfa] dark:text-[#b7a6ff]",
@@ -251,7 +251,7 @@ export const OUR_PRINCIPLES_DATA: { en: OurPrinciplesContent; ar: OurPrinciplesC
         headlineMuted: "مبني على الثقة.",
         productLabel: "في المنتج",
         productDescription:
-          "الغرف الخاصة بتفضل مقفولة، والتسجيلات بتروح مباشرة للـ Drive بتاعك، وكل تعديل يدوي بيتسجل.",
+          "تظل الغرف الخاصة مقفلة، وتذهب التسجيلات مباشرة إلى Google Drive الخاص بك، ويُسجَّل كل تعديل يدوي.",
         bars: [
           {
             id: "owned",
@@ -284,7 +284,7 @@ export const OUR_PRINCIPLES_DATA: { en: OurPrinciplesContent; ar: OurPrinciplesC
         headlineMuted: "من غير روابط تجري وراها.",
         productLabel: "في المنتج",
         productDescription:
-          "خريطة مكتب واحدة مشتركة بتغني عن روابط الاجتماعات المتناثرة ونداء الحضور اليدوي وتنضيف الجداول.",
+          "خريطة مكتب واحدة مشتركة تغني عن روابط الاجتماعات المتناثرة ونداء الحضور اليدوي وتنقية الجداول.",
         bars: [
           {
             id: "setup",
@@ -372,7 +372,7 @@ export const OUR_TEAM_DATA: { en: OurTeamContent; ar: OurTeamContent } = {
       {
         id: "mohamed-rashad",
         initials: "MR",
-        statusLabel: "بيركز. غرفة التركيز",
+        statusLabel: "يركّز الآن. غرفة التركيز",
         statusTone: "focusing",
         name: "محمد رشاد",
         role: "شريك مؤسس، CTO",
@@ -385,7 +385,7 @@ export const OUR_TEAM_DATA: { en: OurTeamContent; ar: OurTeamContent } = {
         statusTone: "available",
         name: "هبة سامي",
         role: "رئيسة التصميم",
-        bio: "بترسم كل غرفة في المكتب الافتراضي.",
+        bio: "ترسم كل غرفة في المكتب الافتراضي.",
       },
       {
         id: "khaled-nabil",
@@ -394,7 +394,7 @@ export const OUR_TEAM_DATA: { en: OurTeamContent; ar: OurTeamContent } = {
         statusTone: "call",
         name: "خالد نبيل",
         role: "نجاح العملاء",
-        bio: "بيجهز كل أكاديمية جديدة بنفسه.",
+        bio: "يجهّز كل أكاديمية جديدة بنفسه.",
       },
     ] satisfies TeamMemberItem[],
   },

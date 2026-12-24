@@ -117,7 +117,7 @@ export function useLocalMedia(): LocalMediaState {
       micStreamRef.current = stream;
       setMicOn(true);
       startMicAnalysis(stream);
-      toast.success(t("Microphone is on — people can hear you now.", "المايك شغال — الناس تقدر تسمعك دلوقتي."));
+      toast.success(t("Microphone is on — people can hear you now.", "الميكروفون يعمل — يمكن للآخرين سماعك الآن."));
     } catch {
       permissionError("mic");
     }
@@ -163,7 +163,7 @@ export function useLocalMedia(): LocalMediaState {
         setScreenStream(null);
         setSharing(false);
       });
-      toast.success(t("You're sharing your screen.", "أنتِ بتشاركي شاشتك دلوقتي."));
+      toast.success(t("You're sharing your screen.", "أنتِ تشاركين شاشتك الآن."));
     } catch {
       permissionError("screen");
     }

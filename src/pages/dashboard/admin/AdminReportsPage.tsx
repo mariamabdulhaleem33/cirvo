@@ -14,6 +14,7 @@ import { monthRange, weekDatesRange } from "@/lib/attendanceMapping";
 import type { HoursComparisonPoint, MemberReportRow, PunctualityPoint } from "@/types/dashboard/admin/reports";
 import type { ReportPeriod } from "@/types/dashboard/admin/reports";
 import { useSettings } from "@/context/SettingsContext";
+import { ChartsPageSkeleton } from "@/components/dashboard/skeletons";
 
 const PERIOD_TABS: { key: ReportPeriod; label: string }[] = [
   { key: "daily", label: "Daily" },
@@ -153,7 +154,7 @@ export default function AdminReportsPage() {
       toast.success(t("Report recipients saved", "اتحفظ مستلمو التقارير"));
       queryClient.invalidateQueries({ queryKey: ["report-recipients"] });
     },
-    onError: () => toast.error(t("Couldn't save the recipients.", "مقدرناش نحفظ المستلمين.")),
+    onError: () => toast.error(t("Couldn't save the recipients.", "تعذّر حفظ المستلمين.")),
   });
 
   const handleScheduleEmail = (payload: {
@@ -162,6 +163,10 @@ export default function AdminReportsPage() {
   }) => {
     scheduleEmailMutation.mutate(payload);
   };
+
+  if (dashboardQuery.isLoading) {
+    return <ChartsPageSkeleton />;
+  }
 
   return (
     <section className="space-y-6">

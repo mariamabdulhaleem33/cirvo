@@ -1,4 +1,4 @@
-export type UserRole = "admin" | "mentor" | "student";
+export type UserRole = "admin" | "mentor" | "student" | "platform";
 
 export type MembershipStatus = "active" | "invited" | "suspended" | (string & {});
 
@@ -104,7 +104,8 @@ export type AuthFormKey =
   | "signin"
   | "register-company"
   | "forgot-password"
-  | "reset-password";
+  | "reset-password"
+  | "verify-login";
 
 export interface AuthFieldConfig {
   name: string;

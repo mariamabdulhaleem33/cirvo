@@ -38,7 +38,7 @@ export default function Success() {
         <p className="text-sm text-text-sub max-w-sm text-center">
           {t(
             "You can now sign in with your new password.",
-            "تقدر دلوقتي تسجل دخولك بكلمة المرور الجديدة."
+            "يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة."
           )}
         </p>
         <Link to="/auth/signin" className="w-full">

@@ -16,6 +16,7 @@ import { useAttendanceQuery } from "@/hooks/queries/useOrgQueries";
 import { correctionRequestsService } from "@/services/attendance.service";
 import { getSavedOrgId } from "@/lib/auth";
 import { buildMonthAttendance, monthRange } from "@/lib/attendanceMapping";
+import { TablePageSkeleton } from "@/components/dashboard/skeletons";
 
 type ReviewModalState =
   | { mode: "closed" }
@@ -88,7 +89,7 @@ export default function StudentAttendancePage() {
       toast.success(t("Review request sent", "اتبعت طلب المراجعة"));
       queryClient.invalidateQueries({ queryKey: ["correction-requests"] });
     },
-    onError: () => toast.error(t("Couldn't send the request.", "مقدرناش نبعت الطلب.")),
+    onError: () => toast.error(t("Couldn't send the request.", "تعذّر إرسال الطلب.")),
   });
 
   const handleSubmitReview = (reason: string) => {
@@ -99,6 +100,10 @@ export default function StudentAttendancePage() {
     }
     setModalState({ mode: "closed" });
   };
+
+  if (attendanceQuery.isLoading) {
+    return <TablePageSkeleton />;
+  }
 
   return (
     <section className="space-y-6 min-w-0">

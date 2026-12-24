@@ -17,6 +17,8 @@ export function getRoleHomeRoute(role: UserRole): string {
       return "/mentor/home";
     case "student":
       return "/student/home";
+    case "platform":
+      return "/platform/requests";
   }
 }
 

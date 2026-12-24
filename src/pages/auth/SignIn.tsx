@@ -1,12 +1,13 @@
 import { useCallback, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { FieldValues } from "react-hook-form";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import type { ZodType } from "zod";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { authFormSignInSchema } from "@/validation/authSchemas";
 import { localizeAuthMessage } from "@/lib/authMessages";
 import {
+  clearSavedOrgId,
   extractAuthUser,
   getRoleHomeRoute,
   resolveActiveMembership,
@@ -89,7 +90,9 @@ export default function SignIn() {
   const finishSignIn = (payload: LoginResponse, phone: string) => {
     const user = extractAuthUser(payload);
     const active = resolveActiveMembership(user?.memberships ?? []);
-    const role = active?.role;
+    // Platform admins have no org membership — they go to the platform area.
+    const role =
+      active?.role ?? (user?.is_platform_admin ? ("platform" as const) : undefined);
 
     if (!user || !role) {
       const msg = "No active organization membership found.";
@@ -99,7 +102,9 @@ export default function SignIn() {
     }
 
     clearPendingApprovalMessage(phone);
-    if (active?.organization?.id) {
+    if (role === "platform") {
+      clearSavedOrgId();
+    } else if (active?.organization?.id) {
       setSavedOrgId(active.organization.id);
     }
 
@@ -200,7 +205,7 @@ export default function SignIn() {
     <div className="flex w-full min-w-0 justify-center lg:justify-start">
       {pending2FA ? (
         <AuthForm
-          formKey="reset-password"
+          formKey="verify-login"
           onSubmit={handleVerifyOtp}
           onBack={() => setPending2FA(null)}
           isLoading={verifyOtpMutation.isPending}

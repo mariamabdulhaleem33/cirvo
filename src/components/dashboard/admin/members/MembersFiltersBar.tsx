@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import type { MemberFilterTab } from "@/types/dashboard/admin/members";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -8,13 +8,16 @@ interface MembersFiltersBarProps {
   selectedTeam: string;
   onTeamChange: (team: string) => void;
   teams: string[];
+  search?: string;
+  onSearchChange?: (val: string) => void;
 }
 
-const FILTER_TABS: { key: MemberFilterTab; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "mentors", label: "Mentors" },
-  { key: "students", label: "Students" },
-  { key: "pending", label: "Pending invites" },
+const FILTER_TABS: { key: MemberFilterTab }[] = [
+  { key: "all" },
+  { key: "admins" as MemberFilterTab },
+  { key: "mentors" },
+  { key: "students" },
+  { key: "pending" },
 ];
 
 export default function MembersFiltersBar({
@@ -23,6 +26,8 @@ export default function MembersFiltersBar({
   selectedTeam,
   onTeamChange,
   teams,
+  search = "",
+  onSearchChange,
 }: MembersFiltersBarProps) {
   const { t } = useSettings();
 
@@ -31,6 +36,16 @@ export default function MembersFiltersBar({
       <div className="inline-flex flex-wrap rounded-xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-1 gap-1">
         {FILTER_TABS.map((tab) => {
           const active = activeTab === tab.key;
+          const label =
+            tab.key === "all"
+              ? t("All", "الكل")
+              : (tab.key as string) === "admins"
+                ? t("Admins", "الأدمن")
+                : tab.key === "mentors"
+                  ? t("Mentors", "المنتورز")
+                  : tab.key === "students"
+                    ? t("Students", "الطلاب")
+                    : t("Pending invites", "الدعوات المعلقة");
           return (
             <button
               key={tab.key}
@@ -42,13 +57,7 @@ export default function MembersFiltersBar({
                   : "text-text-sub hover:text-text-ink"
               }`}
             >
-              {tab.key === "all"
-                ? t("All", "الكل")
-                : tab.key === "mentors"
-                  ? t("Mentors", "المنتورز")
-                  : tab.key === "students"
-                    ? t("Students", "الطلاب")
-                    : t("Pending invites", "الدعوات المعلقة")}
+              {label}
             </button>
           );
         })}
@@ -70,6 +79,19 @@ export default function MembersFiltersBar({
         </select>
         <ChevronDown className="w-4 h-4 text-text-sub pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2" />
       </div>
+
+      {onSearchChange && (
+        <div className="relative flex-1 min-w-48">
+          <Search className="w-4 h-4 text-text-sub pointer-events-none absolute start-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder={t("Search by name or phone…", "ابحث بالاسم أو الموبايل…")}
+            className="w-full h-10 rounded-xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary ps-9 pe-3 text-xs text-text-ink focus:outline-none focus:border-[#2589f5]"
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { useForgotPasswordMutation } from "@/hooks/queries/useAuth";
 import { normalizePhone } from "@/lib/utils";

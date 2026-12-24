@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import { ChevronsUpDown, LogOut, X } from "lucide-react";
 import Logo from "@/assets/images/Logo.png";
 import {
@@ -150,7 +150,7 @@ export default function DashboardSidebar({
           <p className="text-[10px] text-text-sub leading-relaxed">
             {t(
               "Recordings upload automatically to Cirvo Recordings /",
-              "التسجيلات بترفع تلقائيًا إلى Cirvo Recordings /"
+              "تُرفَع التسجيلات تلقائيًا إلى Cirvo Recordings /"
             )}{" "}
             {orgName}.
           </p>

@@ -19,6 +19,7 @@ import {
   timeRangeLabel,
 } from "@/lib/scheduleMapping";
 import { monthRange } from "@/lib/attendanceMapping";
+import { HomeSkeleton } from "@/components/dashboard/skeletons";
 
 export default function StudentHome() {
   const { t, language } = useSettings();
@@ -129,13 +130,17 @@ export default function StudentHome() {
     ? `${hour < 12 ? "صباح الخير" : hour < 17 ? "مساء الخير" : "مساء النور"}${firstName ? ` يا ${firstName}` : ""}`
     : `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}${firstName ? `, ${firstName}` : ""}`;
 
+  if (meQuery.isLoading || todaySessionsQuery.isLoading) {
+    return <HomeSkeleton />;
+  }
+
   return (
     <div className="w-full space-y-6 p-4 sm:p-6 lg:p-8 min-w-0">
       <HomeGreeting
         title={greetingTitle}
         subtitle={t(
           `You have ${scheduleToday.length} session(s) today.`,
-          `عندك ${scheduleToday.length} جلسة النهاردة.`,
+          `لديك ${scheduleToday.length} جلسة اليوم.`,
         )}
       />
 
@@ -155,8 +160,8 @@ export default function StudentHome() {
         />
       ) : (
         <NextSessionBanner
-          eyebrow={t("No sessions left today", "مفيش جلسات تانية النهاردة")}
-          title={t("You're all done for today", "خلصت جلساتك النهاردة")}
+          eyebrow={t("No sessions left today", "لا توجد جلسات أخرى اليوم")}
+          title={t("You're all done for today", "انتهت جلساتك اليوم")}
           meta={t("Check your full schedule", "شوف جدولك الكامل")}
           actions={
             <Btn
@@ -183,7 +188,7 @@ export default function StudentHome() {
         >
           {scheduleToday.length === 0 ? (
             <p className="py-8 text-center text-sm text-text-sub">
-              {t("No sessions scheduled for today.", "مفيش جلسات مجدولة النهاردة.")}
+              {t("No sessions scheduled for today.", "لا توجد جلسات مجدولة اليوم.")}
             </p>
           ) : (
             <div className="space-y-3">
@@ -222,7 +227,7 @@ export default function StudentHome() {
         >
           {newRecordings.length === 0 ? (
             <p className="py-8 text-center text-sm text-text-sub">
-              {t("No recordings yet.", "مفيش تسجيلات لسه.")}
+              {t("No recordings yet.", "لا توجد تسجيلات بعد.")}
             </p>
           ) : (
             <ul className="space-y-2.5">

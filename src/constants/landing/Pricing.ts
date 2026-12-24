@@ -19,7 +19,7 @@ export const PRICING_OVERVIEW_DATA: { en: PricingOverviewContent; ar: PricingOve
   ar: {
     heading: "تسعير لكل مقعد، وفوترة بسيطة",
     subheading:
-      "كل خطة بتشمل المكتب الافتراضي والحضور وسجل المراجعة.",
+      "كل خطة تشمل المكتب الافتراضي والحضور وسجل المراجعة.",
     billingOptions: [
       { id: "month" as BillingCycle, label: "شهري" },
       { id: "year" as BillingCycle, label: "سنوي · شهرين مجانًا" },
@@ -326,6 +326,6 @@ export const COMPARE_PLANS_DATA: { en: ComparePlansContent; ar: ComparePlansCont
       },
     ] satisfies ComparisonGroupItem[],
     footnote:
-      "المؤسسة تشمل كل مميزات الأكاديمية. “غير مذكور” يعني إن وصف الخطة الحالي مش بيحدد الميزة دي.",
+      "المؤسسة تشمل كل مميزات الأكاديمية. “غير مذكور” تعني أن وصف الخطة الحالي لا يحدد هذه الميزة.",
   },
 };

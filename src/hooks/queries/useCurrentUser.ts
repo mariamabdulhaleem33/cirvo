@@ -19,12 +19,15 @@ export function useCurrentUserQuery() {
       const activeMembership =
         user.memberships.find((m) => m.status === "active") ??
         user.memberships[0];
+      // Platform admins run the whole platform without any org membership.
+      const platformRole =
+        !activeMembership && user.is_platform_admin ? ("platform" as const) : undefined;
 
       return {
         ...user,
         initials: getInitials(user.name),
         activeMembership,
-        role: activeMembership?.role,
+        role: activeMembership?.role ?? platformRole,
         organizationName: activeMembership?.organization?.name,
         timezone: activeMembership?.organization?.timezone ?? "Africa/Cairo",
       };

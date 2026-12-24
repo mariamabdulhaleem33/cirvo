@@ -69,7 +69,7 @@ const SECURITY_FEATURES_AR: SecurityFeatureItem[] = [
     id: "organization-isolation",
     title: "عزل كامل لكل مؤسسة",
     description:
-      "كل طلب بيتفحص على السيرفر من ناحية المؤسسة. تخمين رقم سجل مش بيظهر أي حاجة.",
+      "يُفحَص كل طلب على الخادم من جهة المؤسسة. تخمين رقم سجل لا يُظهر أي شيء.",
     icon: "lock-key",
     iconBgClass: "bg-[#eef0ff] dark:bg-[#6366f1]/20",
     iconColorClass: "text-[#6366f1] dark:text-[#a5b4fc]",
@@ -78,7 +78,7 @@ const SECURITY_FEATURES_AR: SecurityFeatureItem[] = [
     id: "server-side-permissions",
     title: "صلاحيات على السيرفر",
     description:
-      "إخفاء زرار مش أمان. كل إجراء بيتفحص حسب الدور.",
+      "إخفاء زر ليس أمانًا. يُفحَص كل إجراء حسب الدور.",
     icon: "shield",
     iconBgClass: "bg-[#e8f0fe] dark:bg-[#2563eb]/20",
     iconColorClass: "text-[#2563eb] dark:text-[#8b9aff]",
@@ -87,16 +87,16 @@ const SECURITY_FEATURES_AR: SecurityFeatureItem[] = [
     id: "immutable-audit-log",
     title: "سجل مراجعة غير قابل للتعديل",
     description:
-      "التغييرات على الحضور والأدوار والروابط بتتسجل مع مين وإمتى وليه.",
+      "تُسجَّل التغييرات على الحضور والأدوار والروابط مع بيان مَن ومتى ولماذا.",
     icon: "audit-log",
     iconBgClass: "bg-[#ede9fe] dark:bg-[#7c5dfa]/20",
     iconColorClass: "text-[#7c5dfa] dark:text-[#b7a6ff]",
   },
   {
     id: "drive-recordings",
-    title: "التسجيلات في الـ Drive بتاعك",
+    title: "التسجيلات في Google Drive الخاص بك",
     description:
-      "الملفات بتروح لمجلد مؤسستك، بروابط خاصة افتراضيًا.",
+      "تذهب الملفات إلى مجلد مؤسستك، بروابط خاصة افتراضيًا.",
     icon: "drive",
     iconBgClass: "bg-[#e6f4ea] dark:bg-[#1e8e3e]/20",
     iconColorClass: "text-[#1e8e3e] dark:text-[#4ade80]",
@@ -105,7 +105,7 @@ const SECURITY_FEATURES_AR: SecurityFeatureItem[] = [
     id: "phone-sign-in",
     title: "تسجيل دخول بالموبايل",
     description:
-      "كلمات مرور 12+ حرف وأكواد استعادة SMS لمرة واحدة بتنتهي في 5 دقائق.",
+      "كلمات مرور من 12+ حرفًا ورموز استعادة عبر SMS لمرة واحدة تنتهي صلاحيتها خلال 5 دقائق.",
     icon: "phone",
     iconBgClass: "bg-[#fef3e6] dark:bg-[#c26a1a]/20",
     iconColorClass: "text-[#c26a1a] dark:text-[#f5a45f]",
@@ -114,7 +114,7 @@ const SECURITY_FEATURES_AR: SecurityFeatureItem[] = [
     id: "retention-policies",
     title: "سياسات الاحتفاظ",
     description:
-      "اختار البيانات بتفضل قد إيه؛ بتتمسح تلقائيًا وبتتسجل.",
+      "اختر مدة بقاء البيانات؛ تُحذف تلقائيًا ويُسجَّل حذفها.",
     icon: "retention",
     iconBgClass: "bg-[#fdecea] dark:bg-[#d93025]/20",
     iconColorClass: "text-[#d93025] dark:text-[#f28b82]",
@@ -131,9 +131,9 @@ export const SECURITY_HERO_DATA: { en: SecurityHeroContent; ar: SecurityHeroCont
   },
   ar: {
     pill: "الأمان والخصوصية",
-    title: "بياناتك بتفضل بتاعتك",
+    title: "تظل بياناتك ملكًا لك",
     subtitle:
-      "مبني من أول يوم على عزل المؤسسات وصلاحيات السيرفر وسجل مراجعة محدش يقدر يعدله.",
+      "مبني منذ اليوم الأول على عزل المؤسسات وصلاحيات الخادم وسجل مراجعة لا يمكن لأحد تعديله.",
     features: SECURITY_FEATURES_AR,
   },
 };
@@ -181,14 +181,14 @@ export const HOW_WE_PROTECT_DATA: { en: HowWeProtectContent; ar: HowWeProtectCon
     },
   },
   ar: {
-    heading: "إزاي بنحمي البيانات",
+    heading: "كيف نحمي البيانات",
     columns: [
       {
         id: "encryption-and-auth",
         items: [
           "تشفير أثناء النقل (TLS 1.2+) وأثناء التخزين",
-          "كلمات المرور متخزنة بتجزئة قوية، مش كنص أبدًا",
-          "الجلسات بتتلغي على كل الأجهزة عند تغيير كلمة المرور",
+          "كلمات المرور مخزَّنة بتجزئة قوية، وليست كنص صريح أبدًا",
+          "تُلغى الجلسات على جميع الأجهزة عند تغيير كلمة المرور",
         ],
       },
       {
@@ -196,7 +196,7 @@ export const HOW_WE_PROTECT_DATA: { en: HowWeProtectContent; ar: HowWeProtectCon
         items: [
           "رسالة خطأ واحدة سواء الرقم غلط أو كلمة المرور غلط",
           "حدود للمحاولات لكل رقم ولكل جهاز",
-          "أي وصول من فريق العمل لبيانات العملاء بيتسجل",
+          "يُسجَّل أي وصول من فريق العمل إلى بيانات العملاء",
         ],
       },
     ] satisfies SecurityChecklistColumn[],
@@ -273,7 +273,7 @@ export const CONTACT_PAGE_DATA: { en: ContactPageContent; ar: ContactPageContent
   },
   ar: {
     pill: "تواصل معنا",
-    title: "عايز تجرب سيرفو مع فريقك؟ كلمنا",
+    title: "هل تريد تجربة سيرفو مع فريقك؟ تواصل معنا",
     subtitle:
       "بنرد خلال يوم عمل واحد. محتاج ديمو لايف؟ هنحجز معاد معاك.",
     formTitle: "ابعتلنا رسالة",

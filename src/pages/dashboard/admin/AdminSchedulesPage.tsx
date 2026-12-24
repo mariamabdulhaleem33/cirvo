@@ -14,6 +14,7 @@ import type {
   ScheduleEvent,
 } from "@/types/dashboard/schedules";
 import { useSettings } from "@/context/SettingsContext";
+import { TablePageSkeleton } from "@/components/dashboard/skeletons";
 
 const AUDIENCE_TABS: { key: ScheduleAudience; label: string }[] = [
   { key: "everyone", label: "Everyone" },
@@ -73,12 +74,16 @@ export default function AdminSchedulesPage() {
       queryClient.invalidateQueries({ queryKey: ["scheduled-sessions"] });
       queryClient.invalidateQueries({ queryKey: ["schedules"] });
     },
-    onError: () => toast.error(t("Couldn't create the schedule.", "مقدرناش نعمل الجدول.")),
+    onError: () => toast.error(t("Couldn't create the schedule.", "تعذّر إنشاء الجدول.")),
   });
 
   const handleCreateSchedule = (payload: NewSchedulePayload) => {
     createMutation.mutate(payload);
   };
+
+  if (sessionsQuery.isLoading) {
+    return <TablePageSkeleton />;
+  }
 
   return (
     <section className="space-y-6">

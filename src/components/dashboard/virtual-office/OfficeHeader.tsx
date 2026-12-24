@@ -26,7 +26,7 @@ export default function OfficeHeader({
           {workspaceName} ·{" "}
           {t(
             "walk into any room to join its meeting",
-            "ادخل أي غرفة عشان تنضم للاجتماع بتاعها",
+            "ادخل أي غرفة لتنضم إلى اجتماعها",
           )}
         </p>
       </div>

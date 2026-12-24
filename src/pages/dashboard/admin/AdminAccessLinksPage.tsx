@@ -14,6 +14,7 @@ import type {
 } from "@/types/dashboard/admin/accessLinks";
 import Btn from "@/components/ui/Btn";
 import { useSettings } from "@/context/SettingsContext";
+import { TablePageSkeleton } from "@/components/dashboard/skeletons";
 
 export default function AdminAccessLinksPage() {
   const { t } = useSettings();
@@ -81,7 +82,7 @@ export default function AdminAccessLinksPage() {
       toast.success(t("Link revoked", "اتلغى الرابط"));
       invalidate();
     },
-    onError: () => toast.error(t("Couldn't revoke the link.", "مقدرناش نلغي الرابط.")),
+    onError: () => toast.error(t("Couldn't revoke the link.", "تعذّر إلغاء الرابط.")),
   });
 
   const createMutation = useMutation({
@@ -107,11 +108,15 @@ export default function AdminAccessLinksPage() {
       toast.success(t("Link created", "اتعمل الرابط"));
       invalidate();
     },
-    onError: () => toast.error(t("Couldn't create the link.", "مقدرناش نعمل الرابط.")),
+    onError: () => toast.error(t("Couldn't create the link.", "تعذّر إنشاء الرابط.")),
   });
 
   const handleRevoke = (id: string) => revokeMutation.mutate(id);
   const handleCreate = (payload: CreateAccessLinkPayload) => createMutation.mutate(payload);
+
+  if (linksQuery.isLoading) {
+    return <TablePageSkeleton />;
+  }
 
   return (
     <section className="space-y-6">

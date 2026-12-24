@@ -140,9 +140,12 @@ export function useLogoutMutation() {
     },
     onSettled: async () => {
       clearSavedOrgId();
-      await queryClient.cancelQueries({ queryKey: AUTH_QUERY_KEYS.all });
-      queryClient.setQueryData(AUTH_QUERY_KEYS.me, null);
-      queryClient.removeQueries({ queryKey: AUTH_QUERY_KEYS.all });
+      // Wipe EVERYTHING: the current-user query lives under ["current-user"],
+      // and org data must not leak into the next account on this browser.
+      // (Previously only ["auth"] was cleared, so GuestRoute kept seeing the
+      // cached user and bounced you back to the dashboard until a refresh.)
+      await queryClient.cancelQueries();
+      queryClient.clear();
     },
   });
 }

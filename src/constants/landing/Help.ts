@@ -144,9 +144,9 @@ export const HELP_HERO_DATA: { en: HelpHeroContent; ar: HelpHeroContent } = {
   },
   ar: {
     pill: "مركز المساعدة",
-    title: "إزاي نقدر نساعدك؟",
+    title: "كيف يمكننا مساعدتك؟",
     subtitle: "ابحث في الأدلة أو اختار موضوع من تحت.",
-    searchPlaceholder: "إزاي أغير فترة السماح؟",
+    searchPlaceholder: "كيف أغيّر فترة السماح؟",
     categories: HELP_CATEGORIES_AR,
   },
 };
@@ -214,17 +214,17 @@ export const MOST_READ_HELP_DATA: { en: MostReadHelpContent; ar: MostReadHelpCon
     articles: [
       {
         id: "counted-lateness",
-        title: "إزاي بيتحسب التأخير المحسوب؟",
+        title: "كيف يُحتسب التأخير المحسوب؟",
         categoryId: "attendance-lateness",
         summary:
-          "وقت تسجيل الدخول بيتقارن ببداية الجلسة زائد فترة السماح بتاعة مساحة عملك.",
+          "يُقارَن وقت تسجيل الدخول ببداية الجلسة مضافًا إليها فترة السماح الخاصة بمساحة عملك.",
       },
       {
         id: "pending-review-status",
-        title: "ليه طالب بيظهر “قيد المراجعة”؟",
+        title: "لماذا يظهر طالب بحالة “قيد المراجعة”؟",
         categoryId: "attendance-lateness",
         summary:
-          "انقطاع الشبكة أو الانضمام المتأخر أو التعديلات اليدوية بتفعّل علامة مراجعة قبل التصدير النهائي.",
+          "يُفعِّل انقطاع الشبكة أو الانضمام المتأخر أو التعديلات اليدوية علامة مراجعة قبل التصدير النهائي.",
       },
       {
         id: "connect-google-drive",
@@ -245,12 +245,12 @@ export const MOST_READ_HELP_DATA: { en: MostReadHelpContent; ar: MostReadHelpCon
         title: "طالب نسي كلمة المرور",
         categoryId: "account-billing",
         summary:
-          "استخدم كود الاستعادة SMS لمرة واحدة (بينتهي في 5 دقائق) أو اطلب من الأدمن تفعيل إعادة التعيين.",
+          "استخدم رمز الاستعادة عبر SMS لمرة واحدة (تنتهي صلاحيته خلال 5 دقائق) أو اطلب من المسؤول تفعيل إعادة التعيين.",
       },
     ] satisfies MostReadArticleItem[],
     supportBanner: {
-      title: "لسه محتاج مساعدة؟",
-      description: "الدعم بيرد خلال ساعات العمل.",
+      title: "ما زلت بحاجة إلى مساعدة؟",
+      description: "يرد فريق الدعم خلال ساعات العمل.",
       ctaLabel: "تواصل مع الدعم",
       ctaTo: "/security/contact",
     },

@@ -7,6 +7,7 @@ import type { AttendanceKpiItem } from "@/types/dashboard/attendance";
 import { useSettings } from "@/context/SettingsContext";
 import { useAttendanceQuery } from "@/hooks/queries/useOrgQueries";
 import { buildMonthAttendance, monthRange } from "@/lib/attendanceMapping";
+import { TablePageSkeleton } from "@/components/dashboard/skeletons";
 
 export default function MentorAttendancePage() {
   const { t, language } = useSettings();
@@ -56,6 +57,10 @@ export default function MentorAttendancePage() {
     ],
     [data, t, language],
   );
+
+  if (attendanceQuery.isLoading) {
+    return <TablePageSkeleton />;
+  }
 
   return (
     <section className="space-y-6 min-w-0">
