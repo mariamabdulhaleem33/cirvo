@@ -21,16 +21,6 @@ interface DashboardTopbarProps {
   onOpenSidebar?: () => void;
 }
 
-function formatTodayDate(language: string, timeZone?: string): string {
-  return new Intl.DateTimeFormat(language === "ar" ? "ar-EG" : "en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: timeZone || "Africa/Cairo",
-  }).format(new Date());
-}
-
 export default function DashboardTopbar({
   role,
   searchValue = "",
