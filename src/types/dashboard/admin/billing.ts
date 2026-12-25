@@ -5,7 +5,7 @@ export interface UsageMetric {
   percentage: number;
 }
 
-export type InvoiceStatus = "trial" | "paid" | "open";
+export type InvoiceStatus = "trial" | "open" | "paid" | "other";
 
 export interface InvoiceRecord {
   id: string;
@@ -13,5 +13,8 @@ export interface InvoiceRecord {
   planTransition: string;
   amount: string;
   status: InvoiceStatus;
+  /** Raw status from the API, shown as-is when it isn't a known status. */
+  statusRaw?: string;
+  payable?: boolean;
   pdfUrl?: string;
 }

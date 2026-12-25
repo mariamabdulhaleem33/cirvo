@@ -295,11 +295,26 @@ export interface ApiPlan {
 export interface ApiInvoice {
   id: string;
   number?: string;
+  kind?: string;
   status?: string;
-  total?: number;
+  plan?: string;
+  from_plan?: string | null;
+  interval?: string | null;
+  seats?: number;
+  subtotal?: number;
+  credit?: number;
+  /** Amount in the smallest currency unit (cents). */
+  amount?: number;
   currency?: string;
+  period_start?: string | null;
+  period_end?: string | null;
+  due_at?: string | null;
+  paid_at?: string | null;
+  payable?: boolean;
+  last_error?: string | null;
+  created_at?: string;
+  total?: number;
   issued_at?: string;
-  due_at?: string;
   [key: string]: unknown;
 }
 

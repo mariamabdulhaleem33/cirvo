@@ -3,19 +3,61 @@ import type { ApiData, ApiInvoice, ApiMessage, ApiPlan } from "@/types/api";
 
 /** Plans, billing, invoices, Google Drive/Calendar integrations, public site. */
 
-export interface BillingState {
-  plan?: ApiPlan | null;
+export interface BillingUsageEntry {
+  used?: number;
+  limit?: number | null;
+}
+
+export interface BillingSubscription {
+  plan?: string;
+  plan_name?: string;
   status?: string;
-  seats?: number;
   interval?: string;
-  renews_at?: string | null;
-  [key: string]: unknown;
+  seats?: number;
+  trial_ends_at?: string | null;
+  current_period_start?: string | null;
+  current_period_end?: string | null;
+  grace_ends_at?: string | null;
+  cancel_at_period_end?: boolean;
+  /** Price per seat in the smallest currency unit (cents). */
+  price_per_seat?: number;
+  card?: { brand?: string; last4?: string } | null;
+}
+
+export interface BillingPlanOption {
+  key: string;
+  name: string;
+  price_per_seat?: { month?: number; year?: number };
+  limits?: {
+    seats?: number | null;
+    workspaces?: number | null;
+    rooms?: number | null;
+    storage_gb?: number | null;
+    guest_minutes?: number | null;
+  };
+  features?: string[];
+}
+
+export interface BillingState {
+  subscription?: BillingSubscription | null;
+  usage?: {
+    seats?: BillingUsageEntry;
+    workspaces?: BillingUsageEntry;
+    rooms?: BillingUsageEntry;
+    storage_bytes?: BillingUsageEntry;
+    guest_minutes?: BillingUsageEntry;
+  };
+  plans?: BillingPlanOption[];
+  currency?: string;
+  yearly_months?: number;
+  payments_enabled?: boolean;
 }
 
 export interface CheckoutPayload {
   plan: string;
   interval: "month" | "year";
   seats: number;
+  return_path?: string;
 }
 
 export const plansService = {
