@@ -322,7 +322,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
       active = false;
       window.clearInterval(timer);
     };
-  }, [resolvedWorkspace, currentUserMember.id, remoteStreams, t]);
+  }, [resolvedWorkspace, currentUserMember.id, remoteStreams, role, t]);
 
   const members = useMemo<OfficeOnlineMember[]>(() => {
     const others = remoteMembers.filter((m) => m.id !== currentUserMember.id);
