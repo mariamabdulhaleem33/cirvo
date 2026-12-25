@@ -181,12 +181,11 @@ export function useLiveKitMedia({
     }
     await room.localParticipant.setMicrophoneEnabled(next);
     setMicOn(next);
-    setMediaError(null);
   }, []);
 
   const toggleCamera = useCallback(async () => {
     const room = roomRef.current;
-    if (!room?.isConnected) throw new Error("The meeting is not connected yet.");
+    if (room?.state !== ConnectionState.Connected) throw new Error("The meeting is not connected yet.");
     const next = !room.localParticipant.isCameraEnabled;
     await room.localParticipant.setCameraEnabled(next);
     syncLocalStreams(room);
@@ -195,7 +194,7 @@ export function useLiveKitMedia({
 
   const toggleScreenShare = useCallback(async () => {
     const room = roomRef.current;
-    if (!room?.isConnected) throw new Error("The meeting is not connected yet.");
+    if (room?.state !== ConnectionState.Connected) throw new Error("The meeting is not connected yet.");
     const next = !room.localParticipant.isScreenShareEnabled;
     await room.localParticipant.setScreenShareEnabled(next);
     syncLocalStreams(room);
