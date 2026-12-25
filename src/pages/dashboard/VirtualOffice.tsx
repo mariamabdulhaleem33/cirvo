@@ -178,6 +178,8 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
     screenStream,
     remoteStreams,
     remoteScreenStreams,
+    remoteSpeakingIds,
+    remoteMicIds,
     mediaError,
     toggleMic,
     toggleCamera,
@@ -420,9 +422,16 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
   }, [resolvedWorkspace, currentUserMember.id, remoteStreams, role, t]);
 
   const members = useMemo<OfficeOnlineMember[]>(() => {
-    const others = remoteMembers.filter((m) => m.id !== currentUserMember.id);
+    const others = remoteMembers
+      .filter((member) => member.id !== currentUserMember.id)
+      .map((member) => ({
+        ...member,
+        isSpeaking: remoteSpeakingIds.includes(member.id),
+        hasMicOn: remoteMicIds.includes(member.id) || Boolean(member.hasMicOn),
+        hasCameraOn: Boolean(remoteStreams[member.id]) || Boolean(member.hasCameraOn),
+      }));
     return [currentUserMember, ...others];
-  }, [currentUserMember, remoteMembers]);
+  }, [currentUserMember, remoteMembers, remoteSpeakingIds, remoteMicIds, remoteStreams]);
 
   const handleRoomChange = useCallback(
     (nextRoomId: string | null) => {
