@@ -31,6 +31,10 @@ interface MeetingPanelProps {
   screenStream: MediaStream | null;
   remoteStreams?: Record<string, MediaStream>;
   remoteScreenStreams?: Record<string, MediaStream>;
+  canModerate?: boolean;
+  onMuteParticipant?: (participant: OfficeOnlineMember) => void;
+  onDisableParticipantScreenShare?: (participant: OfficeOnlineMember) => void;
+  onLowerParticipantHand?: (participant: OfficeOnlineMember) => void;
   onLeaveMeeting: () => void;
   onToggleMic: () => void;
   onToggleCamera: () => void;
@@ -73,12 +77,20 @@ function ParticipantTile({
   big,
   youLabel,
   roleLabel,
+  canModerate,
+  onMuteParticipant,
+  onDisableParticipantScreenShare,
+  onLowerParticipantHand,
 }: {
   p: OfficeOnlineMember;
   state: TileState;
   big: boolean;
   youLabel: string;
   roleLabel: string;
+  canModerate: boolean;
+  onMuteParticipant?: (participant: OfficeOnlineMember) => void;
+  onDisableParticipantScreenShare?: (participant: OfficeOnlineMember) => void;
+  onLowerParticipantHand?: (participant: OfficeOnlineMember) => void;
 }) {
   const speaking = p.isSpeaking ?? false;
   const micOn = p.isCurrentUser ? state.isMicOn : (p.hasMicOn ?? false);
@@ -188,6 +200,13 @@ function ParticipantTile({
           )}
         </span>
       </div>
+      {canModerate && !p.isCurrentUser && (
+        <div className="flex items-center justify-center gap-1.5 pb-2 px-2">
+          <button type="button" onClick={() => onMuteParticipant?.(p)} title={t("Mute participant", "كتم المشارك")} className="rounded-md bg-white/10 hover:bg-rose-500/25 px-2 py-1 text-[9px] text-white/80">Mute</button>
+          <button type="button" onClick={() => onDisableParticipantScreenShare?.(p)} title={t("Stop screen sharing permission", "إيقاف صلاحية مشاركة الشاشة")} className="rounded-md bg-white/10 hover:bg-sky-500/25 px-2 py-1 text-[9px] text-white/80">Stop share</button>
+          {handUp && <button type="button" onClick={() => onLowerParticipantHand?.(p)} title={t("Lower hand", "إنزال اليد")} className="rounded-md bg-amber-400/20 hover:bg-amber-400/30 px-2 py-1 text-[9px] text-amber-200">Lower hand</button>}
+        </div>
+      )}
     </div>
   );
 }
@@ -203,6 +222,10 @@ export default function MeetingPanel({
   screenStream,
   remoteStreams = {},
   remoteScreenStreams = {},
+  canModerate = false,
+  onMuteParticipant,
+  onDisableParticipantScreenShare,
+  onLowerParticipantHand,
   onLeaveMeeting,
   onToggleMic,
   onToggleCamera,
@@ -406,6 +429,10 @@ export default function MeetingPanel({
                   big
                   youLabel={t("You", "أنت")}
                   roleLabel={ROLE_LABELS[language][p.role] ?? p.role}
+                  canModerate={canModerate}
+                  onMuteParticipant={onMuteParticipant}
+                  onDisableParticipantScreenShare={onDisableParticipantScreenShare}
+                  onLowerParticipantHand={onLowerParticipantHand}
                 />
               ))}
             </div>
@@ -497,6 +524,10 @@ export default function MeetingPanel({
               big={false}
               youLabel={t("You", "أنت")}
               roleLabel={ROLE_LABELS[language][p.role] ?? p.role}
+              canModerate={canModerate}
+              onMuteParticipant={onMuteParticipant}
+              onDisableParticipantScreenShare={onDisableParticipantScreenShare}
+              onLowerParticipantHand={onLowerParticipantHand}
             />
           ))}
         </div>
