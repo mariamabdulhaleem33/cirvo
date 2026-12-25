@@ -1,4 +1,5 @@
 export type RecordingUploadStatus =
+  | "recording"
   | "uploaded"
   | "uploading"
   | "retrying"

@@ -8,12 +8,15 @@ interface RecordingsTableProps {
   items: RecordingItem[];
   onRetryUpload: (id: string) => void;
   onOpenInDrive: (item: RecordingItem) => void;
+  /** Retry is admin-only on the API — hide it for mentors/students. */
+  canManage?: boolean;
 }
 
 export default function RecordingsTable({
   items,
   onRetryUpload,
   onOpenInDrive,
+  canManage = false,
 }: RecordingsTableProps) {
   const { t } = useSettings();
 
@@ -73,7 +76,7 @@ export default function RecordingsTable({
                     />
                   )}
 
-                  {item.status === "failed" && (
+                  {item.status === "failed" && canManage && (
                     <Btn
                       type="main"
                       label={t("Retry upload", "إعادة الرفع")}

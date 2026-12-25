@@ -117,7 +117,7 @@ export default function StudentHome() {
         const durMin = Math.round(durSec / 60);
         return {
           id: r.id,
-          title: r.room?.name ?? (raw.title as string | undefined) ?? "Recording",
+          title: r.room_name ?? (raw.title as string | undefined) ?? "Recording",
           duration: durMin > 0 ? (language === "ar" ? `${durMin} د` : `${durMin} min`) : "—",
           href: "/student/recordings",
         };

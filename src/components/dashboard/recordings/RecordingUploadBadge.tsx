@@ -8,6 +8,15 @@ export default function RecordingUploadBadge({
 }) {
   const { t } = useSettings();
 
+  if (item.status === "recording") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fef2f2] px-2.5 py-1 text-xs font-medium text-[#dc2626]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#ef4444] animate-pulse" />
+        {t("Recording", "جارٍ التسجيل")}
+      </span>
+    );
+  }
+
   if (item.status === "uploaded") {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf5] px-2.5 py-1 text-xs font-medium text-[#059669]">

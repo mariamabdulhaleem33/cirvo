@@ -167,12 +167,27 @@ export interface ApiScheduledSession {
 
 export interface ApiRecording {
   id: string;
+  workspace_id?: string;
+  room_id?: string;
+  /** Flat room name (the real API field — not a nested room object). */
+  room_name?: string;
+  started_by?: { membership_id?: string; name?: string } | null;
+  /** recording | ready | failed */
   status?: string;
-  upload_status?: string;
-  room?: ApiRoom | null;
-  workspace?: ApiWorkspace | null;
-  recorded_at?: string;
-  duration_seconds?: number;
+  started_at?: string;
+  ended_at?: string | null;
+  size_bytes?: number | null;
+  duration_seconds?: number | null;
+  /** pending | uploading | uploaded | retrying | failed; null while recording */
+  upload_status?: string | null;
+  upload_attempts?: number;
+  /** Bytes confirmed by Drive (NOT a percentage). */
+  upload_progress?: number | null;
+  next_attempt_at?: string | null;
+  last_error?: string | null;
+  drive_file_id?: string | null;
+  drive_url?: string | null;
+  uploaded_at?: string | null;
   [key: string]: unknown;
 }
 
