@@ -97,7 +97,6 @@ export function useLiveKitMedia({
         }
       })
       .on(RoomEvent.TrackUnsubscribed, removeRemoteTrack)
-      .on(RoomEvent.TrackUnpublished, removeRemoteTrack)
       .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
         setMicSpeaking(speakers.some((speaker) => speaker.identity === room.localParticipant.identity));
       })
