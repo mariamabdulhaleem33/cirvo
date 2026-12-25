@@ -100,10 +100,11 @@ export const liveOfficeService = {
       ),
     );
   },
-  mediaToken(orgId: string, workspaceId: string) {
+  mediaToken(orgId: string, workspaceId: string, roomId: string | null = null) {
     return reqCsrf(() =>
       apiClient.post<ApiData<TokenResponse>>(
         `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/media-token`,
+        { room_id: roomId },
       ),
     );
   },
@@ -221,7 +222,7 @@ export const presenceService = {
   update(
     orgId: string,
     connectionId: string,
-    action: "join" | "leave",
+    action: "join" | "heartbeat" | "leave" | "break_start" | "break_end",
     place?: string | null,
   ) {
     return reqCsrf(() =>
