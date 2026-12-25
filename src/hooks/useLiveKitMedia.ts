@@ -172,33 +172,60 @@ export function useLiveKitMedia({
 
   const toggleMic = useCallback(async () => {
     const room = roomRef.current;
-    if (room?.state !== ConnectionState.Connected) throw new Error("The meeting is not connected yet.");
+    if (room?.state !== ConnectionState.Connected) {
+      setMediaError("The meeting is still connecting. Try again in a moment.");
+      return;
+    }
     const next = !room.localParticipant.isMicrophoneEnabled;
+    let playbackBlocked = false;
     try {
       await room.startAudio();
     } catch {
-      setMediaError("Click the page to allow meeting audio playback.");
+      playbackBlocked = true;
     }
-    await room.localParticipant.setMicrophoneEnabled(next);
-    setMicOn(next);
+    try {
+      await room.localParticipant.setMicrophoneEnabled(next);
+      setMicOn(next);
+      if (playbackBlocked) {
+        setMediaError("Click the page to allow meeting audio playback.");
+      } else {
+        setMediaError(null);
+      }
+    } catch (error) {
+      setMediaError(error instanceof Error ? error.message : "Could not change microphone state.");
+    }
   }, []);
 
   const toggleCamera = useCallback(async () => {
     const room = roomRef.current;
-    if (room?.state !== ConnectionState.Connected) throw new Error("The meeting is not connected yet.");
+    if (room?.state !== ConnectionState.Connected) {
+      setMediaError("The meeting is still connecting. Try again in a moment.");
+      return;
+    }
     const next = !room.localParticipant.isCameraEnabled;
-    await room.localParticipant.setCameraEnabled(next);
-    syncLocalStreams(room);
-    setMediaError(null);
+    try {
+      await room.localParticipant.setCameraEnabled(next);
+      syncLocalStreams(room);
+      setMediaError(null);
+    } catch (error) {
+      setMediaError(error instanceof Error ? error.message : "Could not change camera state.");
+    }
   }, [syncLocalStreams]);
 
   const toggleScreenShare = useCallback(async () => {
     const room = roomRef.current;
-    if (room?.state !== ConnectionState.Connected) throw new Error("The meeting is not connected yet.");
+    if (room?.state !== ConnectionState.Connected) {
+      setMediaError("The meeting is still connecting. Try again in a moment.");
+      return;
+    }
     const next = !room.localParticipant.isScreenShareEnabled;
-    await room.localParticipant.setScreenShareEnabled(next);
-    syncLocalStreams(room);
-    setMediaError(null);
+    try {
+      await room.localParticipant.setScreenShareEnabled(next);
+      syncLocalStreams(room);
+      setMediaError(null);
+    } catch (error) {
+      setMediaError(error instanceof Error ? error.message : "Could not change screen sharing state.");
+    }
   }, [syncLocalStreams]);
 
   return {
