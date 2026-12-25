@@ -31,7 +31,7 @@ function buildGrid(): boolean[] {
       const cx = col * CELL + CELL / 2;
       const cy = row * CELL + CELL / 2;
       walkGrid[row * COLS + col] =
-        isWalkable(cx, cy, GRID_RADIUS) || isWalkable(cx, cy, 8);
+        isWalkable(cx, cy, GRID_RADIUS);
     }
   }
   return walkGrid;
