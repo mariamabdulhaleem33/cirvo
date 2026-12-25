@@ -14,7 +14,7 @@ import { useVirtualOfficeWorld } from "@/hooks/useVirtualOfficeWorld";
 import { roomAt } from "@/lib/officeWalk";
 import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
 import { getSavedOrgId } from "@/lib/auth";
-import { workspacesService } from "@/services/workspaces.service";
+import { liveOfficeService, workspacesService } from "@/services/workspaces.service";
 import type { ApiRoom } from "@/types/api";
 import type { OfficeOnlineMember } from "@/types/dashboard/virtualOffice";
 
@@ -622,7 +622,23 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
             }}
             onToggleMic={toggleMic}
             onToggleCamera={toggleCamera}
-            onToggleHand={() => setIsHandRaised((prev) => !prev)}
+            onToggleHand={async () => {
+              if (!joinedRoom || !activeBackendRoomId || !resolvedWorkspace?.id) return;
+              const nextRaised = !isHandRaised;
+              try {
+                const orgId = getSavedOrgId();
+                if (role === "guest") {
+                  await liveOfficeService.guestRaiseHand(resolvedWorkspace.id, activeBackendRoomId, nextRaised);
+                } else if (orgId) {
+                  await liveOfficeService.raiseHand(orgId, resolvedWorkspace.id, activeBackendRoomId, nextRaised);
+                } else {
+                  throw new Error("Organization session is unavailable.");
+                }
+                setIsHandRaised(nextRaised);
+              } catch {
+                toast.error(t("Could not update your raised hand.", "تعذر تحديث حالة رفع اليد."));
+              }
+            }}
             onToggleScreenShare={toggleScreenShare}
             expanded={panelExpanded}
             onToggleExpanded={setPanelExpanded}
