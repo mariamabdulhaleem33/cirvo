@@ -99,7 +99,9 @@ function runAStar(
   const goal = nearestWalkable(tx, ty);
   const startIdx = start.row * COLS + start.col;
   const goalIdx = goal.row * COLS + goal.col;
-  if (startIdx === goalIdx) return [{ x: tx, y: ty }];
+  if (startIdx === goalIdx) {
+    return isWalkable(tx, ty, GRID_RADIUS) ? [{ x: tx, y: ty }] : null;
+  }
 
   const gScore = new Float32Array(COLS * ROWS).fill(Infinity);
   const cameFrom = new Int32Array(COLS * ROWS).fill(-1);
@@ -227,14 +229,11 @@ export function findPath(
   let cy = sy;
   for (const wp of waypoints) {
     const seg = runAStar(cx, cy, wp.x, wp.y);
-    if (seg && seg.length > 0) {
-      combined.push(...seg);
-    } else {
-      combined.push(wp);
-    }
-    cx = wp.x;
-    cy = wp.y;
+    if (!seg || seg.length === 0) return [];
+    combined.push(...seg);
+    cx = seg[seg.length - 1].x;
+    cy = seg[seg.length - 1].y;
   }
 
-  return combined;
+  return combined.length > 0 && lineWalkable(cx, cy, tx, ty) ? combined : [];
 }
