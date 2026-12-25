@@ -57,6 +57,9 @@ export function useLiveKitMedia({
       setScreenStream(null);
       setRemoteStreams({});
       setRemoteScreenStreams({});
+      setRemoteSpeakingIds([]);
+      setRemoteMicIds([]);
+      setMicSpeaking(false);
       return;
     }
 
@@ -172,6 +175,7 @@ export function useLiveKitMedia({
         setScreenStream(null);
         setRemoteStreams({});
         setRemoteScreenStreams({});
+        setMicSpeaking(false);
         setRemoteSpeakingIds([]);
         setRemoteMicIds([]);
       });
