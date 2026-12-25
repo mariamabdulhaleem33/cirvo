@@ -549,26 +549,26 @@ export default function VirtualOfficeViewport({
           st.tx = st.x;
           st.ty = st.y;
           st.retargetAt = Number.POSITIVE_INFINITY;
-          continue;
-        }
-        if (now >= st.retargetAt) {
-          const np = randomPointInRoom(m.roomId);
-          st.tx = np.x;
-          st.ty = np.y;
-          st.retargetAt = now + 2600 + Math.random() * 4200;
-        }
-        const dx = st.tx - st.x;
-        const dy = st.ty - st.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 4) {
-          const step = Math.min(dist, NPC_SPEED * dt);
-          const nx = st.x + (dx / dist) * step;
-          const ny = st.y + (dy / dist) * step;
-          if (isWalkable(nx, ny, PLAYER_RADIUS)) {
-            st.x = nx;
-            st.y = ny;
-          } else {
-            st.retargetAt = 0;
+        } else {
+          if (now >= st.retargetAt) {
+            const np = randomPointInRoom(m.roomId);
+            st.tx = np.x;
+            st.ty = np.y;
+            st.retargetAt = now + 2600 + Math.random() * 4200;
+          }
+          const dx = st.tx - st.x;
+          const dy = st.ty - st.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 4) {
+            const step = Math.min(dist, NPC_SPEED * dt);
+            const nx = st.x + (dx / dist) * step;
+            const ny = st.y + (dy / dist) * step;
+            if (isWalkable(nx, ny, PLAYER_RADIUS)) {
+              st.x = nx;
+              st.y = ny;
+            } else {
+              st.retargetAt = 0;
+            }
           }
         }
       }
