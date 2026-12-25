@@ -187,7 +187,14 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
           initials: initialsOf(name) || "ع",
           role: memberRole,
           roomId: roomAt(player.x, player.y) ?? "",
-          avatarBg: avatarColorOf(player.id),
+          avatarBg: avatarColorOf(
+            player.id,
+            player.avatar && typeof player.avatar === "object" &&
+              "color" in player.avatar &&
+              typeof player.avatar.color === "string"
+              ? player.avatar.color
+              : undefined,
+          ),
           avatarColor: "#ffffff",
           isCurrentUser: false,
         };
