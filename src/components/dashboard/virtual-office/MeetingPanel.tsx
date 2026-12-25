@@ -27,9 +27,15 @@ interface MeetingPanelProps {
   isCameraOn: boolean;
   isHandRaised: boolean;
   isScreenSharing: boolean;
+  mediaConnected?: boolean;
   cameraStream: MediaStream | null;
   screenStream: MediaStream | null;
   remoteStreams?: Record<string, MediaStream>;
+  remoteScreenStreams?: Record<string, MediaStream>;
+  canModerate?: boolean;
+  onMuteParticipant?: (participant: OfficeOnlineMember) => void;
+  onDisableParticipantScreenShare?: (participant: OfficeOnlineMember) => void;
+  onLowerParticipantHand?: (participant: OfficeOnlineMember) => void;
   onLeaveMeeting: () => void;
   onToggleMic: () => void;
   onToggleCamera: () => void;
@@ -72,13 +78,22 @@ function ParticipantTile({
   big,
   youLabel,
   roleLabel,
+  canModerate,
+  onMuteParticipant,
+  onDisableParticipantScreenShare,
+  onLowerParticipantHand,
 }: {
   p: OfficeOnlineMember;
   state: TileState;
   big: boolean;
   youLabel: string;
   roleLabel: string;
+  canModerate: boolean;
+  onMuteParticipant?: (participant: OfficeOnlineMember) => void;
+  onDisableParticipantScreenShare?: (participant: OfficeOnlineMember) => void;
+  onLowerParticipantHand?: (participant: OfficeOnlineMember) => void;
 }) {
+  const { t } = useSettings();
   const speaking = p.isSpeaking ?? false;
   const micOn = p.isCurrentUser ? state.isMicOn : (p.hasMicOn ?? false);
   const remoteStream = !p.isCurrentUser ? state.remoteStreams[p.id] : undefined;
@@ -187,6 +202,13 @@ function ParticipantTile({
           )}
         </span>
       </div>
+      {canModerate && !p.isCurrentUser && (
+        <div className="flex items-center justify-center gap-1.5 pb-2 px-2">
+          <button type="button" onClick={() => onMuteParticipant?.(p)} title={t("Mute participant", "كتم المشارك")} className="rounded-md bg-white/10 hover:bg-rose-500/25 px-2 py-1 text-[9px] text-white/80">{t("Mute", "كتم")}</button>
+          <button type="button" onClick={() => onDisableParticipantScreenShare?.(p)} title={t("Stop screen sharing permission", "إيقاف صلاحية مشاركة الشاشة")} className="rounded-md bg-white/10 hover:bg-sky-500/25 px-2 py-1 text-[9px] text-white/80">{t("Stop share", "إيقاف المشاركة")}</button>
+          <button type="button" onClick={() => onLowerParticipantHand?.(p)} title={t("Lower hand", "إنزال اليد")} className="rounded-md bg-amber-400/20 hover:bg-amber-400/30 px-2 py-1 text-[9px] text-amber-200">{t("Lower hand", "إنزال اليد")}</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -198,9 +220,15 @@ export default function MeetingPanel({
   isCameraOn,
   isHandRaised,
   isScreenSharing,
+  mediaConnected = false,
   cameraStream,
   screenStream,
   remoteStreams = {},
+  remoteScreenStreams = {},
+  canModerate = false,
+  onMuteParticipant,
+  onDisableParticipantScreenShare,
+  onLowerParticipantHand,
   onLeaveMeeting,
   onToggleMic,
   onToggleCamera,
@@ -331,6 +359,9 @@ export default function MeetingPanel({
             <div className="min-w-0">
               <p className="text-sm font-bold text-white truncate">{room.label}</p>
               <p className="text-[11px] text-white/60">{countLabel}</p>
+              <p className={`text-[10px] ${mediaConnected ? "text-emerald-300" : "text-amber-300"}`}>
+                {mediaConnected ? t("Media connected", "الصوت والصورة متصلان") : t("Connecting media…", "جارٍ توصيل الصوت والصورة…")}
+              </p>
             </div>
           </div>
 
@@ -368,6 +399,15 @@ export default function MeetingPanel({
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-5 max-w-[1600px] w-full mx-auto">
+          {Object.entries(remoteScreenStreams).map(([participantId, stream]) => (
+            <div key={participantId} className="relative rounded-2xl overflow-hidden border border-sky-400/60 bg-black">
+              <StreamVideo stream={stream} className="w-full max-h-[62vh] object-contain bg-black" />
+              <span className="absolute top-3 inset-s-3 rounded-lg bg-sky-500/90 px-2.5 py-1 text-[11px] font-bold text-white">
+                {t("Screen shared by", "مشاركة شاشة من")} {participants.find((p) => p.id === participantId)?.name ?? participantId}
+              </span>
+            </div>
+          ))}
+
           {isScreenSharing && screenStream && (
             <div className="relative rounded-2xl overflow-hidden border border-sky-400/60 bg-black">
               <StreamVideo
@@ -395,6 +435,10 @@ export default function MeetingPanel({
                   big
                   youLabel={t("You", "أنت")}
                   roleLabel={ROLE_LABELS[language][p.role] ?? p.role}
+                  canModerate={canModerate}
+                  onMuteParticipant={onMuteParticipant}
+                  onDisableParticipantScreenShare={onDisableParticipantScreenShare}
+                  onLowerParticipantHand={onLowerParticipantHand}
                 />
               ))}
             </div>
@@ -455,6 +499,15 @@ export default function MeetingPanel({
       </div>
 
       <div className="p-3 space-y-2.5 lg:max-h-[46vh] lg:overflow-y-auto">
+        {Object.entries(remoteScreenStreams).map(([participantId, stream]) => (
+          <div key={participantId} className="relative rounded-xl overflow-hidden border border-sky-400/60 bg-black">
+            <StreamVideo stream={stream} className="w-full max-h-44 object-contain bg-black" />
+            <span className="absolute top-2 inset-s-2 rounded-md bg-sky-500/90 px-2 py-0.5 text-[10px] font-bold text-white">
+              {t("Screen shared by", "مشاركة شاشة من")} {participants.find((p) => p.id === participantId)?.name ?? participantId}
+            </span>
+          </div>
+        ))}
+
         {isScreenSharing && screenStream && (
           <div className="relative rounded-xl overflow-hidden border border-sky-400/60 bg-black">
             <StreamVideo
@@ -477,6 +530,10 @@ export default function MeetingPanel({
               big={false}
               youLabel={t("You", "أنت")}
               roleLabel={ROLE_LABELS[language][p.role] ?? p.role}
+              canModerate={canModerate}
+              onMuteParticipant={onMuteParticipant}
+              onDisableParticipantScreenShare={onDisableParticipantScreenShare}
+              onLowerParticipantHand={onLowerParticipantHand}
             />
           ))}
         </div>

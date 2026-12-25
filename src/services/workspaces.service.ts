@@ -100,10 +100,11 @@ export const liveOfficeService = {
       ),
     );
   },
-  mediaToken(orgId: string, workspaceId: string) {
+  mediaToken(orgId: string, workspaceId: string, roomId: string | null = null) {
     return reqCsrf(() =>
       apiClient.post<ApiData<TokenResponse>>(
         `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/media-token`,
+        { room_id: roomId },
       ),
     );
   },
@@ -126,11 +127,12 @@ export const liveOfficeService = {
     workspaceId: string,
     roomId: string,
     muted: boolean,
+    identity?: string | null,
   ) {
     return reqCsrf(() =>
       apiClient.post<ApiMessage>(
         `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/rooms/${roomId}/meeting/mute`,
-        { muted },
+        { muted, ...(identity ? { identity } : {}) },
       ),
     );
   },
@@ -139,11 +141,12 @@ export const liveOfficeService = {
     workspaceId: string,
     roomId: string,
     allowed: boolean,
+    identity?: string | null,
   ) {
     return reqCsrf(() =>
       apiClient.put<ApiMessage>(
         `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/rooms/${roomId}/meeting/screen-share`,
-        { allowed },
+        { allowed, ...(identity ? { identity } : {}) },
       ),
     );
   },
@@ -221,7 +224,7 @@ export const presenceService = {
   update(
     orgId: string,
     connectionId: string,
-    action: "join" | "leave",
+    action: "join" | "heartbeat" | "leave" | "break_start" | "break_end",
     place?: string | null,
   ) {
     return reqCsrf(() =>

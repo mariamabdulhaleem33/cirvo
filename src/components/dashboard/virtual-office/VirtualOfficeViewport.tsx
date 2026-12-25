@@ -30,6 +30,7 @@ import type {
   LocalizedOfficeRoom,
   OfficeOnlineMember,
 } from "@/types/dashboard/virtualOffice";
+import type { WorldPlayer } from "@/hooks/useVirtualOfficeWorld";
 
 const PLAYER_SPEED = 300;
 const NPC_SPEED = 95;
@@ -66,6 +67,9 @@ interface VirtualOfficeViewportProps {
   onUserMove: () => void;
   onSelectMember: (member: OfficeOnlineMember) => void;
   onExitOffice: () => void;
+  worldPlayers?: Record<string, WorldPlayer>;
+  worldSelfPosition?: { x: number; y: number } | null;
+  onWorldMove?: (direction: "up" | "down" | "left" | "right") => void;
 }
 
 export default function VirtualOfficeViewport({
@@ -81,6 +85,9 @@ export default function VirtualOfficeViewport({
   onUserMove,
   onSelectMember,
   onExitOffice,
+  worldPlayers = {},
+  worldSelfPosition = null,
+  onWorldMove,
 }: VirtualOfficeViewportProps) {
   const { t } = useSettings();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -110,6 +117,8 @@ export default function VirtualOfficeViewport({
 
   const membersRef = useRef(members);
   const roomsRef = useRef(rooms);
+  const worldPlayersRef = useRef(worldPlayers);
+  const lastWorldMoveAtRef = useRef(0);
   const mediaRef = useRef({ isMicOn, isCameraOn, isHandRaised });
   const youLabelRef = useRef(t("You", "أنتِ"));
 
@@ -117,9 +126,24 @@ export default function VirtualOfficeViewport({
     cameraRef.current = camera;
     membersRef.current = members;
     roomsRef.current = rooms;
+    worldPlayersRef.current = worldPlayers;
     mediaRef.current = { isMicOn, isCameraOn, isHandRaised };
     youLabelRef.current = t("You", "أنتِ");
   });
+
+  useEffect(() => {
+    if (!worldSelfPosition || !isWalkable(worldSelfPosition.x, worldSelfPosition.y, PLAYER_RADIUS)) return;
+    const player = playerRef.current;
+    if (Math.hypot(player.x - worldSelfPosition.x, player.y - worldSelfPosition.y) <= 24) return;
+    const destination = player.waypoints[player.waypoints.length - 1];
+    player.x = worldSelfPosition.x;
+    player.y = worldSelfPosition.y;
+    player.waypoints = destination
+      ? findPath(player.x, player.y, destination.x, destination.y)
+      : [];
+    player.stuckFrames = 0;
+    player.lastDist = Infinity;
+  }, [worldSelfPosition]);
 
   const notifyMoveOnce = useCallback(() => {
     if (!movedNotifiedRef.current) {
@@ -412,8 +436,9 @@ export default function VirtualOfficeViewport({
           }
           p.lastDist = dist;
 
-          if (p.stuckFrames > 14) {
-            p.waypoints.shift();
+          if (p.stuckFrames > 8) {
+            const destination = p.waypoints[p.waypoints.length - 1] ?? head;
+            p.waypoints = findPath(p.x, p.y, destination.x, destination.y);
             p.stuckFrames = 0;
             p.lastDist = Infinity;
           }
@@ -422,6 +447,18 @@ export default function VirtualOfficeViewport({
       } else {
         p.moving = false;
         p.stuckFrames = 0;
+      }
+
+      const moveTarget = vx !== 0 || vy !== 0
+        ? { x: p.x + vx, y: p.y + vy }
+        : p.waypoints[0];
+      if (moveTarget && onWorldMove && now - lastWorldMoveAtRef.current >= 100) {
+        const dx = moveTarget.x - p.x;
+        const dy = moveTarget.y - p.y;
+        if (Math.hypot(dx, dy) > 0.1) {
+          onWorldMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+          lastWorldMoveAtRef.current = now;
+        }
       }
 
       const room = roomAt(p.x, p.y);
@@ -492,6 +529,15 @@ export default function VirtualOfficeViewport({
           const sp = randomPointInRoom(m.roomId);
           st = { x: sp.x, y: sp.y, tx: sp.x, ty: sp.y, retargetAt: 0 };
           npcRef.current.set(m.id, st);
+        }
+        const authoritative = worldPlayersRef.current[m.id];
+        if (authoritative) {
+          st.x = authoritative.x;
+          st.y = authoritative.y;
+          st.tx = authoritative.x;
+          st.ty = authoritative.y;
+          st.retargetAt = now + 1000;
+          continue;
         }
         if (now >= st.retargetAt) {
           const np = randomPointInRoom(m.roomId);
@@ -576,7 +622,7 @@ export default function VirtualOfficeViewport({
       window.removeEventListener("resize", resizeCanvas);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resetKey, onRoomChange, notifyMoveOnce, clampCamera, focusCamera]);
+  }, [resetKey, onRoomChange, notifyMoveOnce, clampCamera, focusCamera, onWorldMove]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
