@@ -100,6 +100,8 @@ export default function VirtualOfficeViewport({
     lastDist: Infinity,
   });
   const npcRef = useRef(new Map<string, NpcState>());
+  const pathTargetRef = useRef<{ x: number; y: number } | null>(null);
+  const rerouteAttemptsRef = useRef(0);
   const keysRef = useRef<Record<string, boolean>>({});
   const dragRef = useRef({ isDown: false, moved: false, sx: 0, sy: 0, lx: 0, ly: 0 });
   const lastRoomRef = useRef<string | null>("__init__");
@@ -295,6 +297,8 @@ export default function VirtualOfficeViewport({
       }
     }
 
+    pathTargetRef.current = target;
+    rerouteAttemptsRef.current = 0;
     p.waypoints = findPath(p.x, p.y, target.x, target.y);
     p.stuckFrames = 0;
     p.lastDist = Infinity;
@@ -392,6 +396,10 @@ export default function VirtualOfficeViewport({
           p.waypoints.shift();
           p.stuckFrames = 0;
           p.lastDist = Infinity;
+          if (p.waypoints.length === 0) {
+            pathTargetRef.current = null;
+            rerouteAttemptsRef.current = 0;
+          }
         } else {
           const step = Math.min(dist, PLAYER_SPEED * dt);
           const next = moveWithCollision(
@@ -413,15 +421,22 @@ export default function VirtualOfficeViewport({
           p.lastDist = dist;
 
           if (p.stuckFrames > 14) {
-            p.waypoints.shift();
+            const destination = pathTargetRef.current;
+            const alternative = destination && rerouteAttemptsRef.current < 3
+              ? findPath(p.x, p.y, destination.x, destination.y)
+              : [];
+            rerouteAttemptsRef.current += 1;
+            p.waypoints = alternative;
             p.stuckFrames = 0;
             p.lastDist = Infinity;
+            if (alternative.length === 0) pathTargetRef.current = null;
           }
         }
         p.moving = p.waypoints.length > 0;
       } else {
         p.moving = false;
         p.stuckFrames = 0;
+        pathTargetRef.current = null;
       }
 
       const room = roomAt(p.x, p.y);
