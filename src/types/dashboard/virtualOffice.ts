@@ -36,6 +36,9 @@ export interface OfficeOnlineMember {
   isHandRaised?: boolean;
   hasMicOn?: boolean;
   hasCameraOn?: boolean;
+  /** Authoritative coordinates received from the world WebSocket. */
+  worldX?: number;
+  worldY?: number;
 }
 
 export interface LocalizedOfficeRoom extends OfficeRoom {
