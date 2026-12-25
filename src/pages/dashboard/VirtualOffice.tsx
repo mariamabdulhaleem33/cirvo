@@ -173,6 +173,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
     micOn: isMicOn,
     cameraOn: isCameraOn,
     sharing: isScreenSharing,
+    micSpeaking,
     cameraStream,
     screenStream,
     remoteStreams,
@@ -226,9 +227,9 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
       hasMicOn: isMicOn,
       hasCameraOn: isCameraOn,
       isHandRaised,
-      isSpeaking: false,
+      isSpeaking: micSpeaking,
     };
-  }, [role, joinedRoomId, isMicOn, isCameraOn, isHandRaised, t]);
+  }, [role, joinedRoomId, isMicOn, isCameraOn, isHandRaised, micSpeaking, t]);
 
   const handleWorldMessage = useCallback((message: { t?: string; type?: string; [key: string]: unknown }) => {
     const eventType = String(message.t ?? message.type ?? "");
