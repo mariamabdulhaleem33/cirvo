@@ -423,7 +423,8 @@ export default function VirtualOfficeViewport({
           p.lastDist = dist;
 
           if (p.stuckFrames > 8) {
-            p.waypoints = findPath(p.x, p.y, head.x, head.y);
+            const destination = p.waypoints[p.waypoints.length - 1] ?? head;
+            p.waypoints = findPath(p.x, p.y, destination.x, destination.y);
             p.stuckFrames = 0;
             p.lastDist = Infinity;
           }
