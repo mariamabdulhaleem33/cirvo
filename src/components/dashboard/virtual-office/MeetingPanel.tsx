@@ -92,6 +92,7 @@ function ParticipantTile({
   onDisableParticipantScreenShare?: (participant: OfficeOnlineMember) => void;
   onLowerParticipantHand?: (participant: OfficeOnlineMember) => void;
 }) {
+  const { t } = useSettings();
   const speaking = p.isSpeaking ?? false;
   const micOn = p.isCurrentUser ? state.isMicOn : (p.hasMicOn ?? false);
   const remoteStream = !p.isCurrentUser ? state.remoteStreams[p.id] : undefined;
@@ -202,9 +203,9 @@ function ParticipantTile({
       </div>
       {canModerate && !p.isCurrentUser && (
         <div className="flex items-center justify-center gap-1.5 pb-2 px-2">
-          <button type="button" onClick={() => onMuteParticipant?.(p)} title={t("Mute participant", "كتم المشارك")} className="rounded-md bg-white/10 hover:bg-rose-500/25 px-2 py-1 text-[9px] text-white/80">Mute</button>
-          <button type="button" onClick={() => onDisableParticipantScreenShare?.(p)} title={t("Stop screen sharing permission", "إيقاف صلاحية مشاركة الشاشة")} className="rounded-md bg-white/10 hover:bg-sky-500/25 px-2 py-1 text-[9px] text-white/80">Stop share</button>
-          {handUp && <button type="button" onClick={() => onLowerParticipantHand?.(p)} title={t("Lower hand", "إنزال اليد")} className="rounded-md bg-amber-400/20 hover:bg-amber-400/30 px-2 py-1 text-[9px] text-amber-200">Lower hand</button>}
+          <button type="button" onClick={() => onMuteParticipant?.(p)} title={t("Mute participant", "كتم المشارك")} className="rounded-md bg-white/10 hover:bg-rose-500/25 px-2 py-1 text-[9px] text-white/80">{t("Mute", "كتم")}</button>
+          <button type="button" onClick={() => onDisableParticipantScreenShare?.(p)} title={t("Stop screen sharing permission", "إيقاف صلاحية مشاركة الشاشة")} className="rounded-md bg-white/10 hover:bg-sky-500/25 px-2 py-1 text-[9px] text-white/80">{t("Stop share", "إيقاف المشاركة")}</button>
+          {handUp && <button type="button" onClick={() => onLowerParticipantHand?.(p)} title={t("Lower hand", "إنزال اليد")} className="rounded-md bg-amber-400/20 hover:bg-amber-400/30 px-2 py-1 text-[9px] text-amber-200">{t("Lower hand", "إنزال اليد")}</button>}
         </div>
       )}
     </div>
