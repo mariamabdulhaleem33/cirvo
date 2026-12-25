@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getSavedOrgId } from "@/lib/auth";
 import { liveOfficeService } from "@/services/workspaces.service";
 
@@ -22,6 +22,7 @@ export function useVirtualOfficeWorld({
   onMessage,
 }: UseVirtualOfficeWorldOptions) {
   const onMessageRef = useRef(onMessage);
+  const socketRef = useRef<WebSocket | null>(null);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,19 +60,23 @@ export function useVirtualOfficeWorld({
         const url = new URL(String(endpoint));
         url.searchParams.set("ws", workspaceId);
         socket = new WebSocket(url.toString());
+        socketRef.current = socket;
 
         socket.onopen = () => {
           if (disposed || !socket) return;
           // The protocol requires auth to be the first message, within five seconds.
           socket.send(JSON.stringify({ t: "auth", token: String(token) }));
-          retryAttempt = 0;
-          setConnected(true);
+          setConnected(false);
           setError(null);
         };
 
         socket.onmessage = (event) => {
           try {
             const message = JSON.parse(String(event.data)) as WorldMessage;
+            if ((message.t ?? message.type) === "welcome") {
+              retryAttempt = 0;
+              setConnected(true);
+            }
             onMessageRef.current?.(message);
           } catch {
             setError("The office server sent an unreadable message.");
@@ -84,6 +89,7 @@ export function useVirtualOfficeWorld({
 
         socket.onclose = (event) => {
           if (disposed) return;
+          if (socketRef.current === socket) socketRef.current = null;
           setConnected(false);
           // These codes indicate revoked access, unavailable office, or a newer tab.
           if ([4001, 4403, 4404].includes(event.code)) {
@@ -117,6 +123,7 @@ export function useVirtualOfficeWorld({
     return () => {
       disposed = true;
       if (retryTimer !== null) window.clearTimeout(retryTimer);
+      socketRef.current = null;
       if (socket) {
         socket.onopen = null;
         socket.onmessage = null;
@@ -128,5 +135,12 @@ export function useVirtualOfficeWorld({
     };
   }, [workspaceId, enabled, isGuest]);
 
-  return { connected, error };
+  const sendMove = useCallback((dir: "up" | "down" | "left" | "right") => {
+    const socket = socketRef.current;
+    if (socket?.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ t: "move", dir }));
+    }
+  }, []);
+
+  return { connected, error, sendMove };
 }
