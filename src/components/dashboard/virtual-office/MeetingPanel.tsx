@@ -463,7 +463,7 @@ export default function MeetingPanel({
         {activeScreenStream && (
           <div className="relative rounded-xl overflow-hidden border border-sky-400/60 bg-black">
             <StreamVideo
-              stream={screenStream}
+              stream={activeScreenStream}
               className="w-full max-h-44 object-contain bg-black"
             />
             <span className="absolute top-2 inset-s-2 inline-flex items-center gap-1 rounded-md bg-sky-500/90 px-2 py-0.5 text-[10px] font-bold text-white">
