@@ -45,7 +45,7 @@ function asPlayer(value: unknown): WorldPlayer | null {
   };
 }
 
-export function useVirtualOfficeWorld(workspaceId?: string) {
+export function useVirtualOfficeWorld(workspaceId?: string, isGuest = false) {
   const [state, setState] = useState<WorldState>(emptyState);
   const socketRef = useRef<WebSocket | null>(null);
   const lastMoveAtRef = useRef(0);
@@ -64,8 +64,10 @@ export function useVirtualOfficeWorld(workspaceId?: string) {
     const connect = async () => {
       try {
         const orgId = getSavedOrgId();
-        if (!orgId) return;
-        const response = await liveOfficeService.worldToken(orgId, workspaceId);
+        if (!isGuest && !orgId) return;
+        const response = isGuest
+          ? await liveOfficeService.guestWorldToken(workspaceId)
+          : await liveOfficeService.worldToken(orgId!, workspaceId);
         const token = response?.data?.token;
         const url = response?.data?.url;
         if (disposed) return;
@@ -196,7 +198,7 @@ export function useVirtualOfficeWorld(workspaceId?: string) {
       if (socketRef.current === activeSocket) socketRef.current = null;
       activeSocket?.close(1000, "Leaving virtual office");
     };
-  }, [workspaceId]);
+  }, [workspaceId, isGuest]);
 
   const sendMove = useCallback((direction: "up" | "down" | "left" | "right") => {
     const socket = socketRef.current;
