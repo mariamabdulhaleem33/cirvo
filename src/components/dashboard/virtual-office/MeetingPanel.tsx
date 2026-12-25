@@ -460,7 +460,7 @@ export default function MeetingPanel({
       </div>
 
       <div className="p-3 space-y-2.5 lg:max-h-[46vh] lg:overflow-y-auto">
-        {isScreenSharing && screenStream && (
+        {activeScreenStream && (
           <div className="relative rounded-xl overflow-hidden border border-sky-400/60 bg-black">
             <StreamVideo
               stream={screenStream}
