@@ -487,6 +487,36 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
               }
             }}
             onToggleScreenShare={toggleScreenShare}
+            canModerate={role === "admin" || role === "mentor"}
+            onMuteParticipant={async (participant) => {
+              const orgId = getSavedOrgId();
+              if (!orgId || !resolvedWorkspace?.id || !activeBackendRoomId) return;
+              try {
+                await liveOfficeService.muteParticipant(orgId, resolvedWorkspace.id, activeBackendRoomId, true, participant.id);
+                toast.success(t("Participant muted.", "تم كتم المشارك."));
+              } catch {
+                toast.error(t("Could not mute this participant.", "تعذر كتم هذا المشارك."));
+              }
+            }}
+            onDisableParticipantScreenShare={async (participant) => {
+              const orgId = getSavedOrgId();
+              if (!orgId || !resolvedWorkspace?.id || !activeBackendRoomId) return;
+              try {
+                await liveOfficeService.setScreenShareAllowed(orgId, resolvedWorkspace.id, activeBackendRoomId, false, participant.id);
+                toast.success(t("Screen sharing disabled for this participant.", "تم إيقاف مشاركة الشاشة لهذا المشارك."));
+              } catch {
+                toast.error(t("Could not update screen sharing permission.", "تعذر تحديث صلاحية مشاركة الشاشة."));
+              }
+            }}
+            onLowerParticipantHand={async (participant) => {
+              const orgId = getSavedOrgId();
+              if (!orgId || !resolvedWorkspace?.id || !activeBackendRoomId) return;
+              try {
+                await liveOfficeService.hands(orgId, resolvedWorkspace.id, activeBackendRoomId, participant.id);
+              } catch {
+                toast.error(t("Could not lower this participant's hand.", "تعذر إنزال يد هذا المشارك."));
+              }
+            }}
             expanded={panelExpanded}
             onToggleExpanded={setPanelExpanded}
           />
