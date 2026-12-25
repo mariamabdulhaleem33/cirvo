@@ -10,6 +10,7 @@ import Btn from "@/components/ui/Btn";
 import { OFFICE_ROOMS } from "@/constants/dashboard/virtualOfficeScene";
 import { useSettings } from "@/context/SettingsContext";
 import { useLiveKitMedia } from "@/hooks/useLiveKitMedia";
+import { useVirtualOfficeWorld } from "@/hooks/useVirtualOfficeWorld";
 import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
 import { getSavedOrgId } from "@/lib/auth";
 import { presenceService, workspacesService } from "@/services/workspaces.service";
@@ -147,6 +148,11 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
   const toastTimerRef = useRef<number | null>(null);
 
   const isWorkspaceMissing = !loadingWorkspace && !resolvedWorkspace;
+  const { connected: worldConnected, error: worldError } = useVirtualOfficeWorld({
+    workspaceId: resolvedWorkspace?.id,
+    enabled: Boolean(resolvedWorkspace?.id),
+    isGuest: role === "guest",
+  });
 
   const rooms = useMemo(() => {
     return OFFICE_ROOMS.map((r: any) => {
@@ -337,6 +343,25 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
     },
     [loadingWorkspace],
   );
+
+  const handleToggleHand = useCallback(async () => {
+    if (!resolvedWorkspace || !joinedRoomId) return;
+    const roomId = resolvedWorkspace.roomsByKey[joinedRoomId]?.id;
+    if (!roomId) return;
+    const next = !isHandRaised;
+    try {
+      if (role === "guest") {
+        await liveOfficeService.guestRaiseHand(resolvedWorkspace.id, roomId, next);
+      } else {
+        const orgId = getSavedOrgId();
+        if (!orgId) throw new Error("Organization session is missing.");
+        await liveOfficeService.raiseHand(orgId, resolvedWorkspace.id, roomId, next);
+      }
+      setIsHandRaised(next);
+    } catch {
+      toast.error(t("Could not update your raised hand.", "تعذر تحديث حالة رفع اليد."));
+    }
+  }, [resolvedWorkspace, joinedRoomId, isHandRaised, role, t]);
 
   const handleUserMove = useCallback(() => {
     // جاهز لأي منطق إضافي عند حركة المستخدم
@@ -601,7 +626,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
             }}
             onToggleMic={toggleMic}
             onToggleCamera={toggleCamera}
-            onToggleHand={() => setIsHandRaised((prev) => !prev)}
+            onToggleHand={handleToggleHand}
             onToggleScreenShare={toggleScreenShare}
             expanded={panelExpanded}
             onToggleExpanded={setPanelExpanded}
@@ -609,9 +634,14 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
         </div>
       )}
 
-      {mediaError && (
+      <div className="absolute top-4 inset-s-4 z-20 rounded-full border border-white/10 bg-[#0b132b]/85 px-3 py-1.5 text-[10px] font-semibold text-white/75 backdrop-blur">
+        <span className={`me-1.5 inline-block h-1.5 w-1.5 rounded-full ${worldConnected ? "bg-emerald-400" : "bg-amber-400"}`} />
+        {worldConnected ? t("Office connected", "المكتب متصل") : t("Connecting to office…", "جاري الاتصال بالمكتب…")}
+      </div>
+
+      {(mediaError || worldError) && (
         <div className="absolute bottom-4 inset-x-4 z-30 mx-auto max-w-lg rounded-xl border border-amber-300/30 bg-amber-950/90 px-4 py-3 text-xs text-amber-100 shadow-lg">
-          {mediaError}
+          {mediaError || worldError}
         </div>
       )}
 
