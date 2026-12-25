@@ -28,6 +28,9 @@ interface AuthFormProps {
   warningMessage?: string | null;
   initialValues?: Record<string, string>;
   schema?: ZodType<FieldValues>;
+  /** Two-step sign-in: resend the SMS code. */
+  onResendCode?: () => void;
+  resendPending?: boolean;
 }
 
 export function AuthForm({
@@ -40,6 +43,8 @@ export function AuthForm({
   errorMessage,
   warningMessage,
   initialValues,
+  onResendCode,
+  resendPending = false,
 }: AuthFormProps) {
   const config = useLocalized(AUTH_FORMS_CONFIG[formKey]);
   const { t } = useSettings();
@@ -223,6 +228,20 @@ export function AuthForm({
           </div>
         )}
       </form>
+
+      {onResendCode && (
+        <p className="text-center lg:text-start text-xs text-text-sub w-full">
+          {t("Didn't get the code?", "لم يصلك الرمز؟")}{" "}
+          <button
+            type="button"
+            onClick={onResendCode}
+            disabled={resendPending || isLoading}
+            className="font-semibold text-[#4f46e5] dark:text-[#8b9aff] hover:underline disabled:opacity-50 cursor-pointer"
+          >
+            {t("Resend code", "إعادة إرسال الرمز")}
+          </button>
+        </p>
+      )}
 
       {formKey === "signin" && (
         <div className="flex justify-center text-sm items-center gap-3 w-full text-text-sub rounded-lg">

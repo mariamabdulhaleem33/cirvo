@@ -55,17 +55,19 @@ export function useLoginMutation() {
 export function useVerifyLoginOtpMutation() {
   const queryClient = useQueryClient();
 
+  // Second sign-in step: the pending login lives in the session cookie,
+  // so the API only needs the 6-digit SMS code.
   return useMutation<
     MeResponse,
     ReturnType<typeof normalizeApiError>,
-    { phone: string; code: string; challenge_token?: string }
+    { code: string }
   >({
-    mutationFn: async (payload) => {
+    mutationFn: async ({ code }) => {
       try {
         await ensureCsrfCookie();
         const { data } = await apiClient.post<MeResponse>(
           "/api/v1/auth/login/verify",
-          payload,
+          { code },
         );
         return data;
       } catch (error) {
@@ -77,6 +79,23 @@ export function useVerifyLoginOtpMutation() {
       const user = extractAuthUser(data);
       const active = resolveActiveMembership(user?.memberships ?? []);
       if (active?.organization?.id) setSavedOrgId(active.organization.id);
+    },
+  });
+}
+
+/** Resend the SMS code for the two-step sign-in currently in progress. */
+export function useResendLoginCodeMutation() {
+  return useMutation<MessageResponse, ReturnType<typeof normalizeApiError>, void>({
+    mutationFn: async () => {
+      try {
+        await ensureCsrfCookie();
+        const { data } = await apiClient.post<MessageResponse>(
+          "/api/v1/auth/login/code",
+        );
+        return data;
+      } catch (error) {
+        throw normalizeApiError(error);
+      }
     },
   });
 }
