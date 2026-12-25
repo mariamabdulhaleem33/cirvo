@@ -66,6 +66,7 @@ interface VirtualOfficeViewportProps {
   onUserMove: () => void;
   onSelectMember: (member: OfficeOnlineMember) => void;
   onExitOffice: () => void;
+  onWorldMove?: (dir: "up" | "down" | "left" | "right") => void;
 }
 
 export default function VirtualOfficeViewport({
@@ -81,6 +82,7 @@ export default function VirtualOfficeViewport({
   onUserMove,
   onSelectMember,
   onExitOffice,
+  onWorldMove,
 }: VirtualOfficeViewportProps) {
   const { t } = useSettings();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -114,6 +116,8 @@ export default function VirtualOfficeViewport({
   const roomsRef = useRef(rooms);
   const mediaRef = useRef({ isMicOn, isCameraOn, isHandRaised });
   const youLabelRef = useRef(t("You", "أنتِ"));
+  const onWorldMoveRef = useRef(onWorldMove);
+  const lastWorldMoveAtRef = useRef(0);
 
   useEffect(() => {
     cameraRef.current = camera;
@@ -121,6 +125,7 @@ export default function VirtualOfficeViewport({
     roomsRef.current = rooms;
     mediaRef.current = { isMicOn, isCameraOn, isHandRaised };
     youLabelRef.current = t("You", "أنتِ");
+    onWorldMoveRef.current = onWorldMove;
   });
 
   const notifyMoveOnce = useCallback(() => {
@@ -355,6 +360,16 @@ export default function VirtualOfficeViewport({
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
 
+    const sendWorldDirection = (dx: number, dy: number, now: number) => {
+      if (now - lastWorldMoveAtRef.current < 100) return;
+      if (Math.abs(dx) + Math.abs(dy) < 0.001) return;
+      const dir = Math.abs(dx) > Math.abs(dy)
+        ? dx > 0 ? "right" : "left"
+        : dy > 0 ? "down" : "up";
+      onWorldMoveRef.current?.(dir);
+      lastWorldMoveAtRef.current = now;
+    };
+
     const moveWithCollision = (x: number, y: number, nx: number, ny: number, r: number) => {
       let fx = nx;
       let fy = ny;
@@ -382,6 +397,7 @@ export default function VirtualOfficeViewport({
         p.stuckFrames = 0;
         const len = Math.hypot(vx, vy);
         const step = (PLAYER_SPEED * dt) / len;
+        sendWorldDirection(vx, vy, now);
         const next = moveWithCollision(p.x, p.y, p.x + vx * step, p.y + vy * step, PLAYER_RADIUS);
         p.x = next.x;
         p.y = next.y;
@@ -402,6 +418,7 @@ export default function VirtualOfficeViewport({
           }
         } else {
           const step = Math.min(dist, PLAYER_SPEED * dt);
+          sendWorldDirection(dx, dy, now);
           const next = moveWithCollision(
             p.x,
             p.y,
