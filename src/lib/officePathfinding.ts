@@ -44,7 +44,7 @@ function cellOf(x: number, y: number) {
   };
 }
 
-function nearestWalkable(x: number, y: number) {
+function nearestWalkable(x: number, y: number): { col: number; row: number } | null {
   const grid = buildGrid();
   const { col, row } = cellOf(x, y);
   if (grid[row * COLS + col]) return { col, row };
@@ -59,7 +59,7 @@ function nearestWalkable(x: number, y: number) {
       }
     }
   }
-  return { col, row };
+  return null;
 }
 
 /** Straight-line walkability test (sampled). */
@@ -92,14 +92,22 @@ function runAStar(
   tx: number,
   ty: number,
 ): { x: number; y: number }[] | null {
+  if (!isWalkable(sx, sy, GRID_RADIUS)) return null;
+  if (!isWalkable(tx, ty, GRID_RADIUS)) {
+    const nearestTarget = nearestWalkable(tx, ty);
+    if (!nearestTarget) return null;
+    tx = nearestTarget.col * CELL + CELL / 2;
+    ty = nearestTarget.row * CELL + CELL / 2;
+  }
   if (lineWalkable(sx, sy, tx, ty)) return [{ x: tx, y: ty }];
 
   const grid = buildGrid();
   const start = nearestWalkable(sx, sy);
   const goal = nearestWalkable(tx, ty);
+  if (!start || !goal) return null;
   const startIdx = start.row * COLS + start.col;
   const goalIdx = goal.row * COLS + goal.col;
-  if (startIdx === goalIdx) return [{ x: tx, y: ty }];
+  if (startIdx === goalIdx) return lineWalkable(sx, sy, tx, ty) ? [{ x: tx, y: ty }] : null;
 
   const gScore = new Float32Array(COLS * ROWS).fill(Infinity);
   const cameFrom = new Int32Array(COLS * ROWS).fill(-1);
@@ -230,7 +238,8 @@ export function findPath(
     if (seg && seg.length > 0) {
       combined.push(...seg);
     } else {
-      combined.push(wp);
+      // Never send the character through an unreachable waypoint or obstacle.
+      return [];
     }
     cx = wp.x;
     cy = wp.y;
