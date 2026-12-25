@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ConnectionState,
   ParticipantEvent,
   Room,
   RoomEvent,
@@ -171,8 +172,13 @@ export function useLiveKitMedia({
 
   const toggleMic = useCallback(async () => {
     const room = roomRef.current;
-    if (!room?.isConnected) throw new Error("The meeting is not connected yet.");
+    if (room?.state !== ConnectionState.Connected) throw new Error("The meeting is not connected yet.");
     const next = !room.localParticipant.isMicrophoneEnabled;
+    try {
+      await room.startAudio();
+    } catch {
+      setMediaError("Click the page to allow meeting audio playback.");
+    }
     await room.localParticipant.setMicrophoneEnabled(next);
     setMicOn(next);
     setMediaError(null);
