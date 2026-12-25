@@ -33,28 +33,6 @@ interface ResolvedWorkspace {
   roomsByKey: Record<string, RoomEntry>;
 }
 
-interface RawPresenceMember {
-  id?: string | number;
-  userId?: string | number;
-  user_id?: string | number;
-  name?: string;
-  full_name?: string;
-  role?: OfficeOnlineMember["role"];
-  roomId?: string | null;
-  room_id?: string | null;
-  roomKey?: string | null;
-  room_key?: string | null;
-  hasMicOn?: boolean;
-  micOn?: boolean;
-  hasCameraOn?: boolean;
-  cameraOn?: boolean;
-  isHandRaised?: boolean;
-  handRaised?: boolean;
-  isSpeaking?: boolean;
-  avatarBg?: string;
-  avatarColor?: string;
-}
-
 const ROOM_SLOTS_STORAGE_PREFIX = "cirvo_office_room_slots_";
 
 function loadSavedRoomSlots(workspaceId: string): Record<string, string> {
@@ -77,33 +55,6 @@ function saveRoomSlots(workspaceId: string, slots: Record<string, string>) {
   }
 }
 
-function extractPresenceList(payload: unknown): RawPresenceMember[] {
-  if (Array.isArray(payload)) return payload as RawPresenceMember[];
-  if (!payload || typeof payload !== "object") return [];
-
-  const obj = payload as Record<string, unknown>;
-  const candidates = [
-    obj.members,
-    obj.onlineMembers,
-    obj.online_members,
-    obj.participants,
-    obj.data,
-  ];
-
-  for (const candidate of candidates) {
-    if (Array.isArray(candidate)) return candidate as RawPresenceMember[];
-    if (candidate && typeof candidate === "object") {
-      const nested = candidate as Record<string, unknown>;
-      for (const key of ["members", "participants", "items", "list"]) {
-        if (Array.isArray(nested[key])) {
-          return nested[key] as RawPresenceMember[];
-        }
-      }
-    }
-  }
-  return [];
-}
-
 export default function VirtualOffice({ role }: VirtualOfficeProps) {
   const { t } = useSettings();
   const navigate = useNavigate();
@@ -119,7 +70,6 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
   } | null>(null);
   const [isHandRaised, setIsHandRaised] = useState(false);
   const [panelExpanded, setPanelExpanded] = useState(false);
-  const [remoteMembers, setRemoteMembers] = useState<OfficeOnlineMember[]>([]);
 
   const navState =
     (location.state as {
@@ -223,108 +173,6 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
     };
   }, [role, joinedRoomId, isMicOn, isCameraOn, isHandRaised, t]);
 
-  useEffect(() => {
-    if (!resolvedWorkspace?.id) {
-      setRemoteMembers([]);
-      return;
-    }
-
-    let active = true;
-    const orgId = getSavedOrgId();
-    const wsService = workspacesService as unknown as {
-      getPresence?: (
-        workspaceId: string,
-        orgId?: string | null,
-      ) => Promise<unknown>;
-      members?: (
-        workspaceId: string,
-        orgId?: string | null,
-      ) => Promise<unknown>;
-    };
-
-    const roomIdToKey = new Map<string, string>();
-    for (const [key, entry] of Object.entries(resolvedWorkspace.roomsByKey)) {
-      if (entry?.id) roomIdToKey.set(entry.id, key);
-    }
-
-    const validRoomKeys = new Set(OFFICE_ROOMS.map((r) => r.id));
-
-    async function syncPresence() {
-      const fetchPresence = wsService.getPresence ?? wsService.members;
-      if (typeof fetchPresence !== "function") return;
-
-      try {
-        const rawRes = await fetchPresence(resolvedWorkspace!.id, orgId);
-        if (!active) return;
-
-        const rawList = extractPresenceList(rawRes);
-        const deduped = new Map<string, OfficeOnlineMember>();
-
-        for (const item of rawList) {
-          const memberId = String(
-            item.id ?? item.userId ?? item.user_id ?? "",
-          ).trim();
-          if (!memberId || memberId === currentUserMember.id) continue;
-
-          const name =
-            String(item.name ?? item.full_name ?? "").trim() ||
-            t("Member", "عضو");
-
-          const rawRoomKey = String(
-            item.roomKey ?? item.room_key ?? "",
-          ).trim();
-          const rawRoomId = String(item.roomId ?? item.room_id ?? "").trim();
-          const mappedRoomId =
-            (rawRoomKey && validRoomKeys.has(rawRoomKey) ? rawRoomKey : "") ||
-            (rawRoomId && roomIdToKey.get(rawRoomId)) ||
-            (rawRoomId && validRoomKeys.has(rawRoomId) ? rawRoomId : "") ||
-            "";
-
-          const memberRole: OfficeOnlineMember["role"] =
-            item.role === "admin" ||
-            item.role === "mentor" ||
-            item.role === "student" ||
-            item.role === "guest"
-              ? item.role
-              : "student";
-
-          deduped.set(memberId, {
-            id: memberId,
-            name,
-            initials: initialsOf(name) || "ع",
-            role: memberRole,
-            roomId: mappedRoomId,
-            avatarBg: item.avatarBg || avatarColorOf(memberId || name),
-            avatarColor: item.avatarColor || "#ffffff",
-            isCurrentUser: false,
-            hasMicOn: Boolean(item.hasMicOn ?? item.micOn ?? false),
-            hasCameraOn: Boolean(
-              item.hasCameraOn ??
-                item.cameraOn ??
-                Boolean(remoteStreams[memberId]),
-            ),
-            isHandRaised: Boolean(item.isHandRaised ?? item.handRaised ?? false),
-            isSpeaking: Boolean(item.isSpeaking ?? false),
-          });
-        }
-
-        if (active) {
-          setRemoteMembers(Array.from(deduped.values()));
-        }
-      } catch {
-        // الإبقاء على المستخدم الحالي دون كسر الواجهة
-      }
-    }
-
-    syncPresence();
-    const timer = window.setInterval(syncPresence, 10000);
-
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [resolvedWorkspace, currentUserMember.id, remoteStreams, t]);
-
   const members = useMemo<OfficeOnlineMember[]>(() => {
     const worldMembers = Object.values(world.players)
       .filter((player) => player.id !== world.selfId && player.id !== currentUserMember.id)
@@ -343,9 +191,8 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
           isCurrentUser: false,
         };
       });
-    const fallback = remoteMembers.filter((member) => !world.players[member.id]);
-    return [currentUserMember, ...worldMembers, ...fallback];
-  }, [currentUserMember, remoteMembers, world.players, world.selfId, t]);
+    return [currentUserMember, ...worldMembers];
+  }, [currentUserMember, world.players, world.selfId, t]);
 
   const handleRoomChange = useCallback(
     (nextRoomId: string | null) => {
