@@ -127,11 +127,12 @@ export const liveOfficeService = {
     workspaceId: string,
     roomId: string,
     muted: boolean,
+    identity?: string | null,
   ) {
     return reqCsrf(() =>
       apiClient.post<ApiMessage>(
         `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/rooms/${roomId}/meeting/mute`,
-        { muted },
+        { muted, ...(identity ? { identity } : {}) },
       ),
     );
   },
@@ -140,11 +141,12 @@ export const liveOfficeService = {
     workspaceId: string,
     roomId: string,
     allowed: boolean,
+    identity?: string | null,
   ) {
     return reqCsrf(() =>
       apiClient.put<ApiMessage>(
         `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/rooms/${roomId}/meeting/screen-share`,
-        { allowed },
+        { allowed, ...(identity ? { identity } : {}) },
       ),
     );
   },
