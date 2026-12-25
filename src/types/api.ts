@@ -274,22 +274,31 @@ export interface ApiAuditLog {
 }
 
 export interface ApiPlan {
-  id: string | number;
-  key?: string;
-  price?: number;
-  seats?: number;
-  workspaces?: number;
-  rooms?: number;
-  storage_gb?: number;
+  key: string;
+  name?: string;
+  badge?: string;
+  blurb?: string;
+  highlights?: string[];
+  cta?: { label?: string; to?: string };
+  /** Prices in the smallest currency unit (cents). */
+  price_per_seat?: { month?: number; year?: number };
+  limits?: {
+    seats?: number | null;
+    workspaces?: number | null;
+    rooms?: number | null;
+    storage_gb?: number | null;
+    guest_minutes?: number | null;
+  };
   features?: string[];
-  content?: {
-    name?: string;
-    blurb?: string;
-    badge?: string;
-    highlights?: string[];
-    cta?: { label?: string; to?: string };
-  }[];
+  free?: boolean;
+  trial?: boolean;
   [key: string]: unknown;
+}
+
+export interface ApiPlansMeta {
+  currency?: string;
+  yearly_months?: number;
+  trial_days?: number;
 }
 
 export interface ApiInvoice {

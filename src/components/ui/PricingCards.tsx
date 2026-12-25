@@ -1,5 +1,8 @@
+import { useMemo } from "react";
 import { PRICING_PLANS } from "@/constants/landing/LandingHome";
-import { useLocalized } from "@/context/SettingsContext";
+import { useLocalized, useSettings } from "@/context/SettingsContext";
+import { usePlansQuery } from "@/hooks/queries/useOrgQueries";
+import type { PricingPlanItem } from "@/types/landing";
 import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -7,8 +10,51 @@ interface PricingCardsProp {
   id: "year" | "month";
 }
 
+/** The API returns backend routes; map them to this SPA's actual routes. */
+const CTA_ROUTE_MAP: Record<string, string> = {
+  "/register": "/auth/register-company",
+  "/contact": "/help",
+};
+
 export default function PricingCards({ id }: PricingCardsProp) {
-  const plans = useLocalized(PRICING_PLANS);
+  const { t, language } = useSettings();
+  const fallbackPlans = useLocalized(PRICING_PLANS);
+  const plansQuery = usePlansQuery(language);
+
+  const plans = useMemo<PricingPlanItem[]>(() => {
+    const apiPlans = plansQuery.data?.data;
+    if (!apiPlans?.length) return fallbackPlans;
+
+    const currency = plansQuery.data?.meta?.currency ?? "USD";
+    const locale = language === "ar" ? "ar-EG" : "en-US";
+    const formatPrice = (minor?: number) => {
+      const major = (minor ?? 0) / 100;
+      return new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: major % 1 === 0 ? 0 : 2,
+      }).format(major);
+    };
+    const period =
+      id === "year"
+        ? t("/ seat / year", "/ مقعد / سنة")
+        : t("/ seat / month", "/ مقعد / شهر");
+
+    return apiPlans.map((plan) => ({
+      id: plan.key,
+      name: plan.name ?? plan.key,
+      subtitle: plan.blurb ?? "",
+      badge: plan.badge || undefined,
+      pricePerMon: formatPrice(plan.price_per_seat?.month),
+      pricePerYear: formatPrice(plan.price_per_seat?.year),
+      period,
+      features: plan.highlights ?? [],
+      ctaLabel: plan.cta?.label ?? t("Get started", "ابدأ الآن"),
+      ctaTo: CTA_ROUTE_MAP[plan.cta?.to ?? ""] ?? plan.cta?.to ?? "/auth/register-company",
+      highlighted: Boolean(plan.badge),
+    }));
+  }, [plansQuery.data, fallbackPlans, language, id, t]);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">

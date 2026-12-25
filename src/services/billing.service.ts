@@ -1,5 +1,5 @@
 import { req, reqCsrf, apiClient } from "@/services/http";
-import type { ApiData, ApiInvoice, ApiMessage, ApiPlan } from "@/types/api";
+import type { ApiData, ApiInvoice, ApiMessage, ApiPlan, ApiPlansMeta } from "@/types/api";
 
 /** Plans, billing, invoices, Google Drive/Calendar integrations, public site. */
 
@@ -62,7 +62,9 @@ export interface CheckoutPayload {
 
 export const plansService = {
   list(locale: "en" | "ar" = "en") {
-    return req(() => apiClient.get<ApiData<ApiPlan[]>>(`/api/v1/plans`, { params: { locale } }));
+    return req(() =>
+      apiClient.get<ApiData<ApiPlan[]> & { meta?: ApiPlansMeta }>(`/api/v1/plans`, { params: { locale } }),
+    );
   },
 };
 
