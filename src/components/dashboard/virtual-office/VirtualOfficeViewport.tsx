@@ -131,6 +131,20 @@ export default function VirtualOfficeViewport({
     youLabelRef.current = t("You", "أنتِ");
   });
 
+  useEffect(() => {
+    if (!worldSelfPosition || !isWalkable(worldSelfPosition.x, worldSelfPosition.y, PLAYER_RADIUS)) return;
+    const player = playerRef.current;
+    if (Math.hypot(player.x - worldSelfPosition.x, player.y - worldSelfPosition.y) <= 24) return;
+    const destination = player.waypoints[player.waypoints.length - 1];
+    player.x = worldSelfPosition.x;
+    player.y = worldSelfPosition.y;
+    player.waypoints = destination
+      ? findPath(player.x, player.y, destination.x, destination.y)
+      : [];
+    player.stuckFrames = 0;
+    player.lastDist = Infinity;
+  }, [worldSelfPosition]);
+
   const notifyMoveOnce = useCallback(() => {
     if (!movedNotifiedRef.current) {
       movedNotifiedRef.current = true;
