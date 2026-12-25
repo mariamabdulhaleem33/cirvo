@@ -96,7 +96,9 @@ export function useLiveKitMedia({
           publishRemoteVideo(track, participant.identity);
         }
       })
-      .on(RoomEvent.TrackUnsubscribed, removeRemoteTrack)
+      .on(RoomEvent.TrackUnsubscribed, (track, _publication, participant) => {
+        removeRemoteTrack(track, participant.identity);
+      })
       .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
         setMicSpeaking(speakers.some((speaker) => speaker.identity === room.localParticipant.identity));
       })
