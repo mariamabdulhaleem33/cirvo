@@ -111,13 +111,16 @@ export function useLiveKitMedia({
       .on(RoomEvent.TrackSubscribed, handleTrackSubscribed)
       .on(RoomEvent.TrackUnsubscribed, handleTrackUnsubscribed)
       .on(RoomEvent.TrackUnpublished, (publication, participant) => {
-        if (publication.source === Track.Source.ScreenShare) {
-          setRemoteScreenStreams((prev) => {
-            const next = { ...prev };
-            delete next[participant.identity];
-            return next;
-          });
-        }
+        const setter = publication.source === Track.Source.ScreenShare
+          ? setRemoteScreenStreams
+          : publication.source === Track.Source.Camera
+            ? setRemoteStreams
+            : null;
+        setter?.((previous) => {
+          const next = { ...previous };
+          delete next[participant.identity];
+          return next;
+        });
       })
       .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
         setMicSpeaking(speakers.some((speaker) => speaker.identity === room.localParticipant.identity));
@@ -128,11 +131,33 @@ export function useLiveKitMedia({
       .on(RoomEvent.TrackMuted, (publication, participant) => {
         if (publication.source === Track.Source.Microphone) {
           setRemoteMicIds((previous) => previous.filter((id) => id !== participant.identity));
+        } else if (publication.source === Track.Source.Camera) {
+          setRemoteStreams((previous) => {
+            const next = { ...previous };
+            delete next[participant.identity];
+            return next;
+          });
+        } else if (publication.source === Track.Source.ScreenShare) {
+          setRemoteScreenStreams((previous) => {
+            const next = { ...previous };
+            delete next[participant.identity];
+            return next;
+          });
         }
       })
       .on(RoomEvent.TrackUnmuted, (publication, participant) => {
         if (publication.source === Track.Source.Microphone) {
           setRemoteMicIds((previous) => previous.includes(participant.identity) ? previous : [...previous, participant.identity]);
+        } else if (publication.track?.mediaStreamTrack && publication.source === Track.Source.Camera) {
+          setRemoteStreams((previous) => ({
+            ...previous,
+            [participant.identity]: new MediaStream([publication.track!.mediaStreamTrack]),
+          }));
+        } else if (publication.track?.mediaStreamTrack && publication.source === Track.Source.ScreenShare) {
+          setRemoteScreenStreams((previous) => ({
+            ...previous,
+            [participant.identity]: new MediaStream([publication.track!.mediaStreamTrack]),
+          }));
         }
       })
       .on(RoomEvent.LocalTrackPublished, () => syncLocalStreams(room))
