@@ -13,6 +13,7 @@ import { useLiveKitMedia } from "@/hooks/useLiveKitMedia";
 import { useVirtualOfficeWorld } from "@/hooks/useVirtualOfficeWorld";
 import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
 import { getSavedOrgId } from "@/lib/auth";
+import { roomAt } from "@/lib/officeWalk";
 import { presenceService, workspacesService } from "@/services/workspaces.service";
 import type { ApiRoom } from "@/types/api";
 import type { OfficeOnlineMember } from "@/types/dashboard/virtualOffice";
@@ -251,7 +252,9 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
         name,
         initials: initialsOf(name) || "ع",
         role: memberRole,
-        roomId: "",
+        roomId: Number.isFinite(Number(player.x)) && Number.isFinite(Number(player.y))
+          ? roomAt(Number(player.x), Number(player.y)) ?? ""
+          : "",
         avatarBg: avatarColorOf(id),
         avatarColor: "#ffffff",
         isCurrentUser: false,
@@ -290,15 +293,23 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
       for (const move of moves) {
         if (!move || typeof move !== "object") continue;
         const position = move as Record<string, unknown>;
-        const id = String(position.id ?? position.player_id ?? "").trim();
-        const x = Number(position.x);
-        const y = Number(position.y);
+        const tuple = Array.isArray(move) ? move : null;
+        const id = String(position.id ?? position.player_id ?? tuple?.[0] ?? "").trim();
+        const x = Number(position.x ?? tuple?.[1]);
+        const y = Number(position.y ?? tuple?.[2]);
         if (id && Number.isFinite(x) && Number.isFinite(y)) positions.set(id, { x, y });
       }
       if (positions.size) {
         setRemoteMembers((previous) => previous.map((member) => {
           const position = positions.get(member.id);
-          return position ? { ...member, worldX: position.x, worldY: position.y } : member;
+          return position
+            ? {
+                ...member,
+                worldX: position.x,
+                worldY: position.y,
+                roomId: roomAt(position.x, position.y) ?? "",
+              }
+            : member;
         }));
       }
     } else if (eventType === "correct") {
