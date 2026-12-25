@@ -161,7 +161,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
   const joinedRoom = rooms.find((r) => r.id === joinedRoomId) ?? null;
   const isJoinedRoomActive = Boolean(joinedRoom?.isActive);
   const activeBackendRoomId = joinedRoom ? resolvedWorkspace?.roomsByKey[joinedRoom.id]?.id ?? null : null;
-  const world = useVirtualOfficeWorld(resolvedWorkspace?.id);
+  const world = useVirtualOfficeWorld(resolvedWorkspace?.id, role === "guest");
 
   const {
     micOn: isMicOn,
