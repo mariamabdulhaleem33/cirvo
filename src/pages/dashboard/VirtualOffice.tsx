@@ -12,7 +12,7 @@ import { useSettings } from "@/context/SettingsContext";
 import { useLiveKitMedia } from "@/hooks/useLiveKitMedia";
 import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
 import { getSavedOrgId } from "@/lib/auth";
-import { workspacesService } from "@/services/workspaces.service";
+import { presenceService, workspacesService } from "@/services/workspaces.service";
 import type { ApiRoom } from "@/types/api";
 import type { OfficeOnlineMember } from "@/types/dashboard/virtualOffice";
 
@@ -33,6 +33,14 @@ interface ResolvedWorkspace {
 
 interface RawPresenceMember {
   id?: string | number;
+  membership?: {
+    id?: string | number;
+    name?: string;
+    role?: OfficeOnlineMember["role"];
+    avatar?: { color?: string; [key: string]: unknown };
+  };
+  place?: string | null;
+  presence?: string;
   userId?: string | number;
   user_id?: string | number;
   name?: string;
@@ -166,12 +174,15 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
     cameraStream,
     screenStream,
     remoteStreams,
+    remoteScreenStreams,
+    mediaError,
     toggleMic,
     toggleCamera,
     toggleScreenShare,
   } = useLiveKitMedia({
     workspaceId: resolvedWorkspace?.id,
     roomKey: isWorkspaceMissing || !isJoinedRoomActive ? null : joinedRoomId,
+    roomId: joinedRoomId ? resolvedWorkspace?.roomsByKey[joinedRoomId]?.id ?? null : null,
     isGuest: role === "guest",
   });
 
@@ -225,16 +236,10 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
 
     let active = true;
     const orgId = getSavedOrgId();
-    const wsService = workspacesService as unknown as {
-      getPresence?: (
-        workspaceId: string,
-        orgId?: string | null,
-      ) => Promise<unknown>;
-      members?: (
-        workspaceId: string,
-        orgId?: string | null,
-      ) => Promise<unknown>;
-    };
+    if (!orgId || role === "guest") {
+      setRemoteMembers([]);
+      return;
+    }
 
     const roomIdToKey = new Map<string, string>();
     for (const [key, entry] of Object.entries(resolvedWorkspace.roomsByKey)) {
@@ -244,42 +249,42 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
     const validRoomKeys = new Set(OFFICE_ROOMS.map((r) => r.id));
 
     async function syncPresence() {
-      const fetchPresence = wsService.getPresence ?? wsService.members;
-      if (typeof fetchPresence !== "function") return;
-
       try {
-        const rawRes = await fetchPresence(resolvedWorkspace!.id, orgId);
+        const rawRes = await presenceService.list(orgId);
         if (!active) return;
 
         const rawList = extractPresenceList(rawRes);
         const deduped = new Map<string, OfficeOnlineMember>();
 
         for (const item of rawList) {
+          const membership = item.membership;
           const memberId = String(
-            item.id ?? item.userId ?? item.user_id ?? "",
+            membership?.id ?? item.id ?? item.userId ?? item.user_id ?? "",
           ).trim();
           if (!memberId || memberId === currentUserMember.id) continue;
 
           const name =
-            String(item.name ?? item.full_name ?? "").trim() ||
+            String(membership?.name ?? item.name ?? item.full_name ?? "").trim() ||
             t("Member", "عضو");
 
-          const rawRoomKey = String(
-            item.roomKey ?? item.room_key ?? "",
-          ).trim();
+          const rawRoomKey = String(item.roomKey ?? item.room_key ?? "").trim();
           const rawRoomId = String(item.roomId ?? item.room_id ?? "").trim();
+          const place = String(item.place ?? "").trim();
+          const placeRoom = Object.entries(resolvedWorkspace!.roomsByKey).find(
+            ([, entry]) => entry.name.toLocaleLowerCase() === place.toLocaleLowerCase(),
+          )?.[0] ?? "";
           const mappedRoomId =
             (rawRoomKey && validRoomKeys.has(rawRoomKey) ? rawRoomKey : "") ||
             (rawRoomId && roomIdToKey.get(rawRoomId)) ||
             (rawRoomId && validRoomKeys.has(rawRoomId) ? rawRoomId : "") ||
-            "";
+            placeRoom;
 
           const memberRole: OfficeOnlineMember["role"] =
-            item.role === "admin" ||
-            item.role === "mentor" ||
-            item.role === "student" ||
-            item.role === "guest"
-              ? item.role
+            (membership?.role ?? item.role) === "admin" ||
+            (membership?.role ?? item.role) === "mentor" ||
+            (membership?.role ?? item.role) === "student" ||
+            (membership?.role ?? item.role) === "guest"
+              ? (membership?.role ?? item.role) as OfficeOnlineMember["role"]
               : "student";
 
           deduped.set(memberId, {
@@ -288,7 +293,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
             initials: initialsOf(name) || "ع",
             role: memberRole,
             roomId: mappedRoomId,
-            avatarBg: item.avatarBg || avatarColorOf(memberId || name),
+            avatarBg: item.avatarBg || membership?.avatar?.color || avatarColorOf(memberId || name),
             avatarColor: item.avatarColor || "#ffffff",
             isCurrentUser: false,
             hasMicOn: Boolean(item.hasMicOn ?? item.micOn ?? false),
@@ -582,6 +587,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
             cameraStream={cameraStream}
             screenStream={screenStream}
             remoteStreams={remoteStreams}
+            remoteScreenStreams={remoteScreenStreams}
             onLeaveMeeting={() => {
               entrySourceRef.current = "init";
               lastToastedRoomRef.current = null;
@@ -600,6 +606,12 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
             expanded={panelExpanded}
             onToggleExpanded={setPanelExpanded}
           />
+        </div>
+      )}
+
+      {mediaError && (
+        <div className="absolute bottom-4 inset-x-4 z-30 mx-auto max-w-lg rounded-xl border border-amber-300/30 bg-amber-950/90 px-4 py-3 text-xs text-amber-100 shadow-lg">
+          {mediaError}
         </div>
       )}
 
