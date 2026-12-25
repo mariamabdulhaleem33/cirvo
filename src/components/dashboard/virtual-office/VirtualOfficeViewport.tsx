@@ -586,7 +586,9 @@ export default function VirtualOfficeViewport({
             id: m.id,
             x: st.x,
             y: st.y,
-            roomId: m.roomId,
+            // Render from the character's actual coordinates. A player in the corridor
+            // has roomAt(...) === null; using the member's empty-string roomId hid them.
+            roomId: roomAt(st.x, st.y),
             color: m.avatarBg,
             name: m.name,
             isYou: false,
