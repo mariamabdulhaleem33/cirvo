@@ -37,6 +37,8 @@ export function useVirtualOfficeWorld({
       return;
     }
 
+    setConnected(false);
+    setError(null);
     let disposed = false;
     let socket: WebSocket | null = null;
     let retryTimer: number | null = null;
@@ -131,7 +133,6 @@ export function useVirtualOfficeWorld({
         socket.onclose = null;
         socket.close();
       }
-      setConnected(false);
     };
   }, [workspaceId, enabled, isGuest]);
 
