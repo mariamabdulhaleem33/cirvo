@@ -17,6 +17,7 @@ export function useLiveKitMedia({
   isGuest = false,
 }: UseLiveKitMediaOptions) {
   const roomRef = useRef<Room | null>(null);
+  const shouldConnect = Boolean(workspaceId && roomKey);
   const [connected, setConnected] = useState(false);
   const [micOn, setMicOn] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
@@ -39,7 +40,7 @@ export function useLiveKitMedia({
   }, []);
 
   useEffect(() => {
-    if (!workspaceId || !roomKey) {
+    if (!shouldConnect || !workspaceId) {
       setConnected(false);
       setMicOn(false);
       setCameraOn(false);
@@ -90,8 +91,12 @@ export function useLiveKitMedia({
         if (track.kind === Track.Kind.Audio) {
           const audio = track.attach();
           audio.autoplay = true;
+          audio.setAttribute("playsinline", "true");
           audio.dataset.lkParticipant = participant.identity;
           document.body.appendChild(audio);
+          void audio.play().catch(() => {
+            // Browsers may defer remote playback until the user interacts with the page.
+          });
         } else {
           publishRemoteVideo(track, participant.identity);
         }
@@ -104,6 +109,7 @@ export function useLiveKitMedia({
       })
       .on(RoomEvent.LocalTrackPublished, () => syncLocalStreams(room))
       .on(RoomEvent.LocalTrackUnpublished, () => syncLocalStreams(room))
+      .on(RoomEvent.Reconnected, () => setConnected(true))
       .on(RoomEvent.Disconnected, () => {
         setConnected(false);
         setCameraStream(null);
@@ -142,8 +148,12 @@ export function useLiveKitMedia({
             if (publication.track.kind === Track.Kind.Audio) {
               const audio = publication.track.attach();
               audio.autoplay = true;
+              audio.setAttribute("playsinline", "true");
               audio.dataset.lkParticipant = participant.identity;
               document.body.appendChild(audio);
+              void audio.play().catch(() => {
+                // Browsers may defer remote playback until the user interacts with the page.
+              });
             } else {
               publishRemoteVideo(publication.track, participant.identity);
             }
@@ -164,7 +174,7 @@ export function useLiveKitMedia({
       void room.disconnect();
       if (roomRef.current === room) roomRef.current = null;
     };
-  }, [workspaceId, roomKey, roomId, isGuest, syncLocalStreams]);
+  }, [workspaceId, shouldConnect, roomId, isGuest, syncLocalStreams]);
 
   const toggleMic = useCallback(async () => {
     const room = roomRef.current;

@@ -30,15 +30,22 @@ const emptyState: WorldState = {
 function asPlayer(value: unknown): WorldPlayer | null {
   if (!value || typeof value !== "object") return null;
   const p = value as Record<string, unknown>;
-  const id = String(p.id ?? p.user_id ?? "");
-  const x = Number(p.x);
-  const y = Number(p.y);
+  const position =
+    p.position && typeof p.position === "object"
+      ? (p.position as Record<string, unknown>)
+      : p.coordinates && typeof p.coordinates === "object"
+        ? (p.coordinates as Record<string, unknown>)
+        : {};
+  const id = String(p.id ?? p.user_id ?? p.userId ?? "");
+  const x = Number(p.x ?? position.x);
+  const y = Number(p.y ?? position.y);
   if (!id || !Number.isFinite(x) || !Number.isFinite(y)) return null;
   return {
     id,
     name: typeof p.name === "string" ? p.name : undefined,
     role: typeof p.role === "string" ? p.role : undefined,
-    x, y,
+    x,
+    y,
     dir: typeof p.dir === "string" ? p.dir : undefined,
     status: typeof p.status === "string" ? p.status : undefined,
     avatar: p.avatar,

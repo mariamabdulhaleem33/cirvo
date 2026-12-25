@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import {
   CORRIDOR_CENTER_Y,
   ENTRANCE_EXIT_X,
@@ -93,8 +93,7 @@ export default function VirtualOfficeViewport({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const [camera, setCamera] = useState<IsoCamera>({ zoom: 0.5, panX: 0, panY: 0 });
-  const cameraRef = useRef(camera);
+  const cameraRef = useRef<IsoCamera>({ zoom: 0.5, panX: 0, panY: 0 });
   const fitZoomRef = useRef(0.5);
   const camTargetRef = useRef<IsoCamera | null>(null);
 
@@ -123,7 +122,6 @@ export default function VirtualOfficeViewport({
   const youLabelRef = useRef(t("You", "أنتِ"));
 
   useEffect(() => {
-    cameraRef.current = camera;
     membersRef.current = members;
     roomsRef.current = rooms;
     worldPlayersRef.current = worldPlayers;
@@ -233,7 +231,6 @@ export default function VirtualOfficeViewport({
     if (!next) return;
     camTargetRef.current = null;
     cameraRef.current = next;
-    setCamera(next);
   }, [computeFitCamera]);
 
   const zoomBy = useCallback(
@@ -243,17 +240,14 @@ export default function VirtualOfficeViewport({
       camTargetRef.current = null;
       const cx = el.clientWidth / 2;
       const cy = el.clientHeight / 2;
-      setCamera((prev) => {
-        const minZoom = Math.max(0.3, fitZoomRef.current * 0.85);
-        const zoom = Math.min(2.2, Math.max(minZoom, prev.zoom * factor));
-        const ratio = zoom / prev.zoom;
-        const next = clampCamera({
-          zoom,
-          panX: cx - (cx - prev.panX) * ratio,
-          panY: cy - (cy - prev.panY) * ratio,
-        });
-        cameraRef.current = next;
-        return next;
+      const prev = cameraRef.current;
+      const minZoom = Math.max(0.3, fitZoomRef.current * 0.85);
+      const zoom = Math.min(2.2, Math.max(minZoom, prev.zoom * factor));
+      const ratio = zoom / prev.zoom;
+      cameraRef.current = clampCamera({
+        zoom,
+        panX: cx - (cx - prev.panX) * ratio,
+        panY: cy - (cy - prev.panY) * ratio,
       });
     },
     [clampCamera],
@@ -488,7 +482,6 @@ export default function VirtualOfficeViewport({
           panY: cam0.panY + (camTarget.panY - cam0.panY) * lerp,
         });
         cameraRef.current = next;
-        setCamera(next);
         if (
           Math.abs(next.zoom - camTarget.zoom) < 0.004 &&
           Math.abs(next.panX - camTarget.panX) < 1 &&
@@ -517,7 +510,6 @@ export default function VirtualOfficeViewport({
               panY: cam0.panY + ddy * 0.1,
             });
             cameraRef.current = next;
-            setCamera(next);
           }
         }
       }
@@ -532,10 +524,19 @@ export default function VirtualOfficeViewport({
         }
         const authoritative = worldPlayersRef.current[m.id];
         if (authoritative) {
-          st.x = authoritative.x;
-          st.y = authoritative.y;
+          // Keep the server position as a target and smoothly converge to it.
+          // Large jumps are treated as teleports (initial sync / room correction).
           st.tx = authoritative.x;
           st.ty = authoritative.y;
+          const targetDistance = Math.hypot(st.tx - st.x, st.ty - st.y);
+          if (targetDistance > 260) {
+            st.x = st.tx;
+            st.y = st.ty;
+          } else if (targetDistance > 0.5) {
+            const blend = 1 - Math.exp(-18 * dt);
+            st.x += (st.tx - st.x) * blend;
+            st.y += (st.ty - st.y) * blend;
+          }
           st.retargetAt = now + 1000;
           continue;
         }
@@ -648,10 +649,11 @@ export default function VirtualOfficeViewport({
     if (!st.moved && Math.hypot(e.clientX - st.sx, e.clientY - st.sy) > 7) st.moved = true;
     if (st.moved) {
       camTargetRef.current = null;
-      setCamera((prev) => {
-        const next = clampCamera({ ...prev, panX: prev.panX + dx, panY: prev.panY + dy });
-        cameraRef.current = next;
-        return next;
+      const prev = cameraRef.current;
+      cameraRef.current = clampCamera({
+        ...prev,
+        panX: prev.panX + dx,
+        panY: prev.panY + dy,
       });
     }
   };
@@ -710,17 +712,14 @@ export default function VirtualOfficeViewport({
     const cx = e.clientX - rect.left;
     const cy = e.clientY - rect.top;
     const factor = e.deltaY > 0 ? 0.9 : 1.12;
-    setCamera((prev) => {
-      const minZoom = Math.max(0.3, fitZoomRef.current * 0.85);
-      const zoom = Math.min(2.2, Math.max(minZoom, prev.zoom * factor));
-      const ratio = zoom / prev.zoom;
-      const next = clampCamera({
-        zoom,
-        panX: cx - (cx - prev.panX) * ratio,
-        panY: cy - (cy - prev.panY) * ratio,
-      });
-      cameraRef.current = next;
-      return next;
+    const prev = cameraRef.current;
+    const minZoom = Math.max(0.3, fitZoomRef.current * 0.85);
+    const zoom = Math.min(2.2, Math.max(minZoom, prev.zoom * factor));
+    const ratio = zoom / prev.zoom;
+    cameraRef.current = clampCamera({
+      zoom,
+      panX: cx - (cx - prev.panX) * ratio,
+      panY: cy - (cy - prev.panY) * ratio,
     });
   };
 
