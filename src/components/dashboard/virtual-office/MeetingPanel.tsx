@@ -30,6 +30,7 @@ interface MeetingPanelProps {
   cameraStream: MediaStream | null;
   screenStream: MediaStream | null;
   remoteStreams?: Record<string, MediaStream>;
+  remoteScreenStreams?: Record<string, MediaStream>;
   onLeaveMeeting: () => void;
   onToggleMic: () => void;
   onToggleCamera: () => void;
@@ -201,6 +202,7 @@ export default function MeetingPanel({
   cameraStream,
   screenStream,
   remoteStreams = {},
+  remoteScreenStreams = {},
   onLeaveMeeting,
   onToggleMic,
   onToggleCamera,
@@ -218,6 +220,9 @@ export default function MeetingPanel({
     if (!q) return participants;
     return participants.filter((p) => p.name.toLowerCase().includes(q));
   }, [participants, query]);
+
+  const activeScreenStream = screenStream ?? Object.values(remoteScreenStreams)[0] ?? null;
+  const screenSharer = screenStream ? t("Your screen — live", "شاشتك — مباشر") : t("Screen share — live", "مشاركة شاشة مباشرة");
 
   const tileState: TileState = {
     isMicOn,
@@ -368,15 +373,15 @@ export default function MeetingPanel({
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-5 max-w-[1600px] w-full mx-auto">
-          {isScreenSharing && screenStream && (
+          {activeScreenStream && (
             <div className="relative rounded-2xl overflow-hidden border border-sky-400/60 bg-black">
               <StreamVideo
-                stream={screenStream}
+                stream={activeScreenStream}
                 className="w-full max-h-[62vh] object-contain bg-black"
               />
               <span className="absolute top-3 inset-s-3 inline-flex items-center gap-1.5 rounded-lg bg-sky-500/90 px-2.5 py-1 text-[11px] font-bold text-white">
                 <MonitorUp className="w-3.5 h-3.5" />
-                {t("Your screen — live", "شاشتك — مباشر")}
+                {screenSharer}
               </span>
             </div>
           )}
@@ -463,7 +468,7 @@ export default function MeetingPanel({
             />
             <span className="absolute top-2 inset-s-2 inline-flex items-center gap-1 rounded-md bg-sky-500/90 px-2 py-0.5 text-[10px] font-bold text-white">
               <MonitorUp className="w-3 h-3" />
-              {t("Your screen — live", "شاشتك — مباشر")}
+              {screenSharer}
             </span>
           </div>
         )}
