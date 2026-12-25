@@ -27,6 +27,7 @@ interface MeetingPanelProps {
   isCameraOn: boolean;
   isHandRaised: boolean;
   isScreenSharing: boolean;
+  mediaConnected?: boolean;
   cameraStream: MediaStream | null;
   screenStream: MediaStream | null;
   remoteStreams?: Record<string, MediaStream>;
@@ -219,6 +220,7 @@ export default function MeetingPanel({
   isCameraOn,
   isHandRaised,
   isScreenSharing,
+  mediaConnected = false,
   cameraStream,
   screenStream,
   remoteStreams = {},
@@ -357,6 +359,9 @@ export default function MeetingPanel({
             <div className="min-w-0">
               <p className="text-sm font-bold text-white truncate">{room.label}</p>
               <p className="text-[11px] text-white/60">{countLabel}</p>
+              <p className={`text-[10px] ${mediaConnected ? "text-emerald-300" : "text-amber-300"}`}>
+                {mediaConnected ? t("Media connected", "الصوت والصورة متصلان") : t("Connecting media…", "جارٍ توصيل الصوت والصورة…")}
+              </p>
             </div>
           </div>
 
