@@ -66,7 +66,7 @@ export function useLiveKitMedia({
         const element = track.attach();
         element.dataset.lkParticipant = participant.identity;
         element.autoplay = true;
-        element.setAttribute(" playsinline", "true");
+        element.setAttribute("playsinline", "");
         document.body.appendChild(element);
         void element.play().catch(() => setMediaError("Click the page once to enable meeting audio."));
         return;
