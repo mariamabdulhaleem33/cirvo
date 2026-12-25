@@ -32,6 +32,8 @@ export function useLiveKitMedia({
   const [screenStream, setScreenStream] = useState<MediaStream | null>(null);
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
   const [remoteScreenStreams, setRemoteScreenStreams] = useState<Record<string, MediaStream>>({});
+  const [remoteSpeakingIds, setRemoteSpeakingIds] = useState<string[]>([]);
+  const [remoteMicIds, setRemoteMicIds] = useState<string[]>([]);
   const [mediaError, setMediaError] = useState<string | null>(null);
 
   const syncLocalStreams = useCallback((room: Room) => {
@@ -69,6 +71,7 @@ export function useLiveKitMedia({
         element.autoplay = true;
         element.setAttribute("playsinline", "");
         document.body.appendChild(element);
+        setRemoteMicIds((previous) => previous.includes(participant.identity) ? previous : [...previous, participant.identity]);
         void element.play().catch(() => setMediaError("Click the page once to enable meeting audio."));
         return;
       }
@@ -83,6 +86,9 @@ export function useLiveKitMedia({
 
     const handleTrackUnsubscribed = (track: Track, publication: { source: Track.Source }, participant: { identity: string }) => {
       track.detach().forEach((element) => element.remove());
+      if (track.kind === Track.Kind.Audio) {
+        setRemoteMicIds((previous) => previous.filter((id) => id !== participant.identity));
+      }
       if (publication.source === Track.Source.ScreenShare) {
         setRemoteScreenStreams((prev) => {
           const next = { ...prev };
@@ -113,6 +119,19 @@ export function useLiveKitMedia({
       })
       .on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
         setMicSpeaking(speakers.some((speaker) => speaker.identity === room.localParticipant.identity));
+        setRemoteSpeakingIds(speakers
+          .filter((speaker) => speaker.identity !== room.localParticipant.identity)
+          .map((speaker) => speaker.identity));
+      })
+      .on(RoomEvent.TrackMuted, (publication, participant) => {
+        if (publication.source === Track.Source.Microphone) {
+          setRemoteMicIds((previous) => previous.filter((id) => id !== participant.identity));
+        }
+      })
+      .on(RoomEvent.TrackUnmuted, (publication, participant) => {
+        if (publication.source === Track.Source.Microphone) {
+          setRemoteMicIds((previous) => previous.includes(participant.identity) ? previous : [...previous, participant.identity]);
+        }
       })
       .on(RoomEvent.LocalTrackPublished, () => syncLocalStreams(room))
       .on(RoomEvent.LocalTrackUnpublished, () => syncLocalStreams(room))
@@ -126,6 +145,8 @@ export function useLiveKitMedia({
         setScreenStream(null);
         setRemoteStreams({});
         setRemoteScreenStreams({});
+        setRemoteSpeakingIds([]);
+        setRemoteMicIds([]);
       });
 
     room.localParticipant.on(ParticipantEvent.IsSpeakingChanged, handleSpeaking);
@@ -230,7 +251,7 @@ export function useLiveKitMedia({
 
   return {
     connected, micOn, cameraOn, sharing, micSpeaking, cameraStream, screenStream,
-    remoteStreams, remoteScreenStreams, mediaError,
+    remoteStreams, remoteScreenStreams, remoteSpeakingIds, remoteMicIds, mediaError,
     toggleMic, toggleCamera, toggleScreenShare,
   };
 }
