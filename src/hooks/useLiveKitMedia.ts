@@ -18,6 +18,10 @@ export function useLiveKitMedia({
 }: UseLiveKitMediaOptions) {
   const roomRef = useRef<Room | null>(null);
   const shouldConnect = Boolean(workspaceId && roomKey);
+  const sessionKey =
+    shouldConnect && workspaceId
+      ? `${workspaceId}|${roomKey}|${roomId ?? ""}|${isGuest}`
+      : null;
   const [connected, setConnected] = useState(false);
   const [micOn, setMicOn] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
@@ -27,6 +31,22 @@ export function useLiveKitMedia({
   const [screenStream, setScreenStream] = useState<MediaStream | null>(null);
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
   const [remoteScreenStreams, setRemoteScreenStreams] = useState<Record<string, MediaStream>>({});
+
+  // Reset connection state when the session changes (render-phase adjust,
+  // see https://react.dev/learn/you-might-not-need-an-effect).
+  const [prevSessionKey, setPrevSessionKey] = useState(sessionKey);
+  if (prevSessionKey !== sessionKey) {
+    setPrevSessionKey(sessionKey);
+    setConnected(false);
+    setMicOn(false);
+    setCameraOn(false);
+    setSharing(false);
+    setMicSpeaking(false);
+    setCameraStream(null);
+    setScreenStream(null);
+    setRemoteStreams({});
+    setRemoteScreenStreams({});
+  }
 
   const syncLocalStreams = useCallback((room: Room) => {
     const local = room.localParticipant;
@@ -40,18 +60,7 @@ export function useLiveKitMedia({
   }, []);
 
   useEffect(() => {
-    if (!shouldConnect || !workspaceId) {
-      setConnected(false);
-      setMicOn(false);
-      setCameraOn(false);
-      setSharing(false);
-      setMicSpeaking(false);
-      setCameraStream(null);
-      setScreenStream(null);
-      setRemoteStreams({});
-      setRemoteScreenStreams({});
-      return;
-    }
+    if (!sessionKey || !workspaceId) return;
 
     let cancelled = false;
     const room = new Room({ adaptiveStream: true, dynacast: true });
@@ -174,7 +183,7 @@ export function useLiveKitMedia({
       void room.disconnect();
       if (roomRef.current === room) roomRef.current = null;
     };
-  }, [workspaceId, shouldConnect, roomId, isGuest, syncLocalStreams]);
+  }, [sessionKey, workspaceId, roomId, isGuest, syncLocalStreams]);
 
   const toggleMic = useCallback(async () => {
     const room = roomRef.current;

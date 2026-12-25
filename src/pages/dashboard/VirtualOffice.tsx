@@ -93,7 +93,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
   const isWorkspaceMissing = !loadingWorkspace && !resolvedWorkspace;
 
   const rooms = useMemo(() => {
-    return OFFICE_ROOMS.map((r: any) => {
+    return OFFICE_ROOMS.map((r) => {
       const backendRoom = resolvedWorkspace?.roomsByKey[r.id];
       const customName = backendRoom?.name?.trim() ?? "";
       const isActive = Boolean(backendRoom && customName);

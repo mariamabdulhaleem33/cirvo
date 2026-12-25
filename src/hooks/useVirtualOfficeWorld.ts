@@ -57,11 +57,16 @@ export function useVirtualOfficeWorld(workspaceId?: string, isGuest = false) {
   const socketRef = useRef<WebSocket | null>(null);
   const lastMoveAtRef = useRef(0);
 
+  const sessionKey = workspaceId ? `${workspaceId}|${isGuest}` : null;
+  // Reset when the workspace session changes (render-phase adjust).
+  const [prevSessionKey, setPrevSessionKey] = useState(sessionKey);
+  if (prevSessionKey !== sessionKey) {
+    setPrevSessionKey(sessionKey);
+    setState(emptyState);
+  }
+
   useEffect(() => {
-    if (!workspaceId) {
-      setState(emptyState);
-      return;
-    }
+    if (!workspaceId) return;
 
     let disposed = false;
     let retryTimer = 0;
@@ -196,7 +201,6 @@ export function useVirtualOfficeWorld(workspaceId?: string, isGuest = false) {
       }
     };
 
-    setState(emptyState);
     void connect();
 
     return () => {
@@ -205,7 +209,7 @@ export function useVirtualOfficeWorld(workspaceId?: string, isGuest = false) {
       if (socketRef.current === activeSocket) socketRef.current = null;
       activeSocket?.close(1000, "Leaving virtual office");
     };
-  }, [workspaceId, isGuest]);
+  }, [workspaceId, isGuest]);  // sessionKey derives from these
 
   const sendMove = useCallback((direction: "up" | "down" | "left" | "right") => {
     const socket = socketRef.current;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Building2, DoorOpen, Plus, Trash2, X } from "lucide-react";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
@@ -72,7 +72,10 @@ export default function AdminWorkspacesPage() {
     readCachedCounts(),
   );
 
-  const workspaces = (workspacesQuery.data?.data ?? []) as WorkspaceItem[];
+  const workspaces = useMemo(
+    () => (workspacesQuery.data?.data ?? []) as WorkspaceItem[],
+    [workspacesQuery.data],
+  );
 
   // الـ list endpoint لا يرجّع rooms في الـ JSON الفعلي، لذا نجلب التفاصيل لكل مكتب
   const detailQueries = useQueries({
@@ -84,32 +87,29 @@ export default function AdminWorkspacesPage() {
     })),
   });
 
-  useEffect(() => {
-    let changed = false;
-    const next = { ...cachedCounts };
-
-    workspaces.forEach((ws, idx) => {
-      const detail = detailQueries[idx]?.data as
-        | { data?: { rooms?: unknown[] }; rooms?: unknown[] }
-        | undefined;
-      const rooms = detail?.data?.rooms ?? detail?.rooms ?? ws.rooms;
-      if (Array.isArray(rooms)) {
-        if (next[ws.id] !== rooms.length) {
-          next[ws.id] = rooms.length;
-          changed = true;
-        }
-      }
-    });
-
-    if (changed) {
-      setCachedCounts(next);
-      try {
-        localStorage.setItem(ROOM_COUNTS_CACHE_KEY, JSON.stringify(next));
-      } catch {
-        // تجاهل أخطاء التخزين المحلي
-      }
+  // أحدث أعداد الغرف المحسوبة من الـ queries (بدون state)
+  const liveCounts: Record<string, number> = {};
+  workspaces.forEach((ws, idx) => {
+    const detail = detailQueries[idx]?.data as
+      | { data?: { rooms?: unknown[] }; rooms?: unknown[] }
+      | undefined;
+    const rooms = detail?.data?.rooms ?? detail?.rooms ?? ws.rooms;
+    if (Array.isArray(rooms)) {
+      liveCounts[ws.id] = rooms.length;
     }
-  }, [workspaces, detailQueries, cachedCounts]);
+  });
+  const liveCountsKey = JSON.stringify(liveCounts);
+
+  // حفظ الأعداد الحية في التخزين المحلي (نظام خارجي — بلا setState)
+  useEffect(() => {
+    if (liveCountsKey === "{}") return;
+    try {
+      const merged = { ...readCachedCounts(), ...JSON.parse(liveCountsKey) };
+      localStorage.setItem(ROOM_COUNTS_CACHE_KEY, JSON.stringify(merged));
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
+    }
+  }, [liveCountsKey]);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["workspaces"] });
@@ -241,7 +241,7 @@ export default function AdminWorkspacesPage() {
                   ? ws.rooms_count
                   : typeof ws.roomsCount === "number"
                     ? ws.roomsCount
-                    : cachedCounts[ws.id];
+                    : (liveCounts[ws.id] ?? cachedCounts[ws.id]);
 
             return (
               <article
