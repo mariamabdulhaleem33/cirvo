@@ -29,7 +29,7 @@ export const DASHBOARD_NAV_BY_ROLE: Record<
         items: [
           { label: "Overview", to: "/admin/overview", icon: "overview" },
           { label: "Virtual office", to: "/admin/virtual-office", icon: "office" },
-          { label: "Messages", to: "/admin/messages", icon: "messages", badge: 3 },
+          { label: "Messages", to: "/admin/messages", icon: "messages" },
         ],
       },
       {
@@ -39,7 +39,6 @@ export const DASHBOARD_NAV_BY_ROLE: Record<
             label: "Today's attendance",
             to: "/admin/attendance",
             icon: "attendance",
-            badge: 4,
           },
           { label: "Schedules", to: "/admin/schedules", icon: "schedules" },
           { label: "Reports", to: "/admin/reports", icon: "reports" },
@@ -74,7 +73,7 @@ export const DASHBOARD_NAV_BY_ROLE: Record<
         items: [
           { label: "نظرة عامة", to: "/admin/overview", icon: "overview" },
           { label: "المكتب الافتراضي", to: "/admin/virtual-office", icon: "office" },
-          { label: "الرسائل", to: "/admin/messages", icon: "messages", badge: 3 },
+          { label: "الرسائل", to: "/admin/messages", icon: "messages" },
         ],
       },
       {
@@ -84,7 +83,6 @@ export const DASHBOARD_NAV_BY_ROLE: Record<
             label: "حضور اليوم",
             to: "/admin/attendance",
             icon: "attendance",
-            badge: 4,
           },
           { label: "الجداول", to: "/admin/schedules", icon: "schedules" },
           { label: "التقارير", to: "/admin/reports", icon: "reports" },
@@ -122,7 +120,7 @@ export const DASHBOARD_NAV_BY_ROLE: Record<
         items: [
           { label: "Home", to: "/mentor/home", icon: "overview" },
           { label: "Virtual office", to: "/mentor/virtual-office", icon: "office" },
-          { label: "Messages", to: "/mentor/messages", icon: "messages", badge: 2 },
+          { label: "Messages", to: "/mentor/messages", icon: "messages" },
         ],
       },
       {
@@ -133,7 +131,6 @@ export const DASHBOARD_NAV_BY_ROLE: Record<
             label: "Student attendance",
             to: "/mentor/student-attendance",
             icon: "attendance",
-            badge: 2,
           },
           { label: "Recordings", to: "/mentor/recordings", icon: "recordings" },
         ],
@@ -151,7 +148,7 @@ export const DASHBOARD_NAV_BY_ROLE: Record<
         items: [
           { label: "الرئيسية", to: "/mentor/home", icon: "overview" },
           { label: "المكتب الافتراضي", to: "/mentor/virtual-office", icon: "office" },
-          { label: "الرسائل", to: "/mentor/messages", icon: "messages", badge: 2 },
+          { label: "الرسائل", to: "/mentor/messages", icon: "messages" },
         ],
       },
       {
@@ -162,7 +159,6 @@ export const DASHBOARD_NAV_BY_ROLE: Record<
             label: "حضور الطلاب",
             to: "/mentor/student-attendance",
             icon: "attendance",
-            badge: 2,
           },
           { label: "التسجيلات", to: "/mentor/recordings", icon: "recordings" },
         ],
@@ -183,7 +179,7 @@ export const DASHBOARD_NAV_BY_ROLE: Record<
         items: [
           { label: "Overview", to: "/student/home", icon: "overview" },
           { label: "Office", to: "/student/virtual-office", icon: "office" },
-          { label: "Messages", to: "/student/messages", icon: "messages", badge: 1 },
+          { label: "Messages", to: "/student/messages", icon: "messages" },
         ],
       },
       {
@@ -210,7 +206,7 @@ export const DASHBOARD_NAV_BY_ROLE: Record<
         items: [
           { label: "نظرة عامة", to: "/student/home", icon: "overview" },
           { label: "المكتب", to: "/student/virtual-office", icon: "office" },
-          { label: "الرسائل", to: "/student/messages", icon: "messages", badge: 1 },
+          { label: "الرسائل", to: "/student/messages", icon: "messages" },
         ],
       },
       {

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSavedOrgId } from "@/lib/auth";
+import { toLocalIsoDate } from "@/lib/overviewDate";
 import { membersService, orgsService, teamsService } from "@/services/directory.service";
 import type { MembersQuery } from "@/services/directory.service";
 import { workspacesService, presenceService } from "@/services/workspaces.service";
@@ -185,6 +186,33 @@ export function useNotificationsQuery() {
     queryFn: () => notificationsService.list(orgId!),
     enabled: !!orgId,
     refetchInterval: 30000,
+  });
+}
+
+/** Total unread messages across all conversations (sidebar badge). */
+export function useUnreadMessagesCountQuery() {
+  const orgId = useOrgId();
+  return useQuery({
+    queryKey: ["conversations", orgId],
+    queryFn: () => conversationsService.list(orgId!),
+    enabled: !!orgId,
+    refetchInterval: 10000,
+    select: (res) =>
+      (res.data ?? []).reduce((sum, c) => sum + (c.unread_count ?? 0), 0),
+  });
+}
+
+/** Today's attendance records awaiting review (sidebar badge, admin/mentor). */
+export function useAttendanceReviewCountQuery(enabled: boolean) {
+  const orgId = useOrgId();
+  const today = toLocalIsoDate();
+  return useQuery({
+    queryKey: ["attendance-review-count", orgId, today],
+    queryFn: () => attendanceService.list(orgId!, { from: today, to: today }),
+    enabled: enabled && !!orgId,
+    refetchInterval: 30000,
+    select: (res) =>
+      (res.data ?? []).filter((r) => r.status === "pending_review").length,
   });
 }
 

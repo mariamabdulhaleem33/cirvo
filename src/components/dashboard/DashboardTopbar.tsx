@@ -44,6 +44,11 @@ export default function DashboardTopbar({
   const notifications = notificationsQuery.data?.data ?? [];
   const unread = notifications.filter((n) => !n.read_at);
   const computedUnread = unread.length;
+  // The API provides the authoritative unread count in meta.unread.
+  const apiUnread = (
+    notificationsQuery.data as { meta?: { unread?: number } } | undefined
+  )?.meta?.unread;
+  const liveUnread = typeof apiUnread === "number" ? apiUnread : computedUnread;
 
   const markAllMutation = useMutation({
     mutationFn: () => {
@@ -172,9 +177,9 @@ export default function DashboardTopbar({
             className="relative w-9 h-9 rounded-lg border border-[#e2e8f0] dark:border-white/15 flex items-center justify-center text-text-sub hover:text-text-ink cursor-pointer"
           >
             <Bell className="w-4 h-4" />
-            {(unreadNotificationsCount || computedUnread) > 0 && (
+            {(unreadNotificationsCount || liveUnread) > 0 && (
               <span className="min-w-4 h-4 px-1 rounded-full bg-[#ef4444] text-white text-[9px] font-bold absolute -top-1.5 -end-1.5 flex items-center justify-center">
-                {unreadNotificationsCount || computedUnread}
+                {unreadNotificationsCount || liveUnread}
               </span>
             )}
           </button>

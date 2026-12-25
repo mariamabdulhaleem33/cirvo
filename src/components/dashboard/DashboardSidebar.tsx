@@ -12,6 +12,10 @@ import {
   getInitials,
   useCurrentUserQuery,
 } from "@/hooks/queries/useCurrentUser";
+import {
+  useAttendanceReviewCountQuery,
+  useUnreadMessagesCountQuery,
+} from "@/hooks/queries/useOrgQueries";
 import { clearSavedOrgId } from "@/lib/auth";
 import type { UserRole } from "@/types/auth";
 
@@ -33,6 +37,22 @@ export default function DashboardSidebar({
   const { data: currentUser } = useCurrentUserQuery();
   const { t } = useSettings();
   const groups = useLocalized(DASHBOARD_NAV_BY_ROLE[role]) ?? [];
+
+  // Live count badges (polled): unread messages + attendance awaiting review
+  const unreadMessagesQuery = useUnreadMessagesCountQuery();
+  const attendanceReviewQuery = useAttendanceReviewCountQuery(
+    role === "admin" || role === "mentor",
+  );
+  const unreadMessages = unreadMessagesQuery.data ?? 0;
+  const attendanceReview = attendanceReviewQuery.data ?? 0;
+
+  const liveBadge = (to: string, icon: string): number | undefined => {
+    if (icon === "messages") return unreadMessages > 0 ? unreadMessages : undefined;
+    if (to === "/admin/attendance" || to === "/mentor/student-attendance") {
+      return attendanceReview > 0 ? attendanceReview : undefined;
+    }
+    return undefined;
+  };
 
   const orgName = currentUser?.organizationName ?? "Mentorship HQ";
   const timezone = currentUser?.timezone ?? "Africa/Cairo";
@@ -128,11 +148,14 @@ export default function DashboardSidebar({
                       <span className="truncate">{item.label}</span>
                     </span>
 
-                    {typeof item.badge === "number" && (
-                      <span className="rounded-full bg-[#fff1e6] dark:bg-[#c26a1a]/20 text-[#c26a1a] dark:text-[#f5a45f] px-2 py-0.5 text-[10px] font-semibold shrink-0">
-                        {item.badge}
-                      </span>
-                    )}
+                    {(() => {
+                      const badge = liveBadge(item.to, item.icon);
+                      return typeof badge === "number" ? (
+                        <span className="rounded-full bg-[#fff1e6] dark:bg-[#c26a1a]/20 text-[#c26a1a] dark:text-[#f5a45f] px-2 py-0.5 text-[10px] font-semibold shrink-0">
+                          {badge}
+                        </span>
+                      ) : null;
+                    })()}
                   </NavLink>
                 );
               })}
