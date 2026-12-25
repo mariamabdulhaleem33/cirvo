@@ -394,7 +394,15 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
         }
 
         if (active) {
-          setRemoteMembers(Array.from(deduped.values()));
+          setRemoteMembers((previous) => {
+            const previousById = new Map(previous.map((member) => [member.id, member]));
+            return Array.from(deduped.values()).map((member) => {
+              const oldMember = previousById.get(member.id);
+              return oldMember?.worldX !== undefined && oldMember.worldY !== undefined
+                ? { ...member, worldX: oldMember.worldX, worldY: oldMember.worldY }
+                : member;
+            });
+          });
         }
       } catch {
         // الإبقاء على المستخدم الحالي دون كسر الواجهة
