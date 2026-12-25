@@ -148,11 +148,6 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
   const toastTimerRef = useRef<number | null>(null);
 
   const isWorkspaceMissing = !loadingWorkspace && !resolvedWorkspace;
-  const { connected: worldConnected, error: worldError } = useVirtualOfficeWorld({
-    workspaceId: resolvedWorkspace?.id,
-    enabled: Boolean(resolvedWorkspace?.id),
-    isGuest: role === "guest",
-  });
 
   const rooms = useMemo(() => {
     return OFFICE_ROOMS.map((r: any) => {
@@ -233,6 +228,59 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
       isSpeaking: false,
     };
   }, [role, joinedRoomId, isMicOn, isCameraOn, isHandRaised, t]);
+
+  const handleWorldMessage = useCallback((message: { t?: string; type?: string; [key: string]: unknown }) => {
+    const eventType = String(message.t ?? message.type ?? "");
+    const toMember = (value: unknown): OfficeOnlineMember | null => {
+      if (!value || typeof value !== "object") return null;
+      const player = value as Record<string, unknown>;
+      const id = String(player.id ?? "").trim();
+      const name = String(player.name ?? "").trim();
+      if (!id || id === currentUserMember.id || !name) return null;
+      const rawRole = String(player.role ?? "student");
+      const memberRole: OfficeOnlineMember["role"] =
+        rawRole === "admin" || rawRole === "mentor" || rawRole === "student" || rawRole === "guest"
+          ? rawRole
+          : "student";
+      return {
+        id,
+        name,
+        initials: initialsOf(name) || "ع",
+        role: memberRole,
+        roomId: "",
+        avatarBg: avatarColorOf(id),
+        avatarColor: "#ffffff",
+        isCurrentUser: false,
+        hasMicOn: false,
+        hasCameraOn: Boolean(remoteStreams[id]),
+      };
+    };
+
+    if (eventType === "welcome" && Array.isArray(message.players)) {
+      const next = message.players
+        .map(toMember)
+        .filter((member): member is OfficeOnlineMember => Boolean(member));
+      setRemoteMembers(next);
+    } else if (eventType === "join") {
+      const member = toMember(message.player);
+      if (member) {
+        setRemoteMembers((previous) => [
+          ...previous.filter((item) => item.id !== member.id),
+          member,
+        ]);
+      }
+    } else if (eventType === "leave") {
+      const id = String(message.id ?? "").trim();
+      if (id) setRemoteMembers((previous) => previous.filter((item) => item.id !== id));
+    }
+  }, [currentUserMember.id, remoteStreams]);
+
+  const { connected: worldConnected, error: worldError } = useVirtualOfficeWorld({
+    workspaceId: resolvedWorkspace?.id,
+    enabled: Boolean(resolvedWorkspace?.id),
+    isGuest: role === "guest",
+    onMessage: handleWorldMessage,
+  });
 
   useEffect(() => {
     if (!resolvedWorkspace?.id) {
