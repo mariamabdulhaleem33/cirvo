@@ -275,7 +275,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
     }
   }, [currentUserMember.id, remoteStreams]);
 
-  const { connected: worldConnected, error: worldError } = useVirtualOfficeWorld({
+  const { connected: worldConnected, error: worldError, sendMove } = useVirtualOfficeWorld({
     workspaceId: resolvedWorkspace?.id,
     enabled: Boolean(resolvedWorkspace?.id),
     isGuest: role === "guest",
@@ -645,6 +645,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
           onUserMove={handleUserMove}
           onSelectMember={handleSelectMember}
           onExitOffice={handleExitOffice}
+          onWorldMove={sendMove}
         />
       </div>
 
