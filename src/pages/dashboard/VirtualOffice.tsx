@@ -114,6 +114,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
   const world = useVirtualOfficeWorld(resolvedWorkspace?.id, role === "guest");
 
   const {
+    connected: isMediaConnected,
     micOn: isMicOn,
     cameraOn: isCameraOn,
     sharing: isScreenSharing,
@@ -467,8 +468,15 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
                 nonce: (prev?.nonce ?? 0) + 1,
               }));
             }}
-            onToggleMic={toggleMic}
-            onToggleCamera={toggleCamera}
+            mediaConnected={isMediaConnected}
+            onToggleMic={async () => {
+              try { await toggleMic(); }
+              catch { toast.error(t("Could not access the microphone.", "تعذر الوصول إلى الميكروفون.")); }
+            }}
+            onToggleCamera={async () => {
+              try { await toggleCamera(); }
+              catch { toast.error(t("Could not access the camera.", "تعذر الوصول إلى الكاميرا.")); }
+            }}
             onToggleHand={async () => {
               if (!joinedRoom || !activeBackendRoomId || !resolvedWorkspace?.id) return;
               const nextRaised = !isHandRaised;
@@ -486,7 +494,10 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
                 toast.error(t("Could not update your raised hand.", "تعذر تحديث حالة رفع اليد."));
               }
             }}
-            onToggleScreenShare={toggleScreenShare}
+            onToggleScreenShare={async () => {
+              try { await toggleScreenShare(); }
+              catch { toast.error(t("Could not start screen sharing.", "تعذر بدء مشاركة الشاشة.")); }
+            }}
             canModerate={role === "admin" || role === "mentor"}
             onMuteParticipant={async (participant) => {
               const orgId = getSavedOrgId();
