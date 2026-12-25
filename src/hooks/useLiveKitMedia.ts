@@ -71,7 +71,9 @@ export function useLiveKitMedia({
         element.autoplay = true;
         element.setAttribute("playsinline", "");
         document.body.appendChild(element);
-        setRemoteMicIds((previous) => previous.includes(participant.identity) ? previous : [...previous, participant.identity]);
+        if (publication.source === Track.Source.Microphone) {
+          setRemoteMicIds((previous) => previous.includes(participant.identity) ? previous : [...previous, participant.identity]);
+        }
         void element.play().catch(() => setMediaError("Click the page once to enable meeting audio."));
         return;
       }
@@ -86,7 +88,7 @@ export function useLiveKitMedia({
 
     const handleTrackUnsubscribed = (track: Track, publication: { source: Track.Source }, participant: { identity: string }) => {
       track.detach().forEach((element) => element.remove());
-      if (track.kind === Track.Kind.Audio) {
+      if (publication.source === Track.Source.Microphone) {
         setRemoteMicIds((previous) => previous.filter((id) => id !== participant.identity));
       }
       if (publication.source === Track.Source.ScreenShare) {
