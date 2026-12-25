@@ -67,6 +67,7 @@ interface VirtualOfficeViewportProps {
   onSelectMember: (member: OfficeOnlineMember) => void;
   onExitOffice: () => void;
   onWorldMove?: (dir: "up" | "down" | "left" | "right") => void;
+  worldCorrection?: { x: number; y: number; nonce: number } | null;
 }
 
 export default function VirtualOfficeViewport({
@@ -83,6 +84,7 @@ export default function VirtualOfficeViewport({
   onSelectMember,
   onExitOffice,
   onWorldMove,
+  worldCorrection,
 }: VirtualOfficeViewportProps) {
   const { t } = useSettings();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -281,6 +283,22 @@ export default function VirtualOfficeViewport({
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [fitCamera, focusCamera]);
+
+  useEffect(() => {
+    if (!worldCorrection) return;
+    const player = playerRef.current;
+    player.x = worldCorrection.x;
+    player.y = worldCorrection.y;
+    player.waypoints = [];
+    player.moving = false;
+    player.stuckFrames = 0;
+    player.lastDist = Infinity;
+    pathTargetRef.current = null;
+    const room = roomAt(player.x, player.y);
+    lastRoomRef.current = room;
+    onRoomChange(room);
+    focusCamera(room);
+  }, [worldCorrection?.nonce, focusCamera, onRoomChange]);
 
   useEffect(() => {
     if (!walkRequest) return;
@@ -524,6 +542,14 @@ export default function VirtualOfficeViewport({
           const sp = randomPointInRoom(m.roomId);
           st = { x: sp.x, y: sp.y, tx: sp.x, ty: sp.y, retargetAt: 0 };
           npcRef.current.set(m.id, st);
+        }
+        if (Number.isFinite(m.worldX) && Number.isFinite(m.worldY)) {
+          st.x = m.worldX as number;
+          st.y = m.worldY as number;
+          st.tx = st.x;
+          st.ty = st.y;
+          st.retargetAt = Number.POSITIVE_INFINITY;
+          continue;
         }
         if (now >= st.retargetAt) {
           const np = randomPointInRoom(m.roomId);
