@@ -4,7 +4,7 @@ export type MemberFilterTab = "all" | "mentors" | "students" | "pending";
 
 export type MemberPresence = "online" | "away" | "offline" | "in_meeting";
 
-export type MembershipState = "active" | "invite_pending";
+export type MembershipState = "active" | "invite_pending" | "suspended";
 
 export interface MemberRecord {
   id: string;

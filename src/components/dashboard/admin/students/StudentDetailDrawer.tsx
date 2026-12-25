@@ -10,6 +10,9 @@ interface StudentDetailDrawerProps {
   student: StudentDirectoryRecord | null;
   onOpenReport: (student: StudentDirectoryRecord) => void;
   onSendMessage: (student: StudentDirectoryRecord) => void;
+  onToggleStatus: (student: StudentDirectoryRecord) => void;
+  onDelete: (student: StudentDirectoryRecord) => void;
+  isTogglingStatus?: boolean;
 }
 
 const CELL_COLOR: Record<WeekCellState, string> = {
@@ -21,8 +24,10 @@ const CELL_COLOR: Record<WeekCellState, string> = {
 
 export default function StudentDetailDrawer({
   student,
-  // onOpenReport,
-  // onSendMessage,
+  onSendMessage,
+  onToggleStatus,
+  onDelete,
+  isTogglingStatus,
 }: StudentDetailDrawerProps) {
   const { t } = useSettings();
 
@@ -124,8 +129,29 @@ export default function StudentDetailDrawer({
         <Btn
           type="secondary"
           LinkLabel={t("Send message", "إرسال رسالة")}
-          LinkTo="/admin/messages"
+          onClick={() => onSendMessage(student)}
         />
+
+        {student.membershipStatus !== "invited" && (
+          <Btn
+            type="secondary"
+            LinkLabel={
+              student.membershipStatus === "suspended"
+                ? t("Reactivate student", "إعادة تفعيل الطالب")
+                : t("Suspend student", "إيقاف الطالب")
+            }
+            isLoading={isTogglingStatus}
+            onClick={() => onToggleStatus(student)}
+          />
+        )}
+
+        <button
+          type="button"
+          onClick={() => onDelete(student)}
+          className="h-10 px-4 rounded-lg text-sm font-medium text-[#b91c1c] hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors cursor-pointer"
+        >
+          {t("Delete student", "حذف الطالب")}
+        </button>
       </div>
     </aside>
   );

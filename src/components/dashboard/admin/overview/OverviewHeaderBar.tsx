@@ -3,8 +3,10 @@ import { OVERVIEW_META } from "@/constants/dashboard/admin/overviewData";
 import { useSettings } from "@/context/SettingsContext";
 import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
 import { formatReadableDate, toLocalIsoDate } from "@/lib/overviewDate";
-import type { OverviewTeamOption } from "@/types/dashboard/admin/adminOverview";
-import type { TeamFilter } from "@/types/dashboard/admin/adminOverview";
+import type {
+  OverviewTeamOption,
+  TeamFilter,
+} from "@/types/dashboard/admin/adminOverview";
 
 interface OverviewHeaderBarProps {
   selectedTeam: TeamFilter;
@@ -26,10 +28,11 @@ export default function OverviewHeaderBar({
 
   const greetingText = useMemo(() => {
     const firstName = currentUser?.name?.trim().split(/\s+/)[0];
-    if (firstName)
+    if (firstName) {
       return language === "ar"
         ? `أهلًا بعودتك يا ${firstName}`
         : `Welcome back, ${firstName}`;
+    }
     return language === "ar" ? OVERVIEW_META.greeting.ar : OVERVIEW_META.greeting.en;
   }, [currentUser?.name, language]);
 
@@ -44,23 +47,24 @@ export default function OverviewHeaderBar({
     if (teams && teams.length > 0) {
       return [
         { id: "all", name: t("All teams", "كل الفرق") },
-        ...teams.map((t) => ({ id: String(t.id), name: t.name })),
+        ...teams.map((team) => ({ id: String(team.id), name: team.name })),
       ];
     }
-    return OVERVIEW_META.teams.map((team) => ({
-      id: String(team),
-      name: team === "all" ? t("All teams", "كل الفرق") : String(team),
-    }));
+    return [{ id: "all", name: t("All teams", "كل الفرق") }];
   }, [teams, t]);
 
   return (
     <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-      <div className="space-y-1">
+      <div className="space-y-1 min-w-0">
         <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-text-ink">
           {greetingText}
         </h1>
         <p className="text-xs sm:text-sm text-text-sub">
-          {dateLineText} · {t(`${expectedMembers} members expected today`, `${expectedMembers} عضو متوقع اليوم`)}
+          {dateLineText} ·{" "}
+          {t(
+            `${expectedMembers} members expected today`,
+            `${expectedMembers} عضو متوقع اليوم`
+          )}
         </p>
       </div>
 
@@ -76,8 +80,8 @@ export default function OverviewHeaderBar({
               onClick={() => onSelectTeam(team.id as TeamFilter)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                 active
-                  ? "bg-bg-primary text-[#3730a3] border border-[#6366f1]"
-                  : "text-text-sub hover:text-text-ink hover:bg-[#f1f5f5] dark:hover:bg-white/5"
+                  ? "bg-bg-primary text-[#3730a3] dark:text-[#a5b4fc] border border-[#6366f1]"
+                  : "text-text-sub hover:text-text-ink hover:bg-[#f1f5f9] dark:hover:bg-white/5"
               }`}
             >
               {team.name}

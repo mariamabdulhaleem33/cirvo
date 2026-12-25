@@ -106,7 +106,7 @@ export default function AdminPlanBillingPage() {
     onSuccess: (res) => {
       const url = (res.data as { checkout_url?: string }).checkout_url;
       if (url) window.location.href = url;
-      else toast.success(t("Request sent", "تم إرسال الطلب"));
+      else toast.success(t("Request sent", "اتبعت الطلب"));
     },
     onError: () => toast.error(t("Couldn't open checkout.", "تعذّر فتح صفحة الدفع.")),
   });

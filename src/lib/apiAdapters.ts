@@ -69,7 +69,12 @@ export function mapMembershipToMember(
     role: mapRole(m.role),
     team: teamName,
     presence: mapPresence(m.id, presenceFeed, m.last_seen_at as string | null | undefined),
-    membership: m.status === "invited" ? "invite_pending" : "active",
+    membership:
+      m.status === "invited"
+        ? "invite_pending"
+        : m.status === "suspended"
+          ? "suspended"
+          : "active",
     sessionsRevoked: !!m.sessions_revoked_at,
   };
 }

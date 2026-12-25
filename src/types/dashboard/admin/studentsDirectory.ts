@@ -19,6 +19,7 @@ export interface StudentDirectoryRecord {
   attendanceRate: number;
   lateCount: number;
   status: StudentHealthStatus;
+  membershipStatus?: string;
   joinedLabel: string;
   lastSeenLabel: string;
   connectedHours: number;

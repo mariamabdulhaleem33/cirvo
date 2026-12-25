@@ -54,6 +54,36 @@ export function useTeamsQuery() {
   });
 }
 
+export function useUpdateTeamMutation() {
+  const orgId = useOrgId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      teamId,
+      payload,
+    }: {
+      teamId: string;
+      payload: { name?: string; member_ids?: string[] };
+    }) => teamsService.update(orgId!, teamId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teams", orgId] });
+      queryClient.invalidateQueries({ queryKey: ["members", orgId] });
+    },
+  });
+}
+
+export function useDeleteTeamMutation() {
+  const orgId = useOrgId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (teamId: string) => teamsService.remove(orgId!, teamId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teams", orgId] });
+      queryClient.invalidateQueries({ queryKey: ["members", orgId] });
+    },
+  });
+}
+
 export function useCreateTeamMutation() {
   const orgId = useOrgId();
   const queryClient = useQueryClient();

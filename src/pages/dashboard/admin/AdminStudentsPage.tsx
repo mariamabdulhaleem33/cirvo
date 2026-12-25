@@ -1,12 +1,16 @@
 import { useMemo, useState } from "react";
-import { Download, Plus } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Download, Plus } from "lucide-react";
 import CsvReadyModal from "@/components/dashboard/admin/attendance/CsvReadyModal";
-import InviteMembersModal from "@/components/dashboard/admin/members/InviteMembersModal";
 import StudentDetailDrawer from "@/components/dashboard/admin/students/StudentDetailDrawer";
 import StudentsDirectoryTable from "@/components/dashboard/admin/students/StudentsDirectoryTable";
 import StudentsStatsCards from "@/components/dashboard/admin/students/StudentsStatsCards";
+import AddStudentModal, {
+  type AddStudentPayload,
+} from "@/components/dashboard/admin/students/AddStudentModal";
+import ConfirmDeleteModal from "@/components/ui/ConfirmDeleteModal";
 import { buildStudentsCsvText } from "@/constants/dashboard/admin/studentsDirectoryData";
 import type {
   StudentDirectoryRecord,
@@ -16,18 +20,20 @@ import type {
 import Btn from "@/components/ui/Btn";
 import { useSettings } from "@/context/SettingsContext";
 import { useAttendanceQuery, useMembersQuery, useTeamsQuery } from "@/hooks/queries/useOrgQueries";
-import { membersService } from "@/services/directory.service";
+import { membersService, teamsService } from "@/services/directory.service";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import type { ApiMembership } from "@/types/api";
+import { conversationsService } from "@/services/messaging.service";
 import { getSavedOrgId } from "@/lib/auth";
 import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
 import type { ApiAttendanceSession } from "@/types/api";
 import { useNow } from "@/hooks/useNow";
-import { TablePageSkeleton } from "@/components/dashboard/skeletons";
+import { TablePageSkeleton, TableRowsSkeleton } from "@/components/dashboard/skeletons";
 
 const COUNTED_STATUSES = new Set(["on_time", "late", "partial", "excused"]);
 const LATE_STATUSES = new Set(["late", "partial"]);
 
 function lastFourWeeksOf(sessions: ApiAttendanceSession[]): WeekCellState[][] {
-  // 4 rows (oldest → newest week) × 7 days, statuses by local_date
   const byDate = new Map<string, WeekCellState>();
   for (const s of sessions) {
     const d = (s.local_date ?? s.date ?? "").slice(0, 10);
@@ -64,14 +70,97 @@ function relativeDayLabel(iso: string | null | undefined, lang: "en" | "ar"): st
 
 export default function AdminStudentsPage() {
   const { t, language } = useSettings();
-  const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string>("");
   const [trackFilter, setTrackFilter] = useState<StudentTrackFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [inviteOpen, setInviteOpen] = useState(false);
   const [csvModalText, setCsvModalText] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [deletingStudent, setDeletingStudent] = useState<StudentDirectoryRecord | null>(null);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
-  const membersQuery = useMembersQuery({ role: "student" });
+  const addStudentMutation = useMutation({
+    mutationFn: async (payload: AddStudentPayload) => {
+      const orgId = getSavedOrgId()!;
+      const res = await membersService.create(orgId, {
+        name: payload.name,
+        phone: payload.phone,
+        role: "student",
+      });
+      if (payload.teamId) {
+        const team = (teamsQuery.data?.data ?? []).find(
+          (tm) => tm.id === payload.teamId,
+        );
+        const currentIds = ((team?.members ?? []) as ApiMembership[]).map(
+          (mm) => mm.id,
+        );
+        await teamsService.update(orgId, payload.teamId, {
+          member_ids: [...currentIds, res.data.id],
+        });
+      }
+      return res;
+    },
+    onSuccess: () => {
+      toast.success(t("Student added", "تمت إضافة الطالب"));
+      queryClient.invalidateQueries({ queryKey: ["members"] });
+      queryClient.invalidateQueries({ queryKey: ["teams"] });
+      setAddOpen(false);
+    },
+    onError: (err: unknown) => {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ?? t("Couldn't add the student.", "تعذّر إضافة الطالب.");
+      toast.error(msg);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (membershipId: string) =>
+      membersService.update(getSavedOrgId()!, membershipId, {
+        status: "deactivated",
+      }),
+    onSuccess: () => {
+      toast.success(t("Student deleted", "تم حذف الطالب"));
+      queryClient.invalidateQueries({ queryKey: ["members"] });
+      setDeletingStudent(null);
+      setSelectedId("");
+    },
+    onError: () =>
+      toast.error(t("Couldn't delete the student.", "تعذّر حذف الطالب.")),
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "active" | "suspended" }) =>
+      membersService.update(getSavedOrgId()!, id, { status }),
+    onSuccess: (_data, vars) => {
+      toast.success(
+        vars.status === "suspended"
+          ? t("Student suspended", "تم إيقاف الطالب")
+          : t("Student reactivated", "تمت إعادة تفعيل الطالب"),
+      );
+      queryClient.invalidateQueries({ queryKey: ["members"] });
+    },
+    onError: () =>
+      toast.error(t("Couldn't update the status.", "تعذّر تحديث الحالة.")),
+  });
+
+  const messageMutation = useMutation({
+    mutationFn: (membershipId: string) =>
+      conversationsService.create(getSavedOrgId()!, membershipId),
+    onSuccess: (res) => {
+      const conversationId = res.data.id;
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+      navigate("/admin/messages", { state: { conversationId } });
+    },
+    onError: () =>
+      toast.error(t("Couldn't open the chat.", "تعذّر فتح المحادثة.")),
+  });
+
+  const debouncedSearch = useDebouncedValue(searchQuery.trim(), 350);
+  const membersQuery = useMembersQuery({
+    role: "student",
+    ...(debouncedSearch ? { search: debouncedSearch } : {}),
+  });
   const teamsQuery = useTeamsQuery();
   const now = useNow();
   const attendanceQuery = useAttendanceQuery({
@@ -94,7 +183,9 @@ export default function AdminStudentsPage() {
       byMembership.get(mid)!.push(s);
     }
 
-    return (membersQuery.data?.data ?? []).map((m) => {
+    return (membersQuery.data?.data ?? [])
+      .filter((m) => m.status !== "deactivated")
+      .map((m) => {
       const mine = byMembership.get(m.id) ?? [];
       const countable = mine.filter((s) => COUNTED_STATUSES.has(s.status ?? "") || s.status === "absent");
       const attended = mine.filter((s) => COUNTED_STATUSES.has(s.status ?? ""));
@@ -114,6 +205,7 @@ export default function AdminStudentsPage() {
         attendanceRate: rate,
         lateCount: mine.filter((s) => LATE_STATUSES.has(s.status ?? "")).length,
         status: rate >= 80 ? "on_track" : "below_min",
+        membershipStatus: m.status,
         joinedLabel: m.created_at
           ? new Date(m.created_at).toLocaleDateString(language === "ar" ? "ar-EG" : "en-US", {
               month: "short",
@@ -129,19 +221,11 @@ export default function AdminStudentsPage() {
   }, [membersQuery.data, attendanceQuery.data, language]);
 
   const filteredStudents = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     return students.filter((s) => {
       if (trackFilter !== "all" && s.cohort !== trackFilter) return false;
-      if (
-        q &&
-        !s.name.toLowerCase().includes(q) &&
-        !s.cohort.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
       return true;
     });
-  }, [students, trackFilter, searchQuery]);
+  }, [students, trackFilter]);
 
   const selectedStudent = useMemo(
     () =>
@@ -161,27 +245,8 @@ export default function AdminStudentsPage() {
     return { total, avgAttendance, belowMinimum, lateThisWeek };
   }, [students]);
 
-  const inviteMutation = useMutation({
-    mutationFn: async ({ phones }: { phones: string[]; team: string }) => {
-      const orgId = getSavedOrgId()!;
-      await Promise.all(
-        phones.map((phone) =>
-          membersService.create(orgId, {
-            name: phone,
-            phone: phone.replace(/\s+/g, ""),
-            role: "student",
-          }),
-        ),
-      );
-    },
-    onSuccess: () => {
-      toast.success(t("Invitations sent", "تم إرسال الدعوات"));
-      queryClient.invalidateQueries({ queryKey: ["members"] });
-    },
-    onError: () => toast.error(t("Couldn't send the invitations.", "تعذّر إرسال الدعوات.")),
-  });
 
-  if (membersQuery.isLoading) {
+  if (membersQuery.isLoading && !searchQuery) {
     return <TablePageSkeleton />;
   }
 
@@ -192,7 +257,7 @@ export default function AdminStudentsPage() {
           <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
             {t("Students", "الطلاب")}          </h1>
           <p className="text-sm text-text-sub">
-            {t("Finished recordings upload to Google Drive automatically.", "التسجيلات المنتهية تترفع على Google Drive تلقائيًا.")}
+            {t("Track every student's attendance and message them directly.", "تابع حضور كل طالب وراسله مباشرة.")}
           </p>
         </div>
 
@@ -200,9 +265,9 @@ export default function AdminStudentsPage() {
           <div className="min-w-0">
             <Btn
               type="main"
-              label={t("Invite students", "ادعُ طلابًا")}
+              label={t("Add student", "إضافة طالب")}
               ico={<Plus className="w-4 h-4" />}
-              onClick={() => setInviteOpen(true)}
+              onClick={() => setAddOpen(true)}
             />
           </div>
 
@@ -223,6 +288,11 @@ export default function AdminStudentsPage() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5">
         <div className="min-w-0 overflow-x-auto">
+          {membersQuery.isLoading ? (
+            <div className="rounded-3xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary p-4">
+              <TableRowsSkeleton rows={6} />
+            </div>
+          ) : (
           <StudentsDirectoryTable
             students={filteredStudents}
             selectedId={selectedStudent?.id ?? ""}
@@ -233,21 +303,46 @@ export default function AdminStudentsPage() {
             onSearchChange={setSearchQuery}
             tracks={teams}
           />
+          )}
         </div>
 
         <StudentDetailDrawer
           student={selectedStudent}
           onOpenReport={(s) => setCsvModalText(buildStudentsCsvText([s]))}
-          onSendMessage={(s) => console.info("Message student:", s.id)}
+          onSendMessage={(s) => messageMutation.mutate(s.id)}
+          onToggleStatus={(s) =>
+            statusMutation.mutate({
+              id: s.id,
+              status: s.membershipStatus === "suspended" ? "active" : "suspended",
+            })
+          }
+          isTogglingStatus={statusMutation.isPending}
+          onDelete={(st) => setDeletingStudent(st)}
         />
       </div>
 
-      <InviteMembersModal
-        open={inviteOpen}
-        onClose={() => setInviteOpen(false)}
-        onInvite={({ phones, team }) => inviteMutation.mutate({ phones, team })}
-        teams={teams}
-      />
+      {addOpen && (
+        <AddStudentModal
+          teams={teamsQuery.data?.data ?? []}
+          onClose={() => setAddOpen(false)}
+          onAdd={(payload) => addStudentMutation.mutate(payload)}
+          isSubmitting={addStudentMutation.isPending}
+        />
+      )}
+
+      {deletingStudent && (
+        <ConfirmDeleteModal
+          title={t("Delete this student?", "حذف هذا الطالب؟")}
+          description={t(
+            `${deletingStudent.name} will be removed from the organization. Past attendance records are kept.`,
+            `سيُزال ${deletingStudent.name} من المؤسسة. سجلات حضوره السابقة تبقى محفوظة.`,
+          )}
+          confirmLabel={t("Delete student", "حذف الطالب")}
+          isDeleting={deleteMutation.isPending}
+          onCancel={() => setDeletingStudent(null)}
+          onConfirm={() => deleteMutation.mutate(deletingStudent.id)}
+        />
+      )}
 
       <CsvReadyModal
         open={csvModalText !== null}

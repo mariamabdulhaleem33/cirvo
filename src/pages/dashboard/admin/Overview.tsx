@@ -6,24 +6,7 @@ import OverviewHeaderBar from "@/components/dashboard/admin/overview/OverviewHea
 import OverviewKpiGrid from "@/components/dashboard/admin/overview/OverviewKpiGrid";
 import PunctualityChartCard from "@/components/dashboard/admin/overview/PunctualityChartCard";
 import TeamsComparedCard from "@/components/dashboard/admin/overview/TeamsComparedCard";
-import {
-  adaptAttendanceRows,
-  adaptCorrectionRequests,
-  adaptDashboard,
-  adaptPresenceMembers,
-  adaptTeams,
-  normalizeAdminTeam,
-  type DatePreset,
-  type TeamFilter,
-} from "@/types/dashboard/admin/adminOverview";
-import {
-  ATTENDANCE_CONTACTS,
-  KPI_BY_TEAM,
-  LIVE_OFFICE_MEMBERS,
-  NEEDS_REVIEW_ITEMS,
-  PUNCTUALITY_14_DAYS,
-  TEAMS_COMPARED,
-} from "@/constants/dashboard/admin/overviewData";
+import { ChartsPageSkeleton } from "@/components/dashboard/skeletons";
 import {
   useCorrectionRequestsQuery,
   useOfficePresenceQuery,
@@ -33,7 +16,18 @@ import {
   useOverviewTeamsQuery,
 } from "@/hooks/queries/useOverviewQuery";
 import { getOffsetIsoDate, toLocalIsoDate } from "@/lib/overviewDate";
-import { ChartsPageSkeleton } from "@/components/dashboard/skeletons";
+import {
+  adaptAttendanceRows,
+  adaptCorrectionRequests,
+  adaptDashboard,
+  adaptPresenceMembers,
+  adaptTeams,
+  normalizeAdminTeam,
+  type DatePreset,
+  type TeamFilter,
+  type TeamKpiSnapshot,
+} from "@/types/dashboard/admin/adminOverview";
+import { EMPTY_KPI } from "@/constants/dashboard/admin/overviewData";
 
 export default function Overview() {
   const [selectedTeam, setSelectedTeam] = useState<TeamFilter>("all");
@@ -67,104 +61,91 @@ export default function Overview() {
 
   const membersCount = useMemo(() => {
     const raw = membersQuery.data as
-      | { data?: unknown[] }
+      | { data?: unknown[]; meta?: { total?: number } }
       | unknown[]
       | undefined;
+    if (!raw) return 0;
     if (Array.isArray(raw)) return raw.length;
-    if (raw && Array.isArray(raw.data)) return raw.data.length;
-    return 0;
+    if (typeof raw.meta?.total === "number") return raw.meta.total;
+    return Array.isArray(raw.data) ? raw.data.length : 0;
   }, [membersQuery.data]);
-
-  const fallbackKpi =
-    KPI_BY_TEAM[selectedTeam as keyof typeof KPI_BY_TEAM] ?? KPI_BY_TEAM.all;
 
   const adaptedDashboard = useMemo(() => {
     if (!dashboardQuery.data) return null;
-    return adaptDashboard(
-      dashboardQuery.data,
-      membersCount || fallbackKpi.expectedTotal,
-    );
-  }, [dashboardQuery.data, membersCount, fallbackKpi.expectedTotal]);
-
-  const kpi = useMemo(() => {
-    if (!adaptedDashboard) return fallbackKpi;
-    return {
-      ...fallbackKpi,
-      expectedTotal: adaptedDashboard.expectedTotal,
-      onTimeCount: adaptedDashboard.onTimeCount,
-      lateCount: adaptedDashboard.lateCount,
-      absentCount: adaptedDashboard.absentCount,
-      onTimeRatePct: adaptedDashboard.onTimeRatePct,
-      onTimeDeltaPct:
-        adaptedDashboard.onTimeDeltaPct ?? fallbackKpi.onTimeDeltaPct,
-      lateDelta: adaptedDashboard.lateDelta ?? fallbackKpi.lateDelta,
-    };
-  }, [adaptedDashboard, fallbackKpi]);
+    return adaptDashboard(dashboardQuery.data, membersCount);
+  }, [dashboardQuery.data, membersCount]);
 
   const filteredAttendance = useMemo(() => {
-    if (attendanceQuery.data) {
-      const adapted = adaptAttendanceRows(
-        attendanceQuery.data,
-        membersQuery.data,
-        selectedTeam,
-      );
-      return normalizedSelectedTeam
-        ? adapted.filter((r) => r.team === normalizedSelectedTeam)
-        : adapted;
-    }
-
-    return ATTENDANCE_CONTACTS.filter((row) => {
-      const teamMatch =
-        !normalizedSelectedTeam || row.team === normalizedSelectedTeam;
-      if (datePreset === "custom") return teamMatch;
-      return teamMatch;
-    });
+    if (!attendanceQuery.data) return [];
+    const adapted = adaptAttendanceRows(
+      attendanceQuery.data,
+      membersQuery.data,
+      selectedTeam,
+    );
+    return normalizedSelectedTeam
+      ? adapted.filter((r) => r.team === normalizedSelectedTeam)
+      : adapted;
   }, [
     attendanceQuery.data,
     membersQuery.data,
     selectedTeam,
     normalizedSelectedTeam,
-    datePreset,
   ]);
 
   const filteredReviews = useMemo(() => {
-    if (correctionsQuery.data) {
-      const adapted = adaptCorrectionRequests(
-        correctionsQuery.data,
-        selectedTeam,
-      );
-      return normalizedSelectedTeam
-        ? adapted.filter((item) => item.team === normalizedSelectedTeam)
-        : adapted;
-    }
-
-    if (!normalizedSelectedTeam) return NEEDS_REVIEW_ITEMS;
-    return NEEDS_REVIEW_ITEMS.filter(
-      (item) => item.team === normalizedSelectedTeam,
-    );
+    if (!correctionsQuery.data) return [];
+    const adapted = adaptCorrectionRequests(correctionsQuery.data, selectedTeam);
+    return normalizedSelectedTeam
+      ? adapted.filter((item) => item.team === normalizedSelectedTeam)
+      : adapted;
   }, [correctionsQuery.data, selectedTeam, normalizedSelectedTeam]);
 
   const filteredLiveMembers = useMemo(() => {
-    if (presenceQuery.data) {
-      const adapted = adaptPresenceMembers(presenceQuery.data, selectedTeam);
-      return normalizedSelectedTeam
-        ? adapted.filter((m) => m.team === normalizedSelectedTeam)
-        : adapted;
-    }
-
-    if (!normalizedSelectedTeam) return LIVE_OFFICE_MEMBERS;
-    return LIVE_OFFICE_MEMBERS.filter(
-      (m) => m.team === normalizedSelectedTeam,
-    );
+    if (!presenceQuery.data) return [];
+    const adapted = adaptPresenceMembers(presenceQuery.data, selectedTeam);
+    return normalizedSelectedTeam
+      ? adapted.filter((m) => m.team === normalizedSelectedTeam)
+      : adapted;
   }, [presenceQuery.data, selectedTeam, normalizedSelectedTeam]);
 
-  const punctualityData = adaptedDashboard?.punctualitySeries.length
-    ? adaptedDashboard.punctualitySeries
-    : PUNCTUALITY_14_DAYS;
+  const kpi = useMemo<TeamKpiSnapshot>(() => {
+    const presentNow =
+      adaptedDashboard?.presentNow || filteredLiveMembers.length || 0;
+    const pendingReview =
+      adaptedDashboard?.pendingReview || filteredReviews.length || 0;
 
-  const teamsComparedData = adaptedDashboard?.teamsCompared.length
-    ? adaptedDashboard.teamsCompared
-    : TEAMS_COMPARED;
+    if (!adaptedDashboard) {
+      return {
+        ...EMPTY_KPI,
+        expectedTotal: membersCount,
+        presentNow,
+        pendingReview,
+      };
+    }
+
+    return {
+      expectedTotal: adaptedDashboard.expectedTotal || membersCount,
+      presentNow,
+      onTime: adaptedDashboard.onTimeCount,
+      onTimeCount: adaptedDashboard.onTimeCount,
+      late: adaptedDashboard.lateCount,
+      lateCount: adaptedDashboard.lateCount,
+      absent: adaptedDashboard.absentCount,
+      absentCount: adaptedDashboard.absentCount,
+      pendingReview,
+      onTimeRatePct: adaptedDashboard.onTimeRatePct,
+      onTimeDeltaPct: adaptedDashboard.onTimeDeltaPct ?? 0,
+      lateDelta: adaptedDashboard.lateDelta ?? 0,
+    };
+  }, [
+    adaptedDashboard,
+    membersCount,
+    filteredLiveMembers.length,
+    filteredReviews.length,
+  ]);
+
+  const punctualityData = adaptedDashboard?.punctualitySeries ?? [];
+  const teamsComparedData = adaptedDashboard?.teamsCompared ?? [];
 
   if (dashboardQuery.isLoading || teamsQuery.isLoading) {
     return <ChartsPageSkeleton />;

@@ -34,7 +34,16 @@ export default function MessagesSidebar({
                     : "text-text-sub hover:bg-[#f1f5f9] dark:bg-white/5 hover:text-text-ink"
                 }`}
               >
-                {channel.name}#
+                <span className="truncate">
+                  {channel.name}#
+                  <span className="block text-[10px] font-normal text-text-sub">
+                    {channel.kind === "general"
+                      ? t("Everyone", "للجميع")
+                      : channel.kind === "mentors"
+                        ? t("Mentors only", "للمنتورز فقط")
+                        : t("Team", "فريق")}
+                  </span>
+                </span>
               </button>
             );
           })}

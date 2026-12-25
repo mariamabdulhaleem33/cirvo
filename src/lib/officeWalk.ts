@@ -29,6 +29,7 @@ export function isWalkable(x: number, y: number, radius: number) {
     [x - radius, y + radius],
     [x + radius, y + radius],
   ] as const;
+
   for (const [cx, cy] of corners) {
     const inSpace =
       pointInRect(cx, cy, OFFICE_CORRIDOR) ||
@@ -37,9 +38,14 @@ export function isWalkable(x: number, y: number, radius: number) {
       OFFICE_ROOMS.some((room) => pointInRect(cx, cy, room.door));
     if (!inSpace) return false;
   }
+
   for (const ob of OBSTACLES) {
-    if (pointInRect(x, y, rectInflated(ob.rect, radius))) return false;
+    const inflated = rectInflated(ob.rect, radius);
+    if (corners.some(([cx, cy]) => pointInRect(cx, cy, inflated))) {
+      return false;
+    }
   }
+
   return true;
 }
 
@@ -56,6 +62,15 @@ export function roomCenter(roomId: string) {
   return {
     x: room.rect.x + room.rect.w / 2,
     y: room.rect.y + room.rect.h / 2,
+  };
+}
+
+export function doorAnchor(roomId: string): { x: number; y: number } | null {
+  const room = OFFICE_ROOMS.find((r) => r.id === roomId);
+  if (!room) return null;
+  return {
+    x: room.door.x + room.door.w / 2,
+    y: room.door.y + room.door.h / 2,
   };
 }
 

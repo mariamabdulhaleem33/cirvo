@@ -183,7 +183,7 @@ export default function ContactFormCard() {
         <p className="text-xs font-medium text-[#1e8e3e] dark:text-[#4ade80]">
           {t(
             "Thanks! Your message has been recorded. We'll reply within one business day.",
-            "شكرًا! سُجّلت رسالتك. سنرد عليك خلال يوم عمل واحد."
+            "شكرًا! رسالتك اتسجلت. هنرد عليك خلال يوم عمل واحد."
           )}
         </p>
       )}

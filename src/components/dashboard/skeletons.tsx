@@ -1,10 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-/**
- * Themed loading skeletons for dashboard pages.
- * Shapes mirror the real layouts so the page doesn't jump when data arrives.
- */
-
 const CARD =
   "rounded-2xl border border-[#e8ecf5] dark:border-white/10 bg-white dark:bg-bg-secondary";
 
@@ -67,6 +62,29 @@ export function TableCardSkeleton({
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Bare table-rows skeleton — sits inside an existing table card. */
+export function TableRowsSkeleton({ rows = 6 }: { rows?: number }) {
+  return (
+    <div className="py-2 space-y-3">
+      <div className="flex gap-3 px-2">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-4 flex-1" />
+        <Skeleton className="h-4 w-20 hidden sm:block" />
+        <Skeleton className="h-4 w-16" />
+      </div>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 px-2">
+          <Skeleton className="w-8 h-8 rounded-full shrink-0" />
+          <Skeleton className="h-4 w-36" />
+          <Skeleton className="h-4 flex-1" />
+          <Skeleton className="h-6 w-16 rounded-full hidden sm:block" />
+          <Skeleton className="h-4 w-14" />
+        </div>
+      ))}
     </div>
   );
 }

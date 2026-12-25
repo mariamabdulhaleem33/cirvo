@@ -91,7 +91,7 @@ export default function StudentsDirectoryTable({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-165 border-collapse text-start">
+        <table className="w-full min-w-180 border-collapse text-start">
           <thead>
             <tr className="border-b border-[#eef2f7] text-xs font-medium text-text-sub">
               <th className="py-2.5 px-3">{t("Student", "طالب")}</th>
@@ -99,6 +99,7 @@ export default function StudentsDirectoryTable({
               <th className="py-2.5 px-2">{t("Mentor", "منتور")}</th>
               <th className="py-2.5 px-2">{t("Attendance", "الحضور")}</th>
               <th className="py-2.5 px-2">{t("Late", "متأخر")}</th>
+              <th className="py-2.5 px-2">{t("Last seen", "آخر ظهور")}</th>
               <th className="py-2.5 px-3">{t("Status", "الحالة")}</th>
             </tr>
           </thead>
@@ -122,7 +123,12 @@ export default function StudentsDirectoryTable({
                   }`}
                 >
                   <td className="py-3 px-3 rounded-s-xl">
-                    <AttendanceMemberCell avatarBg="{student.avatarBg}" initials="{student.initials}" name="{student.name}" subtitle="{student.mobile}"/>
+                    <AttendanceMemberCell
+                      avatarBg={student.avatarBg}
+                      initials={student.initials}
+                      name={student.name}
+                      subtitle={student.mobile}
+                    />
                   </td>
                   <td className="py-3 px-2 text-xs text-text-ink whitespace-nowrap">
                     {student.cohort}
@@ -145,6 +151,9 @@ export default function StudentsDirectoryTable({
                   </td>
                   <td className="py-3 px-2 text-xs text-text-ink tabular-nums">
                     {student.lateCount}
+                  </td>
+                  <td className="py-3 px-2 text-xs text-text-sub whitespace-nowrap">
+                    {student.lastSeenLabel}
                   </td>
                   <td className="py-3 px-3 rounded-e-xl whitespace-nowrap">
                     <span

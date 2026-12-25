@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import MessageComposer from "@/components/dashboard/messages/MessageComposer";
@@ -54,7 +55,12 @@ export default function Messages(_props: MessagesProps) {
         channels.push({
           id: c.id,
           name: (c as { name?: string }).name ?? "general",
-          kind: c.kind === "general" ? "general" : "track",
+          kind:
+            c.kind === "general"
+              ? "general"
+              : c.kind === "mentors"
+                ? "mentors"
+                : "track",
           allowedRoles: ["admin", "mentor", "student"],
         });
       }
@@ -62,7 +68,12 @@ export default function Messages(_props: MessagesProps) {
     return { channels, directThreads };
   }, [conversationsQuery.data]);
 
-  const [selectedThreadId, setSelectedThreadId] = useState<string>("");
+  const routedConversationId = (
+    useLocation().state as { conversationId?: string } | null
+  )?.conversationId;
+  const [selectedThreadId, setSelectedThreadId] = useState<string>(
+    routedConversationId ?? "",
+  );
   const [draft, setDraft] = useState("");
 
   // Default to the first conversation once they arrive — derived, no effect.

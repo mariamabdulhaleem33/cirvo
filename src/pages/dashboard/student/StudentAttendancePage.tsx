@@ -86,7 +86,7 @@ export default function StudentAttendancePage() {
         reason: payload.reason,
       }),
     onSuccess: () => {
-      toast.success(t("Review request sent", "تم إرسال طلب المراجعة"));
+      toast.success(t("Review request sent", "اتبعت طلب المراجعة"));
       queryClient.invalidateQueries({ queryKey: ["correction-requests"] });
     },
     onError: () => toast.error(t("Couldn't send the request.", "تعذّر إرسال الطلب.")),

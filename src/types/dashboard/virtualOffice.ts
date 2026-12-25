@@ -8,9 +8,7 @@ export interface OfficeRect {
 export interface OfficeRoom {
   id: string;
   name: { en: string; ar: string };
-  /** Room floor area in world units. */
   rect: OfficeRect;
-  /** Walkable bridge through the wall into the corridor. */
   door: OfficeRect;
   accent: string;
 }
@@ -42,4 +40,5 @@ export interface OfficeOnlineMember {
 
 export interface LocalizedOfficeRoom extends OfficeRoom {
   label: string;
+  isActive?: boolean;
 }

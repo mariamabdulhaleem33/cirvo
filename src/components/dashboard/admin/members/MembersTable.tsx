@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Trash2 } from "lucide-react";
 import AttendanceMemberCell from "@/components/dashboard/attendance/AttendanceMemberCell";
 import type {
   MemberPresence,
@@ -10,6 +10,8 @@ import { useSettings } from "@/context/SettingsContext";
 interface MembersTableProps {
   members: MemberRecord[];
   onRoleChange: (id: string, role: MemberRole) => void;
+  onToggleStatus: (id: string, nextStatus: "active" | "suspended") => void;
+  onDelete: (id: string) => void;
   onRevokeSessions: (id: string) => void;
 }
 
@@ -30,6 +32,8 @@ const PRESENCE_META: Record<
 export default function MembersTable({
   members,
   onRoleChange,
+  onToggleStatus,
+  onDelete,
   onRevokeSessions,
 }: MembersTableProps) {
   const { t } = useSettings();
@@ -108,6 +112,9 @@ export default function MembersTable({
                     {member.membership === "invite_pending" ? (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff6ff] px-2.5 py-1 text-xs font-medium text-[#2563eb]">
                         <span className="h-1.5 w-1.5 rounded-full bg-[#2563eb]" />{t("Invite pending", "دعوة معلقة")}</span>
+                    ) : member.membership === "suspended" ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fef2f2] px-2.5 py-1 text-xs font-medium text-[#dc2626]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#dc2626]" />{t("Suspended", "موقوف")}</span>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf5] px-2.5 py-1 text-xs font-medium text-[#059669]">
                         <span className="h-1.5 w-1.5 rounded-full bg-[#10b981]" />{t("Active", "نشط")}</span>
@@ -115,6 +122,22 @@ export default function MembersTable({
                   </td>
 
                   <td className="py-3 px-4 text-end whitespace-nowrap">
+                    {member.membership !== "invite_pending" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onToggleStatus(
+                            member.id,
+                            member.membership === "suspended" ? "active" : "suspended",
+                          )
+                        }
+                        className="h-9 px-3.5 me-2 rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary text-xs font-medium text-text-ink hover:bg-[#f8fafc] dark:hover:bg-white/5 cursor-pointer"
+                      >
+                        {member.membership === "suspended"
+                          ? t("Reactivate", "إعادة تفعيل")
+                          : t("Suspend", "إيقاف")}
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={member.sessionsRevoked}
@@ -126,6 +149,14 @@ export default function MembersTable({
                       }`}
                     >
                       {member.sessionsRevoked ? "Revoked" : "Revoke sessions"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDelete(member.id)}
+                      aria-label={t("Delete member", "حذف العضو")}
+                      className="ms-2 h-9 w-9 inline-flex items-center justify-center rounded-xl border border-red-200 dark:border-red-500/30 text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors cursor-pointer align-middle"
+                    >
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </td>
                 </tr>

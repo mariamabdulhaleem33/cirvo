@@ -78,13 +78,10 @@ export function AuthForm({
     defaultValues,
   });
 
-  // useWatch (reactive subscription) instead of watch() — the latter is not
-  // memoization-safe and blocks React Compiler.
   const watchedValues = useWatch({ control }) as Record<string, unknown>;
 
   useEffect(() => {
     reset(defaultValues);
-    // Defer ephemeral UI resets past the form swap to avoid cascading renders.
     const id = window.setTimeout(() => {
       setCountryCode("+20");
       setVisiblePasswords({});
@@ -180,7 +177,7 @@ export function AuthForm({
   };
 
   return (
-    <div className="w-full max-w-4xl lg:max-w-none flex flex-col justify-start items-center lg:items-start bg-bg-primary px-4 sm:px-8 lg:px-14 py-8 sm:py-12 lg:py-16 space-y-5 sm:space-y-6 min-w-0">
+    <div className="w-full max-w-4xl lg:max-w-none flex flex-col justify-start items-center lg:items-start bg-bg-primary px-4 sm:px-8 lg:px-14 py-8 sm:py-12 lg:py-10 space-y-5 sm:space-y-6 min-w-0">
       {config.backLink && (
         <BackNavigation backLink={config.backLink} onBack={onBack} />
       )}

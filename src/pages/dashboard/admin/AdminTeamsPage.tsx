@@ -1,39 +1,77 @@
 import { useMemo, useState } from "react";
-import { Plus, UsersRound } from "lucide-react";
+import { Pencil, Plus, Trash2, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import Btn from "@/components/ui/Btn";
 import { useSettings } from "@/context/SettingsContext";
-import NewTeamModal from "@/components/dashboard/admin/teams/NewTeamModal";
+import TeamFormModal from "@/components/dashboard/admin/teams/TeamFormModal";
+import DeleteTeamModal from "@/components/dashboard/admin/teams/DeleteTeamModal";
 import {
   useCreateTeamMutation,
+  useDeleteTeamMutation,
   useTeamsQuery,
+  useUpdateTeamMutation,
 } from "@/hooks/queries/useOrgQueries";
 import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
-import type { ApiTeam } from "@/types/api";
-import type { ApiMembership } from "@/types/api";
+import type { ApiMembership, ApiTeam } from "@/types/api";
 import { ListPageSkeleton } from "@/components/dashboard/skeletons";
 
 export default function AdminTeamsPage() {
   const { t } = useSettings();
   const teamsQuery = useTeamsQuery();
   const createMutation = useCreateTeamMutation();
-  const [newTeamOpen, setNewTeamOpen] = useState(false);
+  const updateMutation = useUpdateTeamMutation();
+  const deleteMutation = useDeleteTeamMutation();
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingTeam, setEditingTeam] = useState<ApiTeam | null>(null);
+  const [deletingTeam, setDeletingTeam] = useState<ApiTeam | null>(null);
 
   const teams = useMemo(() => teamsQuery.data?.data ?? [], [teamsQuery.data]);
 
-  const handleCreate = ({
+  const openCreate = () => {
+    setEditingTeam(null);
+    setFormOpen(true);
+  };
+
+  const openEdit = (team: ApiTeam) => {
+    setEditingTeam(team);
+    setFormOpen(true);
+  };
+
+  const handleSubmit = ({
     name,
     memberIds,
   }: {
     name: string;
     memberIds: string[];
   }) => {
+    if (editingTeam) {
+      updateMutation.mutate(
+        {
+          teamId: editingTeam.id,
+          payload: { name, member_ids: memberIds },
+        },
+        {
+          onSuccess: () => {
+            toast.success(t("Team updated", "تم تحديث الفريق"));
+            setFormOpen(false);
+            setEditingTeam(null);
+          },
+          onError: (err) =>
+            toast.error(
+              (err as { message?: string }).message ??
+                t("Couldn't update the team.", "تعذّر تحديث الفريق."),
+            ),
+        },
+      );
+      return;
+    }
     createMutation.mutate(
       { name, member_ids: memberIds.length ? memberIds : undefined },
       {
         onSuccess: () => {
           toast.success(t("Team created", "تم إنشاء الفريق"));
-          setNewTeamOpen(false);
+          setFormOpen(false);
         },
         onError: (err) =>
           toast.error(
@@ -42,6 +80,21 @@ export default function AdminTeamsPage() {
           ),
       },
     );
+  };
+
+  const handleDelete = () => {
+    if (!deletingTeam) return;
+    deleteMutation.mutate(deletingTeam.id, {
+      onSuccess: () => {
+        toast.success(t("Team deleted", "تم حذف الفريق"));
+        setDeletingTeam(null);
+      },
+      onError: (err) =>
+        toast.error(
+          (err as { message?: string }).message ??
+            t("Couldn't delete the team.", "تعذّر حذف الفريق."),
+        ),
+    });
   };
 
   if (teamsQuery.isLoading) {
@@ -67,7 +120,7 @@ export default function AdminTeamsPage() {
             type="main"
             label={t("New team", "فريق جديد")}
             ico={<Plus className="w-4 h-4" />}
-            onClick={() => setNewTeamOpen(true)}
+            onClick={openCreate}
           />
         </div>
       </div>
@@ -99,11 +152,29 @@ export default function AdminTeamsPage() {
                   <h3 className="text-sm font-bold text-text-ink dark:text-white truncate">
                     {team.name}
                   </h3>
-                  <span className="shrink-0 text-[11px] font-semibold text-text-sub">
-                    {count} {t("members", "عضو")}
-                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(team)}
+                      aria-label={t("Edit team", "تعديل الفريق")}
+                      className="rounded-lg p-1.5 text-text-sub hover:bg-[#f1f5f9] dark:hover:bg-white/5 cursor-pointer"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeletingTeam(team)}
+                      aria-label={t("Delete team", "حذف الفريق")}
+                      className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
                 <div className="flex items-center">
+                  <span className="text-[11px] font-semibold text-text-sub me-2">
+                    {count} {t("members", "عضو")}
+                  </span>
                   {members.slice(0, 5).map((m, i) => (
                     <span
                       key={m.id ?? i}
@@ -125,11 +196,24 @@ export default function AdminTeamsPage() {
         </div>
       )}
 
-      <NewTeamModal
-        open={newTeamOpen}
-        onClose={() => setNewTeamOpen(false)}
-        onCreate={handleCreate}
-        isCreating={createMutation.isPending}
+      {formOpen && (
+        <TeamFormModal
+          key={editingTeam?.id ?? "new"}
+          team={editingTeam}
+        onClose={() => {
+          setFormOpen(false);
+          setEditingTeam(null);
+        }}
+          onSubmit={handleSubmit}
+          isSubmitting={createMutation.isPending || updateMutation.isPending}
+        />
+      )}
+
+      <DeleteTeamModal
+        team={deletingTeam}
+        onCancel={() => setDeletingTeam(null)}
+        onConfirm={handleDelete}
+        isDeleting={deleteMutation.isPending}
       />
     </section>
   );

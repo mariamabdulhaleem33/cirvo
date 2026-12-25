@@ -27,6 +27,7 @@ import AdminReportsPage from "@/pages/dashboard/admin/AdminReportsPage";
 import AdminMembersPage from "@/pages/dashboard/admin/AdminMembersPage";
 import AdminTeamsPage from "@/pages/dashboard/admin/AdminTeamsPage";
 import AdminStudentsPage from "@/pages/dashboard/admin/AdminStudentsPage";
+import AdminWorkspacesPage from "@/pages/dashboard/admin/AdminWorkspacesPage";
 import AdminRoomsPage from "@/pages/dashboard/admin/AdminRoomsPage";
 import RecordingsModuleView from "@/pages/dashboard/RecordingsModuleView";
 import AdminAccessLinksPage from "@/pages/dashboard/admin/AdminAccessLinksPage";
@@ -91,7 +92,12 @@ export const router = createBrowserRouter([
       { path: "members", element: <AdminMembersPage /> },
       { path: "teams", element: <AdminTeamsPage /> },
       { path: "students", element: <AdminStudentsPage /> },
-      { path: "rooms", element: <AdminRoomsPage /> },
+      { path: "workspaces", element: <AdminWorkspacesPage /> },
+      {
+        path: "workspaces/:workspaceId/rooms",
+        element: <AdminRoomsPage />,
+      },
+      { path: "rooms", element: <Navigate to="/admin/workspaces" replace /> },
       { path: "recordings", element: <RecordingsModuleView /> },
       { path: "access-links", element: <AdminAccessLinksPage /> },
       { path: "audit-log", element: <AdminAuditLogPage /> },
