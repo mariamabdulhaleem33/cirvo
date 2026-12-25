@@ -127,6 +127,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
   const [isHandRaised, setIsHandRaised] = useState(false);
   const [panelExpanded, setPanelExpanded] = useState(false);
   const [remoteMembers, setRemoteMembers] = useState<OfficeOnlineMember[]>([]);
+  const [worldCorrection, setWorldCorrection] = useState<{ x: number; y: number; nonce: number } | null>(null);
 
   const navState =
     (location.state as {
@@ -253,6 +254,9 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
         isCurrentUser: false,
         hasMicOn: false,
         hasCameraOn: Boolean(remoteStreams[id]),
+        ...(Number.isFinite(Number(player.x)) && Number.isFinite(Number(player.y))
+          ? { worldX: Number(player.x), worldY: Number(player.y) }
+          : {}),
       };
     };
 
@@ -272,6 +276,34 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
     } else if (eventType === "leave") {
       const id = String(message.id ?? "").trim();
       if (id) setRemoteMembers((previous) => previous.filter((item) => item.id !== id));
+    } else if (eventType === "state" && message.moves) {
+      const moves = Array.isArray(message.moves)
+        ? message.moves
+        : Object.entries(message.moves as Record<string, unknown>).map(([id, position]) => ({
+            id,
+            ...(position && typeof position === "object" ? position as Record<string, unknown> : {}),
+          }));
+      const positions = new Map<string, { x: number; y: number }>();
+      for (const move of moves) {
+        if (!move || typeof move !== "object") continue;
+        const position = move as Record<string, unknown>;
+        const id = String(position.id ?? position.player_id ?? "").trim();
+        const x = Number(position.x);
+        const y = Number(position.y);
+        if (id && Number.isFinite(x) && Number.isFinite(y)) positions.set(id, { x, y });
+      }
+      if (positions.size) {
+        setRemoteMembers((previous) => previous.map((member) => {
+          const position = positions.get(member.id);
+          return position ? { ...member, worldX: position.x, worldY: position.y } : member;
+        }));
+      }
+    } else if (eventType === "correct") {
+      const x = Number(message.x);
+      const y = Number(message.y);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        setWorldCorrection((previous) => ({ x, y, nonce: (previous?.nonce ?? 0) + 1 }));
+      }
     }
   }, [currentUserMember.id, remoteStreams]);
 
@@ -646,6 +678,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
           onSelectMember={handleSelectMember}
           onExitOffice={handleExitOffice}
           onWorldMove={sendMove}
+          worldCorrection={worldCorrection}
         />
       </div>
 
