@@ -10,6 +10,8 @@ import Btn from "@/components/ui/Btn";
 import { OFFICE_ROOMS } from "@/constants/dashboard/virtualOfficeScene";
 import { useSettings } from "@/context/SettingsContext";
 import { useLiveKitMedia } from "@/hooks/useLiveKitMedia";
+import { useVirtualOfficeWorld } from "@/hooks/useVirtualOfficeWorld";
+import { roomAt } from "@/lib/officeWalk";
 import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
 import { getSavedOrgId } from "@/lib/auth";
 import { workspacesService } from "@/services/workspaces.service";
@@ -158,6 +160,8 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
 
   const joinedRoom = rooms.find((r) => r.id === joinedRoomId) ?? null;
   const isJoinedRoomActive = Boolean(joinedRoom?.isActive);
+  const activeBackendRoomId = joinedRoom ? resolvedWorkspace?.roomsByKey[joinedRoom.id]?.id ?? null : null;
+  const world = useVirtualOfficeWorld(resolvedWorkspace?.id);
 
   const {
     micOn: isMicOn,
@@ -166,12 +170,14 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
     cameraStream,
     screenStream,
     remoteStreams,
+    remoteScreenStreams,
     toggleMic,
     toggleCamera,
     toggleScreenShare,
   } = useLiveKitMedia({
     workspaceId: resolvedWorkspace?.id,
     roomKey: isWorkspaceMissing || !isJoinedRoomActive ? null : joinedRoomId,
+    roomId: activeBackendRoomId,
     isGuest: role === "guest",
   });
 
@@ -320,9 +326,26 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
   }, [resolvedWorkspace, currentUserMember.id, remoteStreams, t]);
 
   const members = useMemo<OfficeOnlineMember[]>(() => {
-    const others = remoteMembers.filter((m) => m.id !== currentUserMember.id);
-    return [currentUserMember, ...others];
-  }, [currentUserMember, remoteMembers]);
+    const worldMembers = Object.values(world.players)
+      .filter((player) => player.id !== world.selfId && player.id !== currentUserMember.id)
+      .map((player): OfficeOnlineMember => {
+        const name = player.name?.trim() || t("Member", "عضو");
+        const roleValue = player.role;
+        const memberRole: OfficeOnlineMember["role"] = roleValue === "admin" || roleValue === "mentor" || roleValue === "guest" ? roleValue : "student";
+        return {
+          id: player.id,
+          name,
+          initials: initialsOf(name) || "ع",
+          role: memberRole,
+          roomId: roomAt(player.x, player.y) ?? "",
+          avatarBg: avatarColorOf(player.id),
+          avatarColor: "#ffffff",
+          isCurrentUser: false,
+        };
+      });
+    const fallback = remoteMembers.filter((member) => !world.players[member.id]);
+    return [currentUserMember, ...worldMembers, ...fallback];
+  }, [currentUserMember, remoteMembers, world.players, world.selfId, t]);
 
   const handleRoomChange = useCallback(
     (nextRoomId: string | null) => {
@@ -567,6 +590,9 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
           onUserMove={handleUserMove}
           onSelectMember={handleSelectMember}
           onExitOffice={handleExitOffice}
+          worldPlayers={world.players}
+          worldSelfPosition={world.selfPosition}
+          onWorldMove={world.sendMove}
         />
       </div>
 
@@ -582,6 +608,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
             cameraStream={cameraStream}
             screenStream={screenStream}
             remoteStreams={remoteStreams}
+            remoteScreenStreams={remoteScreenStreams}
             onLeaveMeeting={() => {
               entrySourceRef.current = "init";
               lastToastedRoomRef.current = null;
