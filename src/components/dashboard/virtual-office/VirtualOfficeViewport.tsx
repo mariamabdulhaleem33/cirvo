@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import {
   CORRIDOR_CENTER_Y,
   ENTRANCE_EXIT_X,
