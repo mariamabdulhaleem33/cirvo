@@ -18,9 +18,16 @@ export const accessLinksService = {
       }),
     );
   },
-  create(orgId: string, type: "private" | "public" | string = "private") {
+  /**
+   * Create an access link. The one-time URL/token comes back in `meta`
+   * (`meta.url` / `meta.token`) — it is never returned by the list endpoint.
+   */
+  create(orgId: string, body: Record<string, unknown>) {
     return reqCsrf(() =>
-      apiClient.post<ApiData<ApiAccessLink>>(`/api/v1/orgs/${orgId}/access-links`, { type }),
+      apiClient.post<ApiData<ApiAccessLink> & { meta?: { token?: string; url?: string } }>(
+        `/api/v1/orgs/${orgId}/access-links`,
+        body,
+      ),
     );
   },
   remove(orgId: string, linkId: string) {

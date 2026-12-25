@@ -64,7 +64,7 @@ export default function AccessLinksTable({
               return (
                 <tr key={item.id} className="hover:bg-[#fafcff] dark:hover:bg-white/5">
                   <td className="py-3.5 px-4 text-xs font-semibold text-text-ink whitespace-nowrap">
-                    {item.url}
+                    {item.label}
                   </td>
                   <td className="py-3.5 px-3 text-xs text-text-ink whitespace-nowrap">
                     {item.type}

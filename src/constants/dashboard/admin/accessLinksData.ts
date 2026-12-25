@@ -13,7 +13,7 @@ export const ACCESS_LINK_DESTINATIONS = [
 export const INITIAL_ACCESS_LINKS: AccessLinkRecord[] = [
   {
     id: "lnk-1",
-    url: "cirvo.app/w/masar-hq",
+    label: "cirvo.app/w/masar-hq",
     type: "Private space",
     destination: "Masar HQ",
     expiresLabel: "Never expires",
@@ -22,7 +22,7 @@ export const INITIAL_ACCESS_LINKS: AccessLinkRecord[] = [
   },
   {
     id: "lnk-2",
-    url: "cirvo.app/g/open-day",
+    label: "cirvo.app/g/open-day",
     type: "Public guest",
     destination: "Guest booth",
     expiresLabel: "Dec 8",
@@ -31,7 +31,7 @@ export const INITIAL_ACCESS_LINKS: AccessLinkRecord[] = [
   },
   {
     id: "lnk-3",
-    url: "cirvo.app/i/8f2k...",
+    label: "cirvo.app/i/8f2k...",
     type: "Member invite",
     destination: "Backend team",
     expiresLabel: "Dec 5",
@@ -40,7 +40,7 @@ export const INITIAL_ACCESS_LINKS: AccessLinkRecord[] = [
   },
   {
     id: "lnk-4",
-    url: "cirvo.app/p/x91...",
+    label: "cirvo.app/p/x91...",
     type: "Passwordless",
     destination: "Studio A",
     expiresLabel: "15 minutes",
@@ -49,7 +49,7 @@ export const INITIAL_ACCESS_LINKS: AccessLinkRecord[] = [
   },
   {
     id: "lnk-5",
-    url: "cirvo.app/g/nov-demo",
+    label: "cirvo.app/g/nov-demo",
     type: "Public guest",
     destination: "Reception",
     expiresLabel: "Nov 28",

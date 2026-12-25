@@ -195,9 +195,12 @@ export interface ApiAccessLink {
   id: string;
   type?: string;
   label?: string | null;
+  /** Present only in the CREATE response meta — never in list responses. */
   token?: string;
   url?: string;
   role?: string | null;
+  phone?: string | null;
+  user?: { id: string; name?: string } | null;
   room?: ApiRoom | null;
   permissions?: {
     microphone?: boolean;
