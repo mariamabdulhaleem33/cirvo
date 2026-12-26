@@ -2,7 +2,7 @@ export type KpiTone = "default" | "success" | "warning" | "danger" | "muted";
 
 export type SessionStatus = "done" | "next" | "upcoming";
 
-export type FollowUpStatus = "late" | "below_minimum" | "under_review";
+export type FollowUpStatus = "late" | "absent" | "below_minimum" | "under_review";
 
 export interface HomeGreetingConfig {
   title: string;
