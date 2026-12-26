@@ -35,6 +35,7 @@ import type { WorldPlayer } from "@/hooks/useVirtualOfficeWorld";
 const PLAYER_SPEED = 300;
 const NPC_SPEED = 95;
 const WAYPOINT_REACH_DIST = 16;
+const FINAL_WAYPOINT_REACH_DIST = 3;
 
 interface NpcState {
   x: number;
@@ -132,13 +133,22 @@ export default function VirtualOfficeViewport({
   useEffect(() => {
     if (!worldSelfPosition || !isWalkable(worldSelfPosition.x, worldSelfPosition.y, PLAYER_RADIUS)) return;
     const player = playerRef.current;
-    if (Math.hypot(player.x - worldSelfPosition.x, player.y - worldSelfPosition.y) <= 24) return;
-    const destination = player.waypoints[player.waypoints.length - 1];
+    const keys = keysRef.current;
+    const hasLocalIntent =
+      player.waypoints.length > 0 ||
+      keys.w || keys.a || keys.s || keys.d ||
+      keys.arrowup || keys.arrowdown || keys.arrowleft || keys.arrowright;
+    // While the user is actively steering (click-to-move path or keys) the
+    // server echo lags behind the local simulation — applying it here would
+    // rubber-band the avatar and it would never reach the clicked spot.
+    if (hasLocalIntent) return;
+    const drift = Math.hypot(player.x - worldSelfPosition.x, player.y - worldSelfPosition.y);
+    // Idle: only a large divergence means a real server-side correction /
+    // teleport; small deltas are just the server's coarser movement model.
+    if (drift <= 160) return;
     player.x = worldSelfPosition.x;
     player.y = worldSelfPosition.y;
-    player.waypoints = destination
-      ? findPath(player.x, player.y, destination.x, destination.y)
-      : [];
+    player.waypoints = [];
     player.stuckFrames = 0;
     player.lastDist = Infinity;
   }, [worldSelfPosition]);
@@ -406,7 +416,10 @@ export default function VirtualOfficeViewport({
         const dx = head.x - p.x;
         const dy = head.y - p.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < WAYPOINT_REACH_DIST) {
+        // Final waypoint: land (almost) exactly on the clicked spot.
+        // Intermediate waypoints keep a wider reach radius for smooth turns.
+        const reachDist = p.waypoints.length === 1 ? FINAL_WAYPOINT_REACH_DIST : WAYPOINT_REACH_DIST;
+        if (dist < reachDist) {
           p.waypoints.shift();
           p.stuckFrames = 0;
           p.lastDist = Infinity;
@@ -680,26 +693,9 @@ export default function VirtualOfficeViewport({
     }
 
     const p = playerRef.current;
-    let targetX = w.x;
-    let targetY = w.y;
-    if (!isWalkable(targetX, targetY, PLAYER_RADIUS)) {
-      let found = false;
-      for (const radius of [18, 36, 54]) {
-        for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
-          const cx = w.x + Math.cos(angle) * radius;
-          const cy = w.y + Math.sin(angle) * radius;
-          if (isWalkable(cx, cy, PLAYER_RADIUS)) {
-            targetX = cx;
-            targetY = cy;
-            found = true;
-            break;
-          }
-        }
-        if (found) break;
-      }
-    }
-
-    p.waypoints = findPath(p.x, p.y, targetX, targetY);
+    // Pass the raw click point: findPath lands exactly on it when walkable,
+    // and snaps to the nearest walkable spot when the click is on furniture.
+    p.waypoints = findPath(p.x, p.y, w.x, w.y);
     p.stuckFrames = 0;
     p.lastDist = Infinity;
     notifyMoveOnce();

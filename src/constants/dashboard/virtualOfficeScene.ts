@@ -13,8 +13,8 @@ export const OFFICE_CORRIDOR: OfficeRect = { x: 24, y: 440, w: 1552, h: 190 };
 /** The office entrance — a glowing doorway in the west wall of the corridor. */
 export const OFFICE_ENTRANCE: OfficeRect = { x: 10, y: 498, w: 60, h: 74 };
 
-/** Crossing this x inside the entrance band = stepping out of the office. */
-export const ENTRANCE_EXIT_X = 28;
+/** Reaching this x inside the entrance band = stepping out of the office. */
+export const ENTRANCE_EXIT_X = 40;
 
 export const CORRIDOR_CENTER_Y = OFFICE_CORRIDOR.y + OFFICE_CORRIDOR.h / 2;
 

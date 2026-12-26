@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Building2 } from "lucide-react";
+import { Building2, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import VirtualOfficeViewport, {
   type VirtualOfficeViewportHandle,
@@ -229,7 +229,10 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
     setJoinedRoomId(null);
     setToastReady(false);
     setResetKey((k) => k + 1);
-    navigate(-1);
+    // Fall back to the role dashboard when there is no previous entry
+    // (e.g. the office was opened in a fresh tab).
+    if (window.history.length > 1) navigate(-1);
+    else navigate("..", { replace: true });
   }, [navigate]);
 
   useEffect(() => {
@@ -538,6 +541,19 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
             expanded={panelExpanded}
             onToggleExpanded={setPanelExpanded}
           />
+        </div>
+      )}
+
+      {!isWorkspaceMissing && (
+        <div className="pointer-events-none absolute bottom-4 inset-x-0 z-20 flex justify-center">
+          <button
+            type="button"
+            onClick={handleExitOffice}
+            className="pointer-events-auto inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-white/10 bg-[#ef4444]/90 hover:bg-[#dc2626] text-xs font-semibold text-white shadow-2xl transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            {t("Leave office", "مغادرة المكتب")}
+          </button>
         </div>
       )}
 
