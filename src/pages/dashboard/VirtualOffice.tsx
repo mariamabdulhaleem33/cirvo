@@ -450,6 +450,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
           onExitOffice={handleExitOffice}
           worldPlayers={world.players}
           worldSelfPosition={world.selfPosition}
+          worldSelfCorrection={world.selfCorrection}
           onWorldMove={world.sendMove}
         />
       </div>
@@ -541,6 +542,20 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
             expanded={panelExpanded}
             onToggleExpanded={setPanelExpanded}
           />
+        </div>
+      )}
+
+      {!isWorkspaceMissing && world.status !== "online" && (
+        <div className="pointer-events-none absolute top-4 inset-s-4 z-20">
+          <div className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#0f172a]/85 backdrop-blur-md px-3 py-2 shadow-2xl">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-60" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
+            </span>
+            <span className="text-[11px] font-medium text-white/75">
+              {t("Connecting to the office…", "جاري الاتصال بالمكتب…")}
+            </span>
+          </div>
         </div>
       )}
 

@@ -70,6 +70,8 @@ interface VirtualOfficeViewportProps {
   onExitOffice: () => void;
   worldPlayers?: Record<string, WorldPlayer>;
   worldSelfPosition?: { x: number; y: number } | null;
+  /** Explicit server-side correction of our own position (correct/rejected). */
+  worldSelfCorrection?: { x: number; y: number; nonce: number } | null;
   onWorldMove?: (direction: "up" | "down" | "left" | "right") => void;
 }
 
@@ -88,6 +90,7 @@ export default function VirtualOfficeViewport({
   onExitOffice,
   worldPlayers = {},
   worldSelfPosition = null,
+  worldSelfCorrection = null,
   onWorldMove,
 }: VirtualOfficeViewportProps) {
   const { t } = useSettings();
@@ -152,6 +155,20 @@ export default function VirtualOfficeViewport({
     player.stuckFrames = 0;
     player.lastDist = Infinity;
   }, [worldSelfPosition]);
+
+  // Explicit server corrections (correct/rejected) always win — they mean the
+  // server refused our movement, so snap immediately and stop the current path.
+  useEffect(() => {
+    if (!worldSelfCorrection) return;
+    if (!isWalkable(worldSelfCorrection.x, worldSelfCorrection.y, PLAYER_RADIUS)) return;
+    const player = playerRef.current;
+    player.x = worldSelfCorrection.x;
+    player.y = worldSelfCorrection.y;
+    player.waypoints = [];
+    player.stuckFrames = 0;
+    player.lastDist = Infinity;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [worldSelfCorrection?.nonce]);
 
   const notifyMoveOnce = useCallback(() => {
     if (!movedNotifiedRef.current) {
