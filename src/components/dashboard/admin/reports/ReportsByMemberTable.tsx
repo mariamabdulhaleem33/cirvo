@@ -49,12 +49,12 @@ export default function ReportsByMemberTable({
                   <div className="flex items-center gap-2.5 min-w-30">
                     <div className="h-1.5 flex-1 rounded-full bg-[#e2e8f0] dark:bg-white/10 overflow-hidden">
                       <div
-                        style={{ width: `${row.punctuality}%` }}
+                        style={{ width: `${row.punctuality ?? 0}%` }}
                         className="h-full rounded-full bg-linear-to-r from-[#6c63ff] via-[#2589f5] to-[#06b6d4]"
                       />
                     </div>
                     <span className="text-xs font-medium text-text-ink tabular-nums w-8">
-                      {row.punctuality}%
+                      {row.punctuality == null ? "—" : `${row.punctuality}%`}
                     </span>
                   </div>
                 </td>

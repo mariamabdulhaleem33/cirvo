@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import EmailScheduleModal from "@/components/dashboard/admin/reports/EmailScheduleModal";
+import EmailScheduleModal, { type ReportRecipient } from "@/components/dashboard/admin/reports/EmailScheduleModal";
 import PunctualityTrendChart from "@/components/dashboard/admin/reports/PunctualityTrendChart";
 import ReportsByMemberTable from "@/components/dashboard/admin/reports/ReportsByMemberTable";
 import ReportsHoursChart from "@/components/dashboard/admin/reports/ReportsHoursChart";
-import { useAttendanceQuery, useMembersQuery } from "@/hooks/queries/useOrgQueries";
+import { useAttendanceSummaryQuery, useMembersQuery } from "@/hooks/queries/useOrgQueries";
 import { attendanceService } from "@/services/attendance.service";
 import { reportsService } from "@/services/officeExtras.service";
 import { getSavedOrgId } from "@/lib/auth";
@@ -48,7 +48,11 @@ export default function AdminReportsPage() {
     queryFn: () => attendanceService.dashboard(orgId!, { from: range.from, to: range.to }),
     enabled: !!orgId,
   });
-  const attendanceQuery = useAttendanceQuery({ from: range.from, to: range.to });
+  const summaryQuery = useAttendanceSummaryQuery({
+    from: range.from,
+    to: range.to,
+    period: period === "daily" ? "day" : period === "weekly" ? "week" : "month",
+  });
   const membersQuery = useMembersQuery();
 
   const currentData = useMemo(() => {
@@ -78,7 +82,7 @@ export default function AdminReportsPage() {
       value: Math.round((d.punctuality_rate ?? 0) * 100),
     }));
 
-    // Per-member aggregation from raw sessions
+    // Per-member totals come straight from the summary endpoint (authoritative).
     const teamByMembership = new Map<string, string>();
     for (const m of membersQuery.data?.data ?? []) {
       teamByMembership.set(
@@ -86,68 +90,59 @@ export default function AdminReportsPage() {
         (m.teams as { name?: string }[] | undefined)?.[0]?.name ?? "—",
       );
     }
-    const perMember = new Map<string, {
-      name: string;
-      role: "Mentor" | "Student";
-      total: number;
-      attended: number;
-      onTime: number;
-      lateSec: number;
-      connectedSec: number;
-      scheduledSec: number;
-      leftEarly: number;
-    }>();
-    for (const s of attendanceQuery.data?.data ?? []) {
-      const mid = s.membership?.id ?? "";
-      if (!mid) continue;
-      if (!perMember.has(mid)) {
-        perMember.set(mid, {
-          name: s.membership?.name ?? s.membership?.user?.name ?? "—",
-          role: s.membership?.role === "mentor" ? "Mentor" : "Student",
-          total: 0, attended: 0, onTime: 0, lateSec: 0, connectedSec: 0, scheduledSec: 0, leftEarly: 0,
-        });
-      }
-      const agg = perMember.get(mid)!;
-      agg.total++;
-      if (s.status !== "absent") agg.attended++;
-      if (s.status === "on_time") agg.onTime++;
-      agg.lateSec += s.counted_late_seconds ?? 0;
-      agg.connectedSec += s.connected_seconds ?? 0;
-      if (s.starts_at && s.ends_at) {
-        agg.scheduledSec += (new Date(s.ends_at).getTime() - new Date(s.starts_at).getTime()) / 1000;
-      }
-      if ((s.early_leave_seconds ?? 0) > 300) agg.leftEarly++;
-    }
 
-    const members: MemberReportRow[] = [...perMember.entries()].map(([mid, agg]) => {
-      const punctuality = agg.attended > 0 ? Math.round((agg.onTime / agg.attended) * 100) : 100;
-      const avgLateMin = agg.attended > 0 ? Math.round(agg.lateSec / 60 / agg.attended) : 0;
+    const members: MemberReportRow[] = (summaryQuery.data?.data ?? []).map((row) => {
+      const mid = row.membership?.id ?? "";
+      const name = row.membership?.name ?? "—";
+      const punctuality =
+        row.punctuality_rate != null ? Math.round(row.punctuality_rate * 100) : null;
+      const avgLateMin =
+        row.avg_counted_late_seconds != null
+          ? Math.round(row.avg_counted_late_seconds / 60)
+          : null;
       return {
         id: mid,
-        name: agg.name,
-        initials: initialsOf(agg.name),
-        avatarBg: avatarColorOf(mid),
+        name,
+        initials: initialsOf(name),
+        avatarBg: avatarColorOf(mid || name),
         track: teamByMembership.get(mid) ?? "—",
-        role: agg.role,
-        sessionsLabel: `${agg.attended} / ${agg.total}`,
+        role: row.membership?.role === "mentor" ? "Mentor" : "Student",
+        sessionsLabel: `${row.attended ?? 0} / ${row.expected ?? 0}`,
         punctuality,
-        avgLateness: language === "ar" ? `${avgLateMin} د` : `${avgLateMin} min`,
-        connectedLabel: `${Math.round(agg.connectedSec / 3600)}h / ${Math.round(agg.scheduledSec / 3600)}h`,
-        leftEarly: agg.leftEarly,
+        avgLateness:
+          avgLateMin == null
+            ? "—"
+            : language === "ar"
+              ? `${avgLateMin} د`
+              : `${avgLateMin} min`,
+        connectedLabel: `${Math.round((row.connected_seconds ?? 0) / 3600)}h / ${Math.round((row.scheduled_seconds ?? 0) / 3600)}h`,
+        leftEarly: row.early_departures ?? 0,
       };
     });
 
     return { hoursData, punctualityTrend, members };
-  }, [dashboardQuery.data, attendanceQuery.data, membersQuery.data, language]);
+  }, [dashboardQuery.data, summaryQuery.data, membersQuery.data, language]);
+
+  const recipientsQuery = useQuery({
+    queryKey: ["report-recipients", orgId],
+    queryFn: () => reportsService.listRecipients(orgId!),
+    enabled: !!orgId,
+  });
 
   const scheduleEmailMutation = useMutation({
-    mutationFn: async (payload: { frequency: string; recipients: string }) => {
+    mutationFn: async (payload: { frequency: "daily" | "weekly"; recipients: string }) => {
       const emails = payload.recipients
         .split(/[\n,;]+/)
         .map((e) => e.trim())
         .filter((e) => e.includes("@"));
       await Promise.all(
-        emails.map((email) => reportsService.addRecipient(orgId!, { email })),
+        emails.map((email) =>
+          reportsService.addRecipient(orgId!, {
+            email,
+            daily_summary: payload.frequency === "daily",
+            weekly_summary: payload.frequency === "weekly",
+          }),
+        ),
       );
     },
     onSuccess: () => {
@@ -157,8 +152,17 @@ export default function AdminReportsPage() {
     onError: () => toast.error(t("Couldn't save the recipients.", "تعذّر حفظ المستلمين.")),
   });
 
+  const removeRecipientMutation = useMutation({
+    mutationFn: (id: string) => reportsService.removeRecipient(orgId!, id),
+    onSuccess: () => {
+      toast.success(t("Recipient removed", "اتمسح المستلم"));
+      queryClient.invalidateQueries({ queryKey: ["report-recipients"] });
+    },
+    onError: () => toast.error(t("Couldn't remove the recipient.", "تعذّر حذف المستلم.")),
+  });
+
   const handleScheduleEmail = (payload: {
-    frequency: string;
+    frequency: "daily" | "weekly";
     recipients: string;
   }) => {
     scheduleEmailMutation.mutate(payload);
@@ -220,8 +224,12 @@ export default function AdminReportsPage() {
   
         <EmailScheduleModal
           open={emailModalOpen}
+          recipients={(recipientsQuery.data?.data ?? []) as ReportRecipient[]}
+          submitting={scheduleEmailMutation.isPending}
+          removingId={removeRecipientMutation.isPending ? removeRecipientMutation.variables : null}
           onClose={() => setEmailModalOpen(false)}
           onSchedule={handleScheduleEmail}
+          onRemove={(id) => removeRecipientMutation.mutate(id)}
         />
       </div>
     </section>

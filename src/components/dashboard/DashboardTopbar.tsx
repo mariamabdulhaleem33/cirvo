@@ -2,12 +2,13 @@ import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell, Calendar, LogOut, Menu, Moon, Search, Sun } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNotificationsQuery } from "@/hooks/queries/useOrgQueries";
+import { useNotificationsQuery, useScheduledSessionsQuery } from "@/hooks/queries/useOrgQueries";
 import { notificationsService } from "@/services/messaging.service";
 import { getSavedOrgId } from "@/lib/auth";
 import { DASHBOARD_TOPBAR_BY_ROLE } from "@/constants/dashboard/navigation";
 import { useLocalized, useSettings } from "@/context/SettingsContext";
 import { getInitials, useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
+import { useNow } from "@/hooks/useNow";
 import type { UserRole } from "@/types/auth";
 import Btn from "../ui/Btn";
 import { formatReadableDate, toLocalIsoDate } from "@/lib/overviewDate";
@@ -33,6 +34,51 @@ export default function DashboardTopbar({
     useSettings();
   const config = useLocalized(DASHBOARD_TOPBAR_BY_ROLE[role]);
   const { data: currentUser, isLoading } = useCurrentUserQuery();
+
+  // Live "session starts in…" chip for mentor/student — from today's real sessions.
+  const isSessionRole = role === "mentor" || role === "student";
+  const ownMembershipId = currentUser?.activeMembership?.id;
+  const todayIso = toLocalIsoDate(new Date());
+  const todaySessionsQuery = useScheduledSessionsQuery(
+    {
+      from: todayIso,
+      to: todayIso,
+      ...(ownMembershipId ? { membership_id: ownMembershipId } : {}),
+    },
+    isSessionRole,
+  );
+  const now = useNow();
+  const sessionChip = useMemo<{ label: string; variant: "warning" | "primary" } | null>(() => {
+    if (!isSessionRole) return config.sessionChip ?? null;
+    const sessions = (todaySessionsQuery.data?.data ?? [])
+      .filter((s) => s.state === "scheduled" && s.starts_at && s.ends_at)
+      .sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? ""));
+
+    const live = sessions.find((s) => {
+      const start = new Date(s.starts_at!).getTime();
+      const end = new Date(s.ends_at!).getTime();
+      return start <= now && now < end;
+    });
+    if (live) {
+      return { label: t("Session live now", "الجلسة شغالة الآن"), variant: "warning" };
+    }
+
+    const next = sessions.find((s) => new Date(s.starts_at!).getTime() > now);
+    if (!next) return null;
+
+    const diffMin = Math.max(1, Math.round((new Date(next.starts_at!).getTime() - now) / 60000));
+    if (diffMin <= 60) {
+      return {
+        label: t(`Session starts in ${diffMin} min`, `الجلسة تبدأ خلال ${diffMin} دقيقة`),
+        variant: "warning",
+      };
+    }
+    const time = new Date(next.starts_at!).toLocaleTimeString(
+      language === "ar" ? "ar-EG" : "en-US",
+      { hour: "numeric", minute: "2-digit" },
+    );
+    return { label: t(`Your session · ${time}`, `جلستك · ${time}`), variant: "primary" };
+  }, [isSessionRole, config.sessionChip, todaySessionsQuery.data, now, t, language]);
 
   // Real notifications (polled) + dropdown
   const orgId = getSavedOrgId();
@@ -118,22 +164,22 @@ export default function DashboardTopbar({
           </div>
         )}
 
-        {config.sessionChip && (
+        {sessionChip && (
           <span
             className={`hidden xl:inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium ${
-              config.sessionChip.variant === "warning"
+              sessionChip.variant === "warning"
                 ? "bg-[#fff7ed] dark:bg-[#c26a1a]/20 text-[#c26a1a] dark:text-[#f5a45f]"
                 : "bg-[#eef0ff] dark:bg-[#4f46e5]/20 text-[#4f46e5] dark:text-[#8b9aff]"
             }`}
           >
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                config.sessionChip.variant === "warning"
+                sessionChip.variant === "warning"
                   ? "bg-[#f59e0b]"
                   : "bg-[#4f46e5]"
               }`}
             />
-            {config.sessionChip.label}
+            {sessionChip.label}
           </span>
         )}
 
