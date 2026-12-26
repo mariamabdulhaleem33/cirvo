@@ -1,11 +1,11 @@
 import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import { HOW_WE_PROTECT_DATA } from "@/constants/landing/Security";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function HowWeProtectSection() {
   const { heading, columns, vulnerabilityBanner } =
-    useLocalized(HOW_WE_PROTECT_DATA);
+    useSiteSection("security", "howWeProtect", HOW_WE_PROTECT_DATA);
 
   return (
     <section className="w-full bg-white dark:bg-bg-secondary py-14 sm:py-20">

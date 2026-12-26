@@ -137,12 +137,3 @@ export const integrationsService = {
   },
 };
 
-/** Public website content + contact form (no auth). */
-export const siteService = {
-  page(page: string, locale: "en" | "ar" = "en") {
-    return req(() => apiClient.get<ApiData<unknown>>(`/api/v1/site/${page}`, { params: { locale } }));
-  },
-  contact(payload: { name: string; organization?: string; email: string; message: string }) {
-    return reqCsrf(() => apiClient.post<ApiMessage>(`/api/v1/contact`, payload));
-  },
-};

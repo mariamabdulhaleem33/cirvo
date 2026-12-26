@@ -1,8 +1,8 @@
 import { ROLES_DATA } from "@/constants/landing/LandingHome";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function RolesSection() {
-  const rolesData = useLocalized(ROLES_DATA);
+  const rolesData = useSiteSection("home", "rolesData", ROLES_DATA);
 
   return (
     <section className="w-full bg-card text-white py-14 sm:py-20">

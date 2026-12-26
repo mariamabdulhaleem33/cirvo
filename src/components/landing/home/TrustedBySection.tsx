@@ -2,13 +2,14 @@ import {
   TRUSTED_BY_LABEL,
   TRUSTED_BY_ORGS,
 } from "@/constants/landing/LandingHome";
-import { useLocalized, useSettings } from "@/context/SettingsContext";
+import { useSettings } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function TrustedBySection() {
   const { t } = useSettings();
 
-  const orgs = useLocalized(TRUSTED_BY_ORGS);
-  const label = useLocalized(TRUSTED_BY_LABEL);
+  const orgs = useSiteSection("home", "trustedByOrgs", TRUSTED_BY_ORGS);
+  const label = useSiteSection("home", "trustedByLabel", TRUSTED_BY_LABEL);
 
   return (
     <section

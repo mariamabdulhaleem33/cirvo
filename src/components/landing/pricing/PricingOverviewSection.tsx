@@ -1,12 +1,18 @@
-import { useState } from "react";
 import { PRICING_OVERVIEW_DATA } from "@/constants/landing/Pricing";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import type { BillingCycle } from "@/types/landing";
 import PricingCards from "@/components/ui/PricingCards";
 
-export default function PricingOverviewSection() {
-  const [billingCycle, setBillingCycle] = useState<BillingCycle>("month");
-  const overview = useLocalized(PRICING_OVERVIEW_DATA);
+interface PricingOverviewSectionProps {
+  billingCycle: BillingCycle;
+  onBillingCycleChange: (cycle: BillingCycle) => void;
+}
+
+export default function PricingOverviewSection({
+  billingCycle,
+  onBillingCycleChange,
+}: PricingOverviewSectionProps) {
+  const overview = useSiteSection("pricing", "overview", PRICING_OVERVIEW_DATA);
 
   return (
     <section className="w-full bg-hero-section pt-12 sm:pt-14 pb-14 sm:pb-20">
@@ -29,7 +35,7 @@ export default function PricingOverviewSection() {
                 <button
                   key={option.id}
                   type="button"
-                  onClick={() => setBillingCycle(option.id)}
+                  onClick={() => onBillingCycleChange(option.id)}
                   className={`rounded-lg px-4 py-1.5 text-xs sm:text-sm font-medium transition-all cursor-pointer ${
                     isActive
                       ? "bg-button-gradient text-white shadow-xs"

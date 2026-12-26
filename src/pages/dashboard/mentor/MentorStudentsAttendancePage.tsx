@@ -87,7 +87,7 @@ export default function MentorStudentsAttendancePage() {
         reason: payload.reason,
       }),
     onSuccess: (_data, payload) => {
-      toast.success(t("Edit request sent", "تم إرسال طلب التعديل"));
+      toast.success(t("Edit request sent", "اتبعت طلب التعديل"));
       // Mark as requested only after the server accepted it.
       setRequestedIds((prev) =>
         prev.includes(payload.sessionId) ? prev : [...prev, payload.sessionId],

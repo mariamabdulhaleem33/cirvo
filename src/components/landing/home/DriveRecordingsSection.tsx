@@ -3,11 +3,15 @@ import {
   DRIVE_RECORDINGS_FEATURE,
   STATUS_STYLES,
 } from "@/constants/landing/LandingHome";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import Check from "@/components/ui/Check";
 
 export default function DriveRecordingsSection() {
-  const feature = useLocalized(DRIVE_RECORDINGS_FEATURE);
+  const feature = useSiteSection(
+    "home",
+    "driveRecordingsFeature",
+    DRIVE_RECORDINGS_FEATURE
+  );
 
   return (
     <section className="w-full bg-bg-primary py-14 sm:py-16">

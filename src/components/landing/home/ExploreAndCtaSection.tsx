@@ -7,13 +7,13 @@ import {
   EXPLORE_HEADER,
   FINAL_CTA_BANNER,
 } from "@/constants/landing/LandingHome";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import Btn from "@/components/ui/Btn";
 
 export default function ExploreAndCtaSection() {
-  const exploreCards = useLocalized(EXPLORE_CARDS);
-  const exploreHeader = useLocalized(EXPLORE_HEADER);
-  const finalCta = useLocalized(FINAL_CTA_BANNER);
+  const exploreCards = useSiteSection("home", "exploreCards", EXPLORE_CARDS);
+  const exploreHeader = useSiteSection("home", "exploreHeader", EXPLORE_HEADER);
+  const finalCta = useSiteSection("home", "finalCtaBanner", FINAL_CTA_BANNER);
 
   return (
     <section className="w-full bg-bg-secondary py-14 sm:py-16 space-y-14 sm:space-y-16 px-4 sm:px-6 lg:px-8">

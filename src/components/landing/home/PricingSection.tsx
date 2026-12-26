@@ -1,9 +1,9 @@
 import PricingCards from "@/components/ui/PricingCards";
 import { PRICING_HEADER } from "@/constants/landing/LandingHome";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function PricingSection() {
-  const header = useLocalized(PRICING_HEADER);
+  const header = useSiteSection("home", "pricingHeader", PRICING_HEADER);
 
   return (
     <section id="pricing" className="w-full bg-bg-primary py-14 sm:py-20">

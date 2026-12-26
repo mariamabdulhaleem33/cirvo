@@ -7,7 +7,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { SECURITY_HERO_DATA } from "@/constants/landing/Security";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import type { SecurityIconType } from "@/types/landing";
 
 const SECURITY_ICON_MAP: Record<SecurityIconType, typeof ShieldCheck> = {
@@ -20,7 +20,7 @@ const SECURITY_ICON_MAP: Record<SecurityIconType, typeof ShieldCheck> = {
 };
 
 export default function SecurityHeroSection() {
-  const hero = useLocalized(SECURITY_HERO_DATA);
+  const hero = useSiteSection("security", "hero", SECURITY_HERO_DATA);
 
   return (
     <section className="w-full bg-hero-section pt-12 pb-14 sm:pb-20">

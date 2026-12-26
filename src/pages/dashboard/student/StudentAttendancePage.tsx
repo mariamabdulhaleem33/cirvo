@@ -108,7 +108,7 @@ export default function StudentAttendancePage() {
         reason: payload.reason,
       }),
     onSuccess: (_data, payload) => {
-      toast.success(t("Review request sent", "تم إرسال طلب المراجعة"));
+      toast.success(t("Review request sent", "اتبعت طلب المراجعة"));
       // Mark optimistically only after the server accepted the request.
       setSentReviewIds((prev) =>
         prev.includes(payload.sessionId) ? prev : [...prev, payload.sessionId],

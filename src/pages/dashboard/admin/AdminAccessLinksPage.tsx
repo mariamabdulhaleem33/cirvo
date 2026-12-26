@@ -144,7 +144,7 @@ export default function AdminAccessLinksPage() {
   const revokeMutation = useMutation({
     mutationFn: (id: string) => accessLinksService.remove(orgId!, id),
     onSuccess: () => {
-      toast.success(t("Link revoked", "تم إلغاء الرابط"));
+      toast.success(t("Link revoked", "اتلغى الرابط"));
       invalidate();
     },
     onError: () =>
@@ -199,7 +199,7 @@ export default function AdminAccessLinksPage() {
 
     try {
       const res = await accessLinksService.create(orgId!, body);
-      toast.success(t("Link created", "تم إنشاء الرابط"));
+      toast.success(t("Link created", "اتعمل الرابط"));
       invalidate();
       return res.meta?.url ?? null;
     } catch (err) {

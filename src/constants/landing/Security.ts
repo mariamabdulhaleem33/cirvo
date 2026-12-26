@@ -216,9 +216,20 @@ interface ContactPageContent {
   title: string;
   subtitle: string;
   formTitle: string;
+  /** Field labels from the API (fall back to built-in translations). */
+  formLabels?: {
+    name?: string;
+    organization?: string;
+    phone?: string;
+    email?: string;
+    teamSize?: string;
+    message?: string;
+  };
   teamSizes: string[];
   countryCodes: { code: string; label: string }[];
   submitLabel: string;
+  /** Success message after the form is sent. */
+  sentMessage?: string;
   infoCards: ContactInfoCardItem[];
 }
 

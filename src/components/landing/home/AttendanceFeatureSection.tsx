@@ -1,9 +1,9 @@
 import Check from "@/components/ui/Check";
 import { ATTENDANCE_FEATURE } from "@/constants/landing/LandingHome";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function AttendanceFeatureSection() {
-  const feature = useLocalized(ATTENDANCE_FEATURE);
+  const feature = useSiteSection("home", "attendanceFeature", ATTENDANCE_FEATURE);
 
   return (
     <section className="w-full bg-bg-secondary py-14 sm:py-16">

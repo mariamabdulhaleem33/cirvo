@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { FAQ_HEADER, FAQ_ITEMS } from "@/constants/landing/LandingHome";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(-1);
-  const faqItems = useLocalized(FAQ_ITEMS);
-  const header = useLocalized(FAQ_HEADER);
+  const faqItems = useSiteSection("home", "faqItems", FAQ_ITEMS);
+  const header = useSiteSection("home", "faqHeader", FAQ_HEADER);
 
   const toggleItem = (idx: number) => {
     setOpenIndex((prev) => (prev === idx ? null : idx));

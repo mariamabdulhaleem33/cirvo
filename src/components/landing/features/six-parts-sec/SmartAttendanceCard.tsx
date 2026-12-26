@@ -1,9 +1,9 @@
 import { Calendar } from "lucide-react";
 import { SIX_PARTS_DATA } from "@/constants/landing/Features";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function SmartAttendanceCard() {
-  const { smartAttendance } = useLocalized(SIX_PARTS_DATA);
+  const { smartAttendance } = useSiteSection("features", "sixParts", SIX_PARTS_DATA);
 
   return (
     <div className="rounded-2xl border border-[#e6e8f0] dark:border-white/10 bg-white dark:bg-bg-secondary p-5 space-y-4 shadow-2xs">

@@ -70,3 +70,7 @@ src/
   `sessionStorage` and are disabled until an org is known.
 - The virtual-office canvas runs outside React state (refs + rAF); media
   devices are released automatically when leaving a meeting.
+- Landing copy is editable per language: `GET /api/v1/site/{page}` is
+  deep-merged over the built-in copy, pricing plans come from
+  `GET /api/v1/plans`, and the contact form posts to `POST /api/v1/contact`
+  (see [`docs/landing-api.md`](docs/landing-api.md)).

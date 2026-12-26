@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { PRICING_PLANS } from "@/constants/landing/LandingHome";
 import { useLocalized, useSettings } from "@/context/SettingsContext";
-import { usePlansQuery } from "@/hooks/queries/useOrgQueries";
+import { usePlansQuery } from "@/hooks/queries/useSiteQueries";
+import { formatPlanPrice } from "@/lib/plans";
 import type { PricingPlanItem } from "@/types/landing";
 import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -26,34 +27,28 @@ export default function PricingCards({ id }: PricingCardsProp) {
     if (!apiPlans?.length) return fallbackPlans;
 
     const currency = plansQuery.data?.meta?.currency ?? "USD";
-    const locale = language === "ar" ? "ar-EG" : "en-US";
-    const formatPrice = (minor?: number) => {
-      const major = (minor ?? 0) / 100;
-      return new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency,
-        minimumFractionDigits: 0,
-        maximumFractionDigits: major % 1 === 0 ? 0 : 2,
-      }).format(major);
-    };
     const period =
       id === "year"
         ? t("/ seat / year", "/ مقعد / سنة")
         : t("/ seat / month", "/ مقعد / شهر");
+    const fallbackByKey = new Map(fallbackPlans.map((plan) => [plan.id, plan]));
 
-    return apiPlans.map((plan) => ({
-      id: plan.key,
-      name: plan.name ?? plan.key,
-      subtitle: plan.blurb ?? "",
-      badge: plan.badge || undefined,
-      pricePerMon: formatPrice(plan.price_per_seat?.month),
-      pricePerYear: formatPrice(plan.price_per_seat?.year),
-      period,
-      features: plan.highlights ?? [],
-      ctaLabel: plan.cta?.label ?? t("Get started", "ابدأ الآن"),
-      ctaTo: CTA_ROUTE_MAP[plan.cta?.to ?? ""] ?? plan.cta?.to ?? "/auth/register-company",
-      highlighted: Boolean(plan.badge),
-    }));
+    return apiPlans.map((plan) => {
+      const fallback = fallbackByKey.get(plan.key);
+      return {
+        id: plan.key,
+        name: plan.name ?? fallback?.name ?? plan.key,
+        subtitle: plan.blurb ?? fallback?.subtitle ?? "",
+        badge: plan.badge || undefined,
+        pricePerMon: formatPlanPrice(plan.price_per_seat?.month, currency, language),
+        pricePerYear: formatPlanPrice(plan.price_per_seat?.year, currency, language),
+        period,
+        features: plan.highlights ?? fallback?.features ?? [],
+        ctaLabel: plan.cta?.label ?? fallback?.ctaLabel ?? t("Get started", "ابدأ الآن"),
+        ctaTo: CTA_ROUTE_MAP[plan.cta?.to ?? ""] ?? plan.cta?.to ?? fallback?.ctaTo ?? "/auth/register-company",
+        highlighted: Boolean(plan.badge),
+      };
+    });
   }, [plansQuery.data, fallbackPlans, language, id, t]);
 
   return (

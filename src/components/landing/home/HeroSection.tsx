@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
 import { HERO_DATA } from "@/constants/landing/LandingHome";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import Btn from "../../ui/Btn";
 import VirtualOfficeScene from "@/components/ui/VirtualOfficeScene";
 
 export default function HeroSection() {
-  const hero = useLocalized(HERO_DATA);
+  const hero = useSiteSection("home", "hero", HERO_DATA);
 
   return (
     <section className="w-full bg-hero-section py-10 sm:py-14">

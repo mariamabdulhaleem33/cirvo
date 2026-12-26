@@ -111,7 +111,7 @@ export default function AdminSchedulesPage() {
       });
     },
     onSuccess: () => {
-      toast.success(t("Schedule created", "تم إنشاء الجدول"));
+      toast.success(t("Schedule created", "اتعمل الجدول"));
       queryClient.invalidateQueries({ queryKey: ["scheduled-sessions"] });
       queryClient.invalidateQueries({ queryKey: ["schedules"] });
       setModalOpen(false);
@@ -177,7 +177,7 @@ export default function AdminSchedulesPage() {
       });
     },
     onSuccess: () => {
-      toast.success(t("Schedule updated", "تم تحديث الجدول"));
+      toast.success(t("Schedule updated", "اتحدّث الجدول"));
       invalidateSchedules();
       setEditingSchedule(null);
     },
@@ -188,7 +188,7 @@ export default function AdminSchedulesPage() {
     mutationFn: (id: string) => schedulesService.remove(getSavedOrgId()!, id),
     onSuccess: () => {
       toast.success(
-        t("Schedule ended — future sessions removed.", "انتهى الجدول — حُذفت الجلسات القادمة."),
+        t("Schedule ended — future sessions removed.", "انتهى الجدول — الجلسات القادمة اتمسحت."),
       );
       invalidateSchedules();
     },
@@ -212,7 +212,7 @@ export default function AdminSchedulesPage() {
         reason: payload.reason || null,
       }),
     onSuccess: () => {
-      toast.success(t("Exception added", "تمت إضافة الاستثناء"));
+      toast.success(t("Exception added", "اتضاف الاستثناء"));
       invalidateExceptions();
       setExceptionModalOpen(false);
     },
@@ -222,7 +222,7 @@ export default function AdminSchedulesPage() {
   const deleteExceptionMutation = useMutation({
     mutationFn: (id: string) => scheduleExceptionsService.remove(getSavedOrgId()!, id),
     onSuccess: () => {
-      toast.success(t("Exception removed", "تم حذف الاستثناء"));
+      toast.success(t("Exception removed", "اتمسح الاستثناء"));
       invalidateExceptions();
     },
     onError: () => toast.error(t("Couldn't remove the exception.", "تعذّر حذف الاستثناء.")),

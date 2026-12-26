@@ -2,11 +2,11 @@ import {
   ACCESS_LINKS_FEATURE,
   ICON_MAP,
 } from "@/constants/landing/LandingHome";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import Btn from "../../ui/Btn";
 
 export default function AccessLinksSection() {
-  const feature = useLocalized(ACCESS_LINKS_FEATURE);
+  const feature = useSiteSection("home", "accessLinksFeature", ACCESS_LINKS_FEATURE);
 
   return (
     <section className="w-full bg-bg-secondary py-14 sm:py-16">

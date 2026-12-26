@@ -1,10 +1,22 @@
 import { Fragment } from "react";
 import { COMPARE_PLANS_DATA } from "@/constants/landing/Pricing";
-import { useLocalized } from "@/context/SettingsContext";
-import type { ComparisonCellValue } from "@/types/landing";
+import { useSettings } from "@/context/SettingsContext";
+import { usePlansQuery, useSiteSection } from "@/hooks/queries/useSiteQueries";
+import { formatPlanLimit, formatPlanPrice } from "@/lib/plans";
+import type { BillingCycle, ComparisonCellValue } from "@/types/landing";
 
 const INCLUDED_VALUES = new Set(["Included", "مشمول"]);
 const NOT_LISTED_VALUES = new Set(["Not listed", "غير مذكور"]);
+
+/** Table columns map 1:1 to the plan keys the API returns. */
+type PlanColumnId = "starter" | "academy" | "institution";
+
+/** Rows whose values come from each plan's `limits` in the API. */
+const LIMIT_KIND_BY_ROW: Record<string, "seats" | "workspaces" | "rooms"> = {
+  members: "seats",
+  workspaces: "workspaces",
+  rooms: "rooms",
+};
 
 const renderCellValue = (
   value: ComparisonCellValue,
@@ -33,8 +45,80 @@ const renderCellValue = (
   return <span className="text-xs font-medium text-text-ink">{value}</span>;
 };
 
-export default function ComparePlansSection() {
-  const compareData = useLocalized(COMPARE_PLANS_DATA);
+interface ComparePlansSectionProps {
+  billingCycle: BillingCycle;
+}
+
+export default function ComparePlansSection({
+  billingCycle,
+}: ComparePlansSectionProps) {
+  const { t, language } = useSettings();
+  const isYearly = billingCycle === "year";
+  const compareData = useSiteSection(
+    "pricing",
+    "comparePlans",
+    COMPARE_PLANS_DATA
+  );
+  const plansQuery = usePlansQuery(language);
+
+  const currency = plansQuery.data?.meta?.currency ?? "USD";
+  const plansByKey = new Map(
+    (plansQuery.data?.data ?? []).map((plan) => [plan.key, plan])
+  );
+
+  const periodLabel = isYearly
+    ? t("/ seat / year", "/ مقعد / سنة")
+    : t("/ seat / month", "/ مقعد / شهر");
+
+  /** Column headers follow the live plan data (name, badge, price). */
+  const columns = compareData.columns.map((column) => {
+    const plan = plansByKey.get(column.id);
+    if (!plan) return column;
+
+    const price = formatPlanPrice(
+      isYearly ? plan.price_per_seat?.year : plan.price_per_seat?.month,
+      currency,
+      language
+    );
+
+    return {
+      ...column,
+      name: plan.name ?? column.name,
+      badge: plan.badge || column.badge,
+      priceLabel: `${price} ${periodLabel}`,
+      highlighted: column.highlighted || Boolean(plan.badge),
+    };
+  });
+
+  /** Limits (seats / workspaces / rooms) override the marketing copy. */
+  const limitValue = (planId: PlanColumnId, rowId: string): string | undefined => {
+    const kind = LIMIT_KIND_BY_ROW[rowId];
+    if (!kind) return undefined;
+
+    const limit = plansByKey.get(planId)?.limits?.[kind];
+    if (kind === "seats") return formatPlanLimit(limit, t);
+    if (limit === null) return t("Unlimited", "غير محدود");
+    return limit === undefined ? undefined : String(limit);
+  };
+
+  const cellValue = (
+    planId: PlanColumnId,
+    rowId: string,
+    fallback: ComparisonCellValue
+  ): ComparisonCellValue => limitValue(planId, rowId) ?? fallback;
+
+  // The backend copy describes monthly billing; swap the billing sentence
+  // when the yearly toggle is active so the table never contradicts itself.
+  const subheading = isYearly
+    ? t(
+        "Compare limits and included features. Prices shown are for yearly billing.",
+        "قارن الحدود والمميزات المشمولة. الأسعار المعروضة للفوترة السنوية."
+      )
+    : compareData.subheading;
+
+  const firstColumnSubtitle = isYearly
+    ? t("Yearly billing", "فوترة سنوية")
+    : compareData.firstColumnSubtitle;
 
   return (
     <section className="w-full bg-white dark:bg-bg-secondary py-14 sm:py-20">
@@ -44,7 +128,7 @@ export default function ComparePlansSection() {
             {compareData.heading}
           </h2>
           <p className="text-xs sm:text-sm text-text-sub">
-            {compareData.subheading}
+            {subheading}
           </p>
         </div>
 
@@ -58,12 +142,12 @@ export default function ComparePlansSection() {
                       {compareData.firstColumnTitle}
                     </p>
                     <p className="text-[11px] font-normal text-text-sub">
-                      {compareData.firstColumnSubtitle}
+                      {firstColumnSubtitle}
                     </p>
                   </div>
                 </th>
 
-                {compareData.columns.map((col) => (
+                {columns.map((col) => (
                   <th
                     key={col.id}
                     className={`w-[22%] px-4 py-4 text-center align-middle ${
@@ -115,13 +199,22 @@ export default function ComparePlansSection() {
                         {row.label}
                       </td>
                       <td className="bg-white dark:bg-bg-secondary px-4 py-3.5 text-center">
-                        {renderCellValue(row.starter, false)}
+                        {renderCellValue(
+                          cellValue("starter", row.id, row.starter),
+                          false
+                        )}
                       </td>
                       <td className="bg-bg-primary px-4 py-3.5 text-center">
-                        {renderCellValue(row.academy, true)}
+                        {renderCellValue(
+                          cellValue("academy", row.id, row.academy),
+                          true
+                        )}
                       </td>
                       <td className="bg-white dark:bg-bg-secondary px-4 py-3.5 text-center">
-                        {renderCellValue(row.institution, false)}
+                        {renderCellValue(
+                          cellValue("institution", row.id, row.institution),
+                          false
+                        )}
                       </td>
                     </tr>
                   ))}

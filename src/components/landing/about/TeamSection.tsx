@@ -1,5 +1,5 @@
 import { OUR_TEAM_DATA } from "@/constants/landing/About";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import type { TeamStatusTone } from "@/types/landing";
 
 const STATUS_DOT_MAP: Record<TeamStatusTone, string> = {
@@ -9,7 +9,7 @@ const STATUS_DOT_MAP: Record<TeamStatusTone, string> = {
 };
 
 export default function TeamSection() {
-  const team = useLocalized(OUR_TEAM_DATA);
+  const team = useSiteSection("about", "ourTeam", OUR_TEAM_DATA);
 
   return (
     <section className="w-full bg-bg-secondary py-14 sm:py-20">

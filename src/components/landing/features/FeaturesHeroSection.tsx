@@ -1,9 +1,9 @@
 import VirtualOfficeScene from "@/components/ui/VirtualOfficeScene";
 import { FEATURES_HERO_DATA } from "@/constants/landing/Features";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function FeaturesHeroSection() {
-  const hero = useLocalized(FEATURES_HERO_DATA);
+  const hero = useSiteSection("features", "hero", FEATURES_HERO_DATA);
 
   return (
     <section className="w-full bg-hero-section pt-10 pb-14 sm:pb-16">

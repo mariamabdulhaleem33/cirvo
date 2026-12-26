@@ -13,7 +13,7 @@ import { accessLinksService, guestsService, auditLogService } from "@/services/o
 import type { AuditQuery } from "@/services/officeExtras.service";
 import { attendanceService, correctionRequestsService } from "@/services/attendance.service";
 import type { AttendanceQuery } from "@/services/attendance.service";
-import { billingService, plansService } from "@/services/billing.service";
+import { billingService } from "@/services/billing.service";
 
 /**
  * React Query hooks for every org-scoped domain.
@@ -298,12 +298,8 @@ export function useAuditLogQuery(params?: AuditQuery) {
 
 /* ---------- plans + billing ---------- */
 
-export function usePlansQuery(locale: "en" | "ar" = "en") {
-  return useQuery({
-    queryKey: ["plans", locale],
-    queryFn: () => plansService.list(locale),
-  });
-}
+/** Public pricing plans — implemented with the other public site queries. */
+export { usePlansQuery } from "@/hooks/queries/useSiteQueries";
 
 export function useBillingQuery() {
   const orgId = useOrgId();

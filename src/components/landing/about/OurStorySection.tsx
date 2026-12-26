@@ -1,9 +1,9 @@
 import VirtualOfficeScene from "@/components/ui/VirtualOfficeScene";
 import { OUR_STORY_DATA } from "@/constants/landing/About";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function OurStorySection() {
-  const story = useLocalized(OUR_STORY_DATA);
+  const story = useSiteSection("about", "ourStory", OUR_STORY_DATA);
 
   return (
     <section className="w-full bg-bg-secondary py-14 sm:py-20">

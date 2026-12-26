@@ -129,7 +129,7 @@ export default function AdminPlanBillingPage() {
         seats: subscription?.seats ?? 1,
         return_path: BILLING_PATH,
       }),
-    onSuccess: (res) => redirectToCheckout(res, t("Request sent", "تم إرسال الطلب")),
+    onSuccess: (res) => redirectToCheckout(res, t("Request sent", "اتبعت الطلب")),
     onError: () => toast.error(t("Couldn't open checkout.", "تعذّر فتح صفحة الدفع.")),
   });
 
@@ -153,7 +153,7 @@ export default function AdminPlanBillingPage() {
 
   const payMutation = useMutation({
     mutationFn: (invoiceId: string) => billingService.payInvoice(orgId!, invoiceId, BILLING_PATH),
-    onSuccess: (res) => redirectToCheckout(res, t("Request sent", "تم إرسال الطلب")),
+    onSuccess: (res) => redirectToCheckout(res, t("Request sent", "اتبعت الطلب")),
     onError: () => toast.error(t("Couldn't open payment.", "تعذّر فتح صفحة الدفع.")),
   });
 

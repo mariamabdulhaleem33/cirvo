@@ -1,10 +1,10 @@
 import { Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { SIX_PARTS_DATA } from "@/constants/landing/Features";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function VirtualOfficeCard() {
-  const { virtualOffice } = useLocalized(SIX_PARTS_DATA);
+  const { virtualOffice } = useSiteSection("features", "sixParts", SIX_PARTS_DATA);
 
   return (
     <div className="lg:col-span-7 rounded-3xl bg-bg-primary p-6 sm:p-7 flex flex-col justify-between space-y-6">

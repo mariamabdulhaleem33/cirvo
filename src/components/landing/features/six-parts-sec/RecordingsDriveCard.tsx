@@ -1,9 +1,9 @@
 import { HardDrive } from "lucide-react";
 import { SIX_PARTS_DATA } from "@/constants/landing/Features";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function RecordingsDriveCard() {
-  const { recordings } = useLocalized(SIX_PARTS_DATA);
+  const { recordings } = useSiteSection("features", "sixParts", SIX_PARTS_DATA);
 
   return (
     <div className="rounded-2xl border border-[#e6e8f0] dark:border-white/10 bg-bg-secondary p-5 flex flex-col justify-start space-y-6 shadow-2xs">

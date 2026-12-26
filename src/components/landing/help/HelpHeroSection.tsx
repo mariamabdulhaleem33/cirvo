@@ -9,7 +9,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { HELP_HERO_DATA } from "@/constants/landing/Help";
-import { useLocalized, useSettings } from "@/context/SettingsContext";
+import { useSettings } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import type { HelpCategoryIconType } from "@/types/landing";
 
 const HELP_ICON_MAP: Record<HelpCategoryIconType, typeof Star> = {
@@ -23,7 +24,7 @@ const HELP_ICON_MAP: Record<HelpCategoryIconType, typeof Star> = {
 
 export default function HelpHeroSection() {
   const [query, setQuery] = useState("");
-  const hero = useLocalized(HELP_HERO_DATA);
+  const hero = useSiteSection("help", "hero", HELP_HERO_DATA);
   const { t } = useSettings();
 
   const filteredCategories = useMemo(() => {

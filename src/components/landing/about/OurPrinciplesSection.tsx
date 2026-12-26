@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Lock, Shield, Star } from "lucide-react";
 import { OUR_PRINCIPLES_DATA } from "@/constants/landing/About";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import type { PrincipleIconType } from "@/types/landing";
 
 const PRINCIPLE_ICON_MAP: Record<PrincipleIconType, typeof Shield> = {
@@ -11,7 +11,7 @@ const PRINCIPLE_ICON_MAP: Record<PrincipleIconType, typeof Shield> = {
 };
 
 export default function OurPrinciplesSection() {
-  const principles = useLocalized(OUR_PRINCIPLES_DATA);
+  const principles = useSiteSection("about", "ourPrinciples", OUR_PRINCIPLES_DATA);
   const [activeId, setActiveId] = useState(principles.items[0].id);
 
   const activeItem =

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { Link } from "react-router-dom";
 import { MOST_READ_HELP_DATA } from "@/constants/landing/Help";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import type { MostReadArticleItem } from "@/types/landing";
 
 interface MostReadSectionProps {
@@ -14,7 +14,7 @@ export default function MostReadSection({
 }: MostReadSectionProps) {
   const [activeArticle, setActiveArticle] =
     useState<MostReadArticleItem | null>(null);
-  const mostRead = useLocalized(MOST_READ_HELP_DATA);
+  const mostRead = useSiteSection("help", "mostRead", MOST_READ_HELP_DATA);
 
   const visibleArticles = selectedCategoryId
     ? mostRead.articles.filter(

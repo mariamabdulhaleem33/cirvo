@@ -1,7 +1,7 @@
 import { Clock, Globe, Mail, Phone } from "lucide-react";
 import ContactFormCard from "@/components/landing/security/ContactFormCard";
 import { CONTACT_PAGE_DATA } from "@/constants/landing/Security";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import type { ContactInfoIconType } from "@/types/landing";
 
 const INFO_ICON_MAP: Record<ContactInfoIconType, typeof Mail> = {
@@ -12,7 +12,7 @@ const INFO_ICON_MAP: Record<ContactInfoIconType, typeof Mail> = {
 };
 
 export default function Contact() {
-  const contactData = useLocalized(CONTACT_PAGE_DATA);
+  const contactData = useSiteSection("contact", "contact", CONTACT_PAGE_DATA);
 
   return (
     <main className="w-full bg-hero-section pt-12 pb-14 sm:pb-20">

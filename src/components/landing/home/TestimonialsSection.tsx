@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { TESTIMONIALS_DATA } from "@/constants/landing/LandingHome";
-import { useLocalized, useSettings } from "@/context/SettingsContext";
+import { useSettings } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 const SHARED_STROKE_GRADIENT = "from-[#7b5dfa] via-[#3263f7] to-[#17a6e8]";
 
@@ -10,7 +11,7 @@ export default function TestimonialsSection() {
 
   const trackRef = useRef<HTMLDivElement>(null);
   const { isRtl } = useSettings();
-  const testimonials = useLocalized(TESTIMONIALS_DATA);
+  const testimonials = useSiteSection("home", "testimonialsData", TESTIMONIALS_DATA);
   const items = testimonials.items;
   const hasOverflow = items.length > 3;
 

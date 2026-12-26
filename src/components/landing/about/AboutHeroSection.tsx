@@ -1,8 +1,8 @@
 import { ABOUT_HERO_DATA } from "@/constants/landing/About";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function AboutHeroSection() {
-  const hero = useLocalized(ABOUT_HERO_DATA);
+  const hero = useSiteSection("about", "hero", ABOUT_HERO_DATA);
 
   return (
     <section className="w-full bg-hero-section pt-12 pb-14 sm:pb-16">

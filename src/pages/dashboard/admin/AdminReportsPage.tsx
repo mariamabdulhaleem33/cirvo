@@ -146,7 +146,7 @@ export default function AdminReportsPage() {
       );
     },
     onSuccess: () => {
-      toast.success(t("Report recipients saved", "تم حفظ مستلمي التقارير"));
+      toast.success(t("Report recipients saved", "اتحفظ مستلمو التقارير"));
       queryClient.invalidateQueries({ queryKey: ["report-recipients"] });
     },
     onError: () => toast.error(t("Couldn't save the recipients.", "تعذّر حفظ المستلمين.")),
@@ -155,7 +155,7 @@ export default function AdminReportsPage() {
   const removeRecipientMutation = useMutation({
     mutationFn: (id: string) => reportsService.removeRecipient(orgId!, id),
     onSuccess: () => {
-      toast.success(t("Recipient removed", "تم حذف المستلم"));
+      toast.success(t("Recipient removed", "اتمسح المستلم"));
       queryClient.invalidateQueries({ queryKey: ["report-recipients"] });
     },
     onError: () => toast.error(t("Couldn't remove the recipient.", "تعذّر حذف المستلم.")),

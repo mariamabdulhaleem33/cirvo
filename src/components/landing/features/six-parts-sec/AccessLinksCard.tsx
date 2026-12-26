@@ -1,6 +1,6 @@
 import { Globe, KeyRound, Link2, Lock } from "lucide-react";
 import { SIX_PARTS_DATA } from "@/constants/landing/Features";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import type { AccessMiniRow } from "@/types/landing";
 
 const ACCESS_ICON_MAP: Record<AccessMiniRow["icon"], typeof Lock> = {
@@ -10,7 +10,7 @@ const ACCESS_ICON_MAP: Record<AccessMiniRow["icon"], typeof Lock> = {
 };
 
 export default function AccessLinksCard() {
-  const { accessLinks } = useLocalized(SIX_PARTS_DATA);
+  const { accessLinks } = useSiteSection("features", "sixParts", SIX_PARTS_DATA);
 
   return (
     <div className="rounded-2xl border border-[#e6e8f0] dark:border-white/10 bg-bg-secondary p-5 flex flex-col justify-between space-y-4 shadow-2xs">

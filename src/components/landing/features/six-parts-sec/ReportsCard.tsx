@@ -1,9 +1,9 @@
 import { BarChart2 } from "lucide-react";
 import { SIX_PARTS_DATA } from "@/constants/landing/Features";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function ReportsCard() {
-  const { reports } = useLocalized(SIX_PARTS_DATA);
+  const { reports } = useSiteSection("features", "sixParts", SIX_PARTS_DATA);
 
   return (
     <div className="rounded-2xl border border-[#e6e8f0] dark:border-white/10 bg-bg-secondary p-5 flex-1 flex flex-col justify-between space-y-4 shadow-2xs">

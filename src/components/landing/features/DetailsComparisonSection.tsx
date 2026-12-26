@@ -1,6 +1,6 @@
 import { Check, Clock, Link2, ShieldAlert, TrendingUp, X } from "lucide-react";
 import { DETAILS_COMPARISON_DATA } from "@/constants/landing/Features";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import type { UsualRowIconType } from "@/types/landing";
 
 const USUAL_ICON_MAP: Record<UsualRowIconType, typeof Link2> = {
@@ -11,7 +11,9 @@ const USUAL_ICON_MAP: Record<UsualRowIconType, typeof Link2> = {
 };
 
 export default function DetailsComparisonSection() {
-  const { heading, subheading, usualSheet, withCirvo } = useLocalized(
+  const { heading, subheading, usualSheet, withCirvo } = useSiteSection(
+    "features",
+    "detailsComparison",
     DETAILS_COMPARISON_DATA
   );
 

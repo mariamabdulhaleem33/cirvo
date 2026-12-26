@@ -1,5 +1,5 @@
 import { SIX_PARTS_DATA } from "@/constants/landing/Features";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 import AccessLinksCard from "./AccessLinksCard";
 import RecordingsDriveCard from "./RecordingsDriveCard";
 import ReportsCard from "./ReportsCard";
@@ -8,7 +8,7 @@ import SmartAttendanceCard from "./SmartAttendanceCard";
 import VirtualOfficeCard from "./VirtualOfficeCard";
 
 export default function SixPartsSection() {
-  const sixParts = useLocalized(SIX_PARTS_DATA);
+  const sixParts = useSiteSection("features", "sixParts", SIX_PARTS_DATA);
 
   return (
     <section className="w-full bg-white dark:bg-bg-secondary py-14 sm:py-20">

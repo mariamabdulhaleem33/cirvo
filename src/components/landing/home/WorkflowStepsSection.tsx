@@ -2,11 +2,11 @@ import {
   WORKFLOW_HEADER,
   WORKFLOW_STEPS,
 } from "@/constants/landing/LandingHome";
-import { useLocalized } from "@/context/SettingsContext";
+import { useSiteSection } from "@/hooks/queries/useSiteQueries";
 
 export default function WorkflowStepsSection() {
-  const steps = useLocalized(WORKFLOW_STEPS);
-  const header = useLocalized(WORKFLOW_HEADER);
+  const steps = useSiteSection("home", "workflowSteps", WORKFLOW_STEPS);
+  const header = useSiteSection("home", "workflowHeader", WORKFLOW_HEADER);
 
   return (
     <section className="w-full bg-bg-secondary py-14 sm:py-16">
