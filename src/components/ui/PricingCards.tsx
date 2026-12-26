@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { PRICING_PLANS } from "@/constants/landing/LandingHome";
 import { useLocalized, useSettings } from "@/context/SettingsContext";
 import { usePlansQuery } from "@/hooks/queries/useSiteQueries";
-import { formatPlanPrice } from "@/lib/plans";
 import type { PricingPlanItem } from "@/types/landing";
 import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
