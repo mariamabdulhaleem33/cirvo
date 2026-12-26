@@ -51,9 +51,13 @@ export interface UpdateSchedulePayload {
 
 export interface ScheduleException {
   id: string;
+  /** holiday | leave | absence */
   kind: string;
+  /** null for org-wide holidays. */
+  membership?: { id: string; name?: string; user?: { name?: string } } | null;
   starts_on: string;
   ends_on: string;
+  reason?: string | null;
   [key: string]: unknown;
 }
 
@@ -100,7 +104,17 @@ export const scheduleExceptionsService = {
       apiClient.get<ApiData<ScheduleException[]>>(`/api/v1/orgs/${orgId}/schedule-exceptions`, { params }),
     );
   },
-  create(orgId: string, payload: { kind: "holiday" | string; starts_on: string; ends_on: string }) {
+  create(
+    orgId: string,
+    payload: {
+      /** holiday = org-wide; leave/absence = one member. */
+      kind: "holiday" | "leave" | "absence";
+      membership_id?: string | null;
+      starts_on: string;
+      ends_on: string;
+      reason?: string | null;
+    },
+  ) {
     return reqCsrf(() =>
       apiClient.post<ApiData<ScheduleException>>(`/api/v1/orgs/${orgId}/schedule-exceptions`, payload),
     );

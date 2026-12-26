@@ -8,13 +8,32 @@ export interface ScheduleTargetOption {
   label: string;
 }
 
+export interface ScheduleFormInitial {
+  kind: "weekly" | "one_off";
+  targetType: "member" | "team";
+  targetId: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+  startTime: string;
+  endTime: string;
+  graceMinutes: number;
+  breakMinutes: number;
+  minAttendance: string;
+  timezone: string;
+  days: number[];
+}
+
 interface NewScheduleModalProps {
   open: boolean;
+  /** create = POST /schedules, edit = PUT /schedules/{id} (kind/target locked). */
+  mode?: "create" | "edit";
+  initial?: ScheduleFormInitial | null;
   submitting?: boolean;
   memberOptions: ScheduleTargetOption[];
   teamOptions: ScheduleTargetOption[];
   onClose: () => void;
-  onCreate: (payload: NewSchedulePayload) => void;
+  onCreate: (payload: NewSchedulePayload & { reason?: string }) => void;
 }
 
 /** Grid is Saturday-first; the API wants ISO weekdays (1 = Monday … 7 = Sunday). */
@@ -33,6 +52,8 @@ const inputCls =
 
 export default function NewScheduleModal({
   open,
+  mode = "create",
+  initial = null,
   submitting = false,
   memberOptions,
   teamOptions,
@@ -40,6 +61,7 @@ export default function NewScheduleModal({
   onCreate,
 }: NewScheduleModalProps) {
   const { t } = useSettings();
+  const isEdit = mode === "edit";
 
   const [kind, setKind] = useState<"weekly" | "one_off">("weekly");
   const [targetType, setTargetType] = useState<"member" | "team">("member");
@@ -54,6 +76,29 @@ export default function NewScheduleModal({
   const [minAttendance, setMinAttendance] = useState("");
   const [timezone, setTimezone] = useState("");
   const [selectedDays, setSelectedDays] = useState<number[]>([6, 1, 2, 4]);
+  const [reason, setReason] = useState("");
+
+  // (Re)seed the form every time the modal opens — render-adjust pattern.
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setKind(initial?.kind ?? "weekly");
+      setTargetType(initial?.targetType ?? "member");
+      setTargetId(initial?.targetId ?? "");
+      setTitle(initial?.title ?? "");
+      setStartDate(initial?.startDate ?? "");
+      setEndDate(initial?.endDate ?? "");
+      setStartTime(initial?.startTime ?? "18:00");
+      setEndTime(initial?.endTime ?? "22:00");
+      setGraceMinutes(initial?.graceMinutes ?? 10);
+      setBreakMinutes(initial?.breakMinutes ?? 0);
+      setMinAttendance(initial?.minAttendance ?? "");
+      setTimezone(initial?.timezone ?? "");
+      setSelectedDays(initial?.days ?? [6, 1, 2, 4]);
+      setReason("");
+    }
+  }
 
   if (!open) return null;
 
@@ -67,7 +112,7 @@ export default function NewScheduleModal({
 
   const isValid =
     title.trim().length > 0 &&
-    targetId !== "" &&
+    (isEdit || targetId !== "") &&
     startDate !== "" &&
     startTime !== "" &&
     endTime !== "" &&
@@ -92,6 +137,7 @@ export default function NewScheduleModal({
         !Number.isNaN(minAtt) && minAtt >= 1 ? Math.min(1440, minAtt) : null,
       timezone,
       days: kind === "weekly" ? [...selectedDays].sort((a, b) => a - b) : [],
+      ...(isEdit ? { reason: reason.trim() || undefined } : {}),
     });
   };
 
@@ -100,7 +146,9 @@ export default function NewScheduleModal({
       <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[#e2e8f0] dark:border-white/15 bg-white dark:bg-bg-secondary p-6 shadow-xl space-y-5">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-xl font-bold text-text-ink">{t("New schedule", "جدول جديد")}</h2>
+            <h2 className="text-xl font-bold text-text-ink">
+              {isEdit ? t("Edit schedule", "تعديل الجدول") : t("New schedule", "جدول جديد")}
+            </h2>
             <p className="text-sm text-text-sub">
               {kind === "weekly"
                 ? t("Repeats every week until you change it.", "يتكرر كل أسبوع حتى تغيره.")
@@ -119,6 +167,7 @@ export default function NewScheduleModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Kind */}
+          {!isEdit && (
           <div className="inline-flex w-full rounded-xl border border-[#dce3ef] dark:border-white/15 bg-[#f8fafc] dark:bg-white/5 p-1 text-xs font-medium">
             {(["weekly", "one_off"] as const).map((k) => (
               <button
@@ -135,8 +184,10 @@ export default function NewScheduleModal({
               </button>
             ))}
           </div>
+          )}
 
-          {/* Target */}
+          {/* Target — create only (the API moves nobody on update) */}
+          {!isEdit && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-text-ink">{t("Schedule for", "الجدول لـ")}</label>
@@ -170,6 +221,7 @@ export default function NewScheduleModal({
               </select>
             </div>
           </div>
+          )}
 
           {/* Name */}
           <div className="space-y-1.5">
@@ -342,6 +394,21 @@ export default function NewScheduleModal({
             </div>
           </div>
 
+          {isEdit && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-text-ink">
+                {t("Reason for the change (optional)", "سبب التغيير (اختياري)")}
+              </label>
+              <input
+                type="text"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                maxLength={500}
+                className={inputCls}
+              />
+            </div>
+          )}
+
           <div className="flex items-center justify-end gap-2.5 pt-2">
             <button
               type="button"
@@ -355,7 +422,11 @@ export default function NewScheduleModal({
               disabled={!isValid || submitting}
               className="h-10 px-5 rounded-xl bg-button-gradient text-sm font-semibold text-white hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
-              {submitting ? t("Creating…", "جاري الإنشاء…") : t("Create schedule", "إنشاء الجدول")}
+              {submitting
+                ? t("Saving…", "جاري الحفظ…")
+                : isEdit
+                  ? t("Save changes", "حفظ التغييرات")
+                  : t("Create schedule", "إنشاء الجدول")}
             </button>
           </div>
         </form>
