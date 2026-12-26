@@ -6,7 +6,8 @@ export type AttendanceStatus =
   | "absent"
   | "partial"
   | "excused"
-  | "pending_review";
+  | "pending_review"
+  | "upcoming";
 
 export type AttendanceTeam = string;
 
@@ -25,6 +26,8 @@ export interface AdminAttendanceRecord {
   disconnects: number;
   status: AttendanceStatus;
   note?: string;
+  /** False when the session has no attendance record yet (upcoming) — nothing to correct. */
+  adjustable?: boolean;
 }
 
 export interface MentorStudentAttendanceRecord {

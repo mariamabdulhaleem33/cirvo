@@ -44,6 +44,11 @@ const DAY_STYLE: Record<
     dot: "bg-[#ea580c]",
     label: "Pending review",
   },
+  upcoming: {
+    cell: "bg-[#f1f5f9] text-[#64748b] dark:bg-white/5 dark:text-slate-400",
+    dot: "bg-[#64748b]",
+    label: "Upcoming",
+  },
 };
 
 const LEGEND_ITEMS: AttendanceStatus[] = [

@@ -259,6 +259,16 @@ export function useAttendanceQuery(params?: AttendanceQuery) {
   });
 }
 
+/** Authoritative outcome totals for a date range (expected, on time, late, …). */
+export function useAttendanceDashboardQuery(params?: AttendanceQuery) {
+  const orgId = useOrgId();
+  return useQuery({
+    queryKey: ["attendance-dashboard", orgId, params],
+    queryFn: () => attendanceService.dashboard(orgId!, params),
+    enabled: !!orgId,
+  });
+}
+
 export function useAttendanceSummaryQuery(period?: string) {
   const orgId = useOrgId();
   return useQuery({

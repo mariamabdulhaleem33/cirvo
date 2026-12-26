@@ -128,6 +128,7 @@ const SUMMARY_STYLES: Record<
   partial: { dot: "bg-[#2563eb]", pill: "bg-[#dbeafe] text-[#1d4ed8] dark:bg-[#1d4ed8]/20 dark:text-[#60a5fa]" },
   excused: { dot: "bg-[#3b82f6]", pill: "bg-[#eff6ff] text-[#2563eb] dark:bg-[#2563eb]/20 dark:text-[#60a5fa]" },
   pending_review: { dot: "bg-[#ea580c]", pill: "bg-[#ffedd5] text-[#c2410c] dark:bg-[#c2410c]/20 dark:text-[#fb923c]" },
+  upcoming: { dot: "bg-[#64748b]", pill: "bg-[#f1f5f9] text-[#475569] dark:bg-white/10 dark:text-slate-300" },
 };
 
 const SUMMARY_LABELS: Record<"en" | "ar", Record<AttendanceStatus, string>> = {
@@ -138,6 +139,7 @@ const SUMMARY_LABELS: Record<"en" | "ar", Record<AttendanceStatus, string>> = {
     partial: "Partial",
     excused: "Excused",
     pending_review: "Pending review",
+    upcoming: "Upcoming",
   },
   ar: {
     on_time: "في الموعد",
@@ -146,6 +148,7 @@ const SUMMARY_LABELS: Record<"en" | "ar", Record<AttendanceStatus, string>> = {
     partial: "جزئي",
     excused: "بعذر",
     pending_review: "قيد المراجعة",
+    upcoming: "قادمة",
   },
 };
 
@@ -156,6 +159,7 @@ const SUMMARY_ORDER: AttendanceStatus[] = [
   "partial",
   "excused",
   "pending_review",
+  "upcoming",
 ];
 
 export const ATTENDANCE_SUMMARY_ITEMS: {

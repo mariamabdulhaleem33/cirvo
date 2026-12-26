@@ -6,8 +6,7 @@ import AdjustAttendanceModal from "@/components/dashboard/attendance/AdjustAtten
 import AdminAttendanceTable from "@/components/dashboard/admin/attendance/AdminAttendanceTable";
 import AttendanceFiltersBar from "@/components/dashboard/admin/attendance/AttendanceFiltersBar";
 import AttendanceSummaryGrid from "@/components/dashboard/admin/attendance/AttendanceSummaryGrid";
-import { buildAttendanceCsvText } from "@/constants/dashboard/admin/attendanceAdminData";
-import { useAttendanceQuery, useMembersQuery } from "@/hooks/queries/useOrgQueries";
+import { useAttendanceDashboardQuery, useAttendanceQuery, useMembersQuery } from "@/hooks/queries/useOrgQueries";
 import { attendanceService } from "@/services/attendance.service";
 import { getSavedOrgId } from "@/lib/auth";
 import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
@@ -18,7 +17,6 @@ import type {
   AttendanceTeam,
 } from "@/types/dashboard/attendance";
 import Btn from "@/components/ui/Btn";
-import CsvReadyModal from "@/components/dashboard/admin/attendance/CsvReadyModal";
 import { useSettings } from "@/context/SettingsContext";
 import { TablePageSkeleton } from "@/components/dashboard/skeletons";
 
@@ -29,6 +27,7 @@ export default function AdminAttendancePage() {
   const [selectedDate, setSelectedDate] = useState(todayIso);
 
   const attendanceQuery = useAttendanceQuery({ from: selectedDate, to: selectedDate });
+  const dashboardQuery = useAttendanceDashboardQuery({ from: selectedDate, to: selectedDate });
   const membersQuery = useMembersQuery();
 
   const teamByMembership = useMemo(() => {
@@ -63,8 +62,12 @@ export default function AdminAttendancePage() {
       const connected = s.connected_seconds ?? 0;
       const hours = Math.floor(connected / 3600);
       const mins = Math.round((connected % 3600) / 60);
+      const status = (s.status ?? "pending_review") as AdminAttendanceRecord["status"];
       return {
-        id: s.attendance_session_id ?? s.id ?? mid,
+        // Upcoming sessions have no attendance_session_id yet — fall back to the
+        // scheduled session id and mark them as not correctable.
+        id: s.attendance_session_id ?? s.scheduled_session_id ?? s.id ?? mid,
+        adjustable: s.attendance_session_id != null && status !== "upcoming",
         memberName: name,
         initials: initialsOf(name),
         avatarBg: avatarColorOf(mid || name),
@@ -76,7 +79,7 @@ export default function AdminAttendancePage() {
         connectedLabel: hours > 0 ? `${hours}h ${mins}m` : `${mins}m`,
         connectedRatio: Math.min(1, connected / scheduledSeconds),
         disconnects: s.disconnect_count ?? 0,
-        status: (s.status ?? "pending_review") as AdminAttendanceRecord["status"],
+        status,
       };
     });
   }, [attendanceQuery.data, teamByMembership, language]);
@@ -89,24 +92,34 @@ export default function AdminAttendancePage() {
   );
   const [editingRecord, setEditingRecord] =
     useState<AdminAttendanceRecord | null>(null);
-  const [csvModalText, setCsvModalText] = useState<string | null>(null);
 
-  const counts = useMemo(() => {
-    return records.reduce<Record<AttendanceStatus, number>>(
+  // Prefer the authoritative dashboard totals; fall back to counting the
+  // loaded rows while the dashboard request is in flight.
+  const counts = useMemo<Record<AttendanceStatus, number>>(() => {
+    const totals = (
+      dashboardQuery.data?.data as
+        | { totals?: Record<string, number | null> }
+        | undefined
+    )?.totals;
+    const fromRows = records.reduce<Record<AttendanceStatus, number>>(
       (acc, item) => {
-        acc[item.status] += 1;
+        acc[item.status] = (acc[item.status] ?? 0) + 1;
         return acc;
       },
-      {
-        on_time: 0,
-        late: 0,
-        absent: 0,
-        partial: 0,
-        excused: 0,
-        pending_review: 0,
-      },
+      {} as Record<AttendanceStatus, number>,
     );
-  }, [records]);
+    const pick = (key: AttendanceStatus) =>
+      totals?.[key] ?? fromRows[key] ?? 0;
+    return {
+      on_time: pick("on_time"),
+      late: pick("late"),
+      absent: pick("absent"),
+      partial: pick("partial"),
+      excused: pick("excused"),
+      pending_review: pick("pending_review"),
+      upcoming: pick("upcoming"),
+    };
+  }, [dashboardQuery.data, records]);
 
   const filteredRecords = useMemo(() => {
     return records.filter((item) => {
@@ -123,6 +136,7 @@ export default function AdminAttendancePage() {
     onSuccess: () => {
       toast.success(t("Attendance adjusted", "اتعدّل الحضور"));
       queryClient.invalidateQueries({ queryKey: ["attendance"] });
+      queryClient.invalidateQueries({ queryKey: ["attendance-dashboard"] });
     },
     onError: () => toast.error(t("Couldn't save the adjustment.", "تعذّر حفظ التعديل.")),
   });
@@ -159,9 +173,15 @@ export default function AdminAttendancePage() {
             type="secondary"
             LinkLabel={t("Export CSV", "تصدير CSV")}
             ico={<Download className="w-4 h-4" />}
-            onClick={() =>
-              setCsvModalText(buildAttendanceCsvText(filteredRecords))
-            }
+            onClick={() => {
+              const orgId = getSavedOrgId();
+              if (!orgId) return;
+              window.open(
+                `${attendanceService.exportUrl(orgId)}?from=${selectedDate}&to=${selectedDate}`,
+                "_blank",
+                "noopener",
+              );
+            }}
           />
         </div>
       </div>
@@ -199,12 +219,6 @@ export default function AdminAttendancePage() {
         record={editingRecord}
         onClose={() => setEditingRecord(null)}
         onSave={handleSaveAdjust}
-      />
-      <CsvReadyModal
-        open={csvModalText !== null}
-        csvText={csvModalText ?? ""}
-        fileName={`attendance.csv`}
-        onClose={() => setCsvModalText(null)}
       />
     </section>
   );
