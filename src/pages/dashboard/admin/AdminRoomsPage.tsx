@@ -166,7 +166,7 @@ export default function AdminRoomsPage() {
       });
     },
     onSuccess: () => {
-      toast.success(t("Room created", "اتعملت الغرفة"));
+      toast.success(t("Room created", "تم إنشاء الغرفة"));
       setNewRoomOpen(false);
       invalidate();
     },
@@ -195,7 +195,7 @@ export default function AdminRoomsPage() {
         recording_allowed: rules.recordingAllowed,
       }),
     onSuccess: () => {
-      toast.success(t("Rules saved", "اتحفظت الصلاحيات"));
+      toast.success(t("Rules saved", "تم حفظ الصلاحيات"));
       invalidate();
     },
     onError: () =>
@@ -206,7 +206,7 @@ export default function AdminRoomsPage() {
     toast.warning(
       t(
         `Maximum is ${MAX_OFFICE_ROOMS} rooms per workspace.`,
-        `أقصى عدد للغرف هو ${MAX_OFFICE_ROOMS} غرف، مينفعش تضيف غرفة سابعة.`,
+        `أقصى عدد للغرف هو ${MAX_OFFICE_ROOMS} غرف؛ لا يمكن إضافة غرفة سابعة.`,
       ),
     );
   };

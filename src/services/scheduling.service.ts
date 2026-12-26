@@ -16,11 +16,21 @@ export interface SchedulesQuery {
 }
 
 export interface CreateSchedulePayload {
-  kind: "weekly" | string;
+  kind: "weekly" | "one_off";
+  /** One of membership_id / team_id — who the schedule belongs to. */
+  membership_id?: string;
+  team_id?: string;
   name: string;
+  /** Weekly only — API weekdays: 1 = Monday … 7 = Sunday. */
+  days?: number[];
   starts_on: string; // YYYY-MM-DD
-  start_time: string; // HH:mm
+  ends_on?: string | null; // empty = no end
+  start_time: string; // HH:mm (24 h, local)
   end_time: string;
+  timezone?: string | null; // empty = organization timezone
+  grace_minutes?: number; // 0–240
+  min_attendance_minutes?: number | null; // 1–1440
+  break_minutes?: number; // 0–480
 }
 
 export interface UpdateSchedulePayload {
@@ -30,20 +40,24 @@ export interface UpdateSchedulePayload {
   ends_on?: string | null;
   start_time?: string;
   end_time?: string;
-  timezone?: string;
+  timezone?: string | null;
   grace_minutes?: number;
-  min_attendance_minutes?: number;
+  min_attendance_minutes?: number | null;
   break_minutes?: number;
   breaks?: { start: string; end: string }[];
   room_id?: string | null;
-  reason?: string;
+  reason?: string | null;
 }
 
 export interface ScheduleException {
   id: string;
+  /** holiday | leave | absence */
   kind: string;
+  /** null for org-wide holidays. */
+  membership?: { id: string; name?: string; user?: { name?: string } } | null;
   starts_on: string;
   ends_on: string;
+  reason?: string | null;
   [key: string]: unknown;
 }
 
@@ -90,7 +104,17 @@ export const scheduleExceptionsService = {
       apiClient.get<ApiData<ScheduleException[]>>(`/api/v1/orgs/${orgId}/schedule-exceptions`, { params }),
     );
   },
-  create(orgId: string, payload: { kind: "holiday" | string; starts_on: string; ends_on: string }) {
+  create(
+    orgId: string,
+    payload: {
+      /** holiday = org-wide; leave/absence = one member. */
+      kind: "holiday" | "leave" | "absence";
+      membership_id?: string | null;
+      starts_on: string;
+      ends_on: string;
+      reason?: string | null;
+    },
+  ) {
     return reqCsrf(() =>
       apiClient.post<ApiData<ScheduleException>>(`/api/v1/orgs/${orgId}/schedule-exceptions`, payload),
     );

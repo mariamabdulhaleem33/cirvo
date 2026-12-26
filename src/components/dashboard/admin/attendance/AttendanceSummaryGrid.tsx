@@ -16,7 +16,7 @@ export default function AttendanceSummaryGrid({
   const summaryItems = useLocalized(ATTENDANCE_SUMMARY_ITEMS);
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 sm:gap-4">
       {summaryItems.map((item) => (
         <button
           key={item.status}

@@ -7,9 +7,12 @@ import AttendancePolicyCard from "@/components/dashboard/preferences/AttendanceP
 import AppearanceSecurityCard from "@/components/dashboard/preferences/AppearanceSecurityCard";
 import DangerZoneCard from "@/components/dashboard/preferences/DangerZoneCard";
 import DeleteDataModal from "@/components/dashboard/preferences/DeleteDataModal";
+import TwoFactorConfirmModal from "@/components/dashboard/preferences/TwoFactorConfirmModal";
 import { INITIAL_ADMIN_PREFERENCES } from "@/constants/dashboard/preferencesData";
 import { useOrgQuery } from "@/hooks/queries/useOrgQueries";
+import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
 import { orgsService } from "@/services/directory.service";
+import { profileService } from "@/services/profile.service";
 import { attendanceService } from "@/services/attendance.service";
 import { getSavedOrgId } from "@/lib/auth";
 import type {
@@ -33,14 +36,19 @@ export default function PreferencesModuleView({
   );
   const [dangerOpen, setDangerOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [twoFactorModal, setTwoFactorModal] = useState<{ enabling: boolean } | null>(null);
+  const [twoFactorError, setTwoFactorError] = useState<string | null>(null);
+  const userQuery = useCurrentUserQuery();
 
   // Seed the form from the real organization policy once it arrives
   // (render-adjust pattern: guarded setState during render, no effect).
   const org = orgQuery.data?.data;
+  const orgRules = ((org as { rules?: Record<string, unknown> } | undefined)?.rules ??
+    {}) as Record<string, unknown>;
   const [loadedOrgId, setLoadedOrgId] = useState<string | null>(null);
   if (org && org.id !== loadedOrgId) {
     setLoadedOrgId(org.id);
-    const rules = (org as { rules?: Record<string, unknown> }).rules ?? {};
+    const rules = orgRules;
     const settings = (org.settings ?? {}) as Record<string, unknown>;
     setPrefs((prev) => ({
       ...prev,
@@ -53,12 +61,30 @@ export default function PreferencesModuleView({
       allowBreaks: (rules.breaks_allowed as boolean | undefined) ?? prev.allowBreaks,
       latenessAlertsForMentors: (rules.mentor_lateness_alerts as boolean | undefined) ?? prev.latenessAlertsForMentors,
       recordingConsentNotice: (rules.recording_consent_notice as boolean | undefined) ?? prev.recordingConsentNotice,
-      twoStepVerification: (rules.two_factor_required as boolean | undefined) ?? prev.twoStepVerification,
       dailyEmailSummary: ((settings.reports as { send_time?: string } | undefined)?.send_time != null) || prev.dailyEmailSummary,
     }));
   }
 
+  // Two-step verification is a per-user setting (PATCH /me), not an org rule —
+  // seed the toggle from the signed-in user.
+  const me = userQuery.data;
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
+  if (me && me.id !== loadedUserId) {
+    setLoadedUserId(me.id);
+    setPrefs((prev) => ({
+      ...prev,
+      twoStepVerification: me.two_factor_enabled ?? prev.twoStepVerification,
+    }));
+  }
+
   const toggle = (key: ToggleFieldConfig["key"]) => {
+    // 2FA flips immediately on the server (password-confirmed), so the toggle
+    // opens the confirm modal instead of waiting for "Save changes".
+    if (key === "twoStepVerification") {
+      setTwoFactorError(null);
+      setTwoFactorModal({ enabling: !prefs.twoStepVerification });
+      return;
+    }
     setSavedNotice(false);
     setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -80,6 +106,36 @@ export default function PreferencesModuleView({
     }));
   };
 
+  const twoFactorMutation = useMutation({
+    mutationFn: (payload: { two_factor_enabled: boolean; password: string }) =>
+      profileService.updateSecurity(payload),
+    onSuccess: (res, variables) => {
+      const enabled =
+        res.data?.two_factor_enabled ?? variables.two_factor_enabled;
+      setPrefs((prev) => ({ ...prev, twoStepVerification: enabled }));
+      setTwoFactorModal(null);
+      setTwoFactorError(null);
+      queryClient.invalidateQueries({ queryKey: ["current-user"] });
+      toast.success(
+        enabled
+          ? t("Two-step verification is on.", "تم تفعيل التحقق بخطوتين.")
+          : t("Two-step verification is off.", "تم إيقاف التحقق بخطوتين."),
+      );
+    },
+    onError: (err) => {
+      const apiErr = err as {
+        message?: string;
+        errors?: Record<string, string[]>;
+      };
+      const rawMsg = apiErr.errors?.password?.[0] ?? apiErr.message;
+      setTwoFactorError(
+        /password is incorrect/i.test(rawMsg ?? "")
+          ? t("The password is incorrect.", "كلمة المرور غير صحيحة.")
+          : t("Couldn't update two-step verification.", "تعذّر تحديث التحقق بخطوتين."),
+      );
+    },
+  });
+
   const saveMutation = useMutation({
     mutationFn: () => {
       const orgId = getSavedOrgId()!;
@@ -92,7 +148,9 @@ export default function PreferencesModuleView({
           breaks_allowed: prefs.allowBreaks,
           mentor_lateness_alerts: prefs.latenessAlertsForMentors,
           recording_consent_notice: prefs.recordingConsentNotice,
-          two_factor_required: prefs.twoStepVerification,
+          // Org-wide 2FA requirement isn't edited here — keep the server's value.
+          two_factor_required:
+            (orgRules.two_factor_required as boolean | undefined) ?? false,
         },
       });
     },
@@ -108,7 +166,7 @@ export default function PreferencesModuleView({
 
   const purgeMutation = useMutation({
     mutationFn: () => attendanceService.clearHistory(getSavedOrgId()!),
-    onSuccess: () => toast.success(t("Attendance history cleared", "اتمسح سجل الحضور")),
+    onSuccess: () => toast.success(t("Attendance history cleared", "تم مسح سجل الحضور")),
     onError: () => toast.error(t("Couldn't clear the history.", "تعذّر مسح السجل.")),
   });
 
@@ -165,6 +223,23 @@ export default function PreferencesModuleView({
           setDangerOpen(false);
           purgeMutation.mutate();
         }}
+      />
+
+      <TwoFactorConfirmModal
+        open={twoFactorModal !== null}
+        enabling={twoFactorModal?.enabling ?? true}
+        pending={twoFactorMutation.isPending}
+        errorMessage={twoFactorError}
+        onCancel={() => {
+          setTwoFactorModal(null);
+          setTwoFactorError(null);
+        }}
+        onConfirm={(password) =>
+          twoFactorMutation.mutate({
+            two_factor_enabled: twoFactorModal?.enabling ?? true,
+            password,
+          })
+        }
       />
     </section>
   );

@@ -278,20 +278,12 @@ export const DASHBOARD_TOPBAR_BY_ROLE: Record<
       title: "My day",
       subtitle: "Good evening, Yusuf",
       showSearch: false,
-      sessionChip: {
-        label: "Your session · 6:00 PM",
-        variant: "primary",
-      },
       enterOfficeTo: "/mentor/virtual-office",
     },
     ar: {
       title: "يومي",
       subtitle: "مساء الخير يا يوسف",
       showSearch: false,
-      sessionChip: {
-        label: "جلستك · 6:00 م",
-        variant: "primary",
-      },
       enterOfficeTo: "/mentor/virtual-office",
     },
   },
@@ -300,20 +292,12 @@ export const DASHBOARD_TOPBAR_BY_ROLE: Record<
       title: "My day",
       subtitle: "Good evening, Nour",
       showSearch: false,
-      sessionChip: {
-        label: "Session starts in 12 min",
-        variant: "warning",
-      },
       enterOfficeTo: "/student/virtual-office",
     },
     ar: {
       title: "يومي",
       subtitle: "مساء الخير يا نور",
       showSearch: false,
-      sessionChip: {
-        label: "الجلسة تبدأ خلال 12 دقيقة",
-        variant: "warning",
-      },
       enterOfficeTo: "/student/virtual-office",
     },
   },

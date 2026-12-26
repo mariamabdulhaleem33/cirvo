@@ -8,6 +8,29 @@ import type {
 
 /** Attendance tracking, corrections, reports and audit log. */
 
+/** One row of GET /attendance/summary — authoritative per-member totals. */
+export interface AttendanceSummaryRow {
+  membership?: { id: string; name?: string; role?: string } | null;
+  period?: string;
+  expected?: number;
+  on_time?: number;
+  late?: number;
+  absent?: number;
+  partial?: number;
+  excused?: number;
+  pending_review?: number;
+  upcoming?: number;
+  attended?: number;
+  punctual?: number;
+  avg_counted_late_seconds?: number | null;
+  connected_seconds?: number;
+  scheduled_seconds?: number;
+  early_departures?: number;
+  punctuality_rate?: number | null;
+  attendance_rate?: number | null;
+  [key: string]: unknown;
+}
+
 export interface AttendanceQuery {
   membership_id?: string;
   team_id?: string;
@@ -28,10 +51,11 @@ export const attendanceService = {
       apiClient.get<ApiData<unknown>>(`/api/v1/orgs/${orgId}/attendance/dashboard`, { params }),
     );
   },
-  summary(orgId: string, period?: string) {
+  /** Per-member totals for a range; period = day/week/month adds a trend series. */
+  summary(orgId: string, params: { period?: string; from: string; to: string }) {
     return req(() =>
-      apiClient.get<ApiData<unknown>>(`/api/v1/orgs/${orgId}/attendance/summary`, {
-        params: period ? { period } : undefined,
+      apiClient.get<ApiData<AttendanceSummaryRow[]>>(`/api/v1/orgs/${orgId}/attendance/summary`, {
+        params,
       }),
     );
   },

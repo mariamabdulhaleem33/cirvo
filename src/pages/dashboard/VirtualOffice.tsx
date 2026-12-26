@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Building2 } from "lucide-react";
+import { Building2, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import VirtualOfficeViewport, {
   type VirtualOfficeViewportHandle,
@@ -229,7 +229,10 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
     setJoinedRoomId(null);
     setToastReady(false);
     setResetKey((k) => k + 1);
-    navigate(-1);
+    // Fall back to the role dashboard when there is no previous entry
+    // (e.g. the office was opened in a fresh tab).
+    if (window.history.length > 1) navigate(-1);
+    else navigate("..", { replace: true });
   }, [navigate]);
 
   useEffect(() => {
@@ -447,6 +450,7 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
           onExitOffice={handleExitOffice}
           worldPlayers={world.players}
           worldSelfPosition={world.selfPosition}
+          worldSelfCorrection={world.selfCorrection}
           onWorldMove={world.sendMove}
         />
       </div>
@@ -538,6 +542,33 @@ export default function VirtualOffice({ role }: VirtualOfficeProps) {
             expanded={panelExpanded}
             onToggleExpanded={setPanelExpanded}
           />
+        </div>
+      )}
+
+      {!isWorkspaceMissing && world.status !== "online" && (
+        <div className="pointer-events-none absolute top-4 inset-s-4 z-20">
+          <div className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#0f172a]/85 backdrop-blur-md px-3 py-2 shadow-2xl">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-60" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
+            </span>
+            <span className="text-[11px] font-medium text-white/75">
+              {t("Connecting to the office…", "جاري الاتصال بالمكتب…")}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {!isWorkspaceMissing && (
+        <div className="pointer-events-none absolute bottom-4 inset-x-0 z-20 flex justify-center">
+          <button
+            type="button"
+            onClick={handleExitOffice}
+            className="pointer-events-auto inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-white/10 bg-[#ef4444]/90 hover:bg-[#dc2626] text-xs font-semibold text-white shadow-2xl transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            {t("Leave office", "مغادرة المكتب")}
+          </button>
         </div>
       )}
 

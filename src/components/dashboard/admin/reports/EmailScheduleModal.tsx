@@ -2,31 +2,49 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 
+export interface ReportRecipient {
+  id: string;
+  email?: string;
+  daily_summary?: boolean;
+  weekly_summary?: boolean;
+  alerts?: boolean;
+}
+
 interface EmailScheduleModalProps {
   open: boolean;
+  recipients: ReportRecipient[];
+  submitting?: boolean;
+  removingId?: string | null;
   onClose: () => void;
-  onSchedule: (payload: { frequency: string; recipients: string }) => void;
+  /** frequency maps to the recipient's daily_summary / weekly_summary flags. */
+  onSchedule: (payload: { frequency: "daily" | "weekly"; recipients: string }) => void;
+  onRemove: (id: string) => void;
 }
+
+const inputCls =
+  "w-full h-11 rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary px-3.5 text-sm text-text-ink focus:outline-none focus:border-[#2589f5]";
 
 export default function EmailScheduleModal({
   open,
+  recipients,
+  submitting = false,
+  removingId,
   onClose,
   onSchedule,
+  onRemove,
 }: EmailScheduleModalProps) {
   const { t } = useSettings();
 
-  const [frequency, setFrequency] = useState("Weekly");
-  const [recipients, setRecipients] = useState(
-    "mona@masar.academy, ops@masar.academy"
-  );
+  const [frequency, setFrequency] = useState<"daily" | "weekly">("weekly");
+  const [emails, setEmails] = useState("");
 
   if (!open) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!recipients.trim()) return;
-    onSchedule({ frequency, recipients: recipients.trim() });
-    onClose();
+    if (!emails.trim() || submitting) return;
+    onSchedule({ frequency, recipients: emails.trim() });
+    setEmails("");
   };
 
   return (
@@ -47,17 +65,51 @@ export default function EmailScheduleModal({
           </button>
         </div>
 
+        {recipients.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-text-ink">{t("Current recipients", "المستلمون الحاليون")}</p>
+            <ul className="space-y-1.5">
+              {recipients.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#eef2f7] dark:border-white/10 px-3 py-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-text-ink truncate">{r.email}</p>
+                    <p className="text-[11px] text-text-sub">
+                      {[
+                        r.daily_summary ? t("daily", "يومي") : null,
+                        r.weekly_summary ? t("weekly", "أسبوعي") : null,
+                        r.alerts ? t("alerts", "تنبيهات") : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || t("no emails", "بدون رسائل")}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onRemove(r.id)}
+                    disabled={removingId === r.id}
+                    className="text-[11px] font-medium text-[#dc2626] dark:text-[#f87171] hover:underline cursor-pointer disabled:opacity-50 shrink-0"
+                  >
+                    {t("Remove", "حذف")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="sr-only">{t("Frequency", "التكرار")}</label>
+            <label className="block text-xs font-semibold text-text-ink">{t("Frequency", "التكرار")}</label>
             <select
               value={frequency}
-              onChange={(e) => setFrequency(e.target.value)}
-              className="w-full h-11 rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary px-3.5 text-sm text-text-ink focus:outline-none focus:border-[#2589f5]"
+              onChange={(e) => setFrequency(e.target.value as "daily" | "weekly")}
+              className={inputCls}
             >
-              <option value="Daily">{t("Daily", "يومي")}</option>
-              <option value="Weekly">{t("Weekly", "أسبوعي")}</option>
-              <option value="Monthly">{t("Monthly", "شهري")}</option>
+              <option value="daily">{t("Daily summary", "الملخص اليومي")}</option>
+              <option value="weekly">{t("Weekly summary", "الملخص الأسبوعي")}</option>
             </select>
           </div>
 
@@ -65,10 +117,10 @@ export default function EmailScheduleModal({
             <label className="block text-xs font-semibold text-text-ink">{t("Recipients", "المستلمون")}</label>
             <input
               type="text"
-              value={recipients}
-              onChange={(e) => setRecipients(e.target.value)}
+              value={emails}
+              onChange={(e) => setEmails(e.target.value)}
               placeholder="name@company.com, ops@company.com"
-              className="w-full h-11 rounded-xl border border-[#1e293b]/70 bg-white dark:bg-bg-secondary px-3.5 text-sm font-medium text-text-ink focus:outline-none focus:border-[#2589f5]"
+              className={inputCls}
             />
           </div>
 
@@ -80,8 +132,9 @@ export default function EmailScheduleModal({
             >{t("Close", "إغلاق")}</button>
             <button
               type="submit"
-              className="h-10 px-5 rounded-xl bg-linear-to-r from-[#6c63ff] to-[#2589f5] text-sm font-semibold text-white hover:opacity-95 cursor-pointer"
-            >{t("Schedule report", "جدولة التقرير")}</button>
+              disabled={!emails.trim() || submitting}
+              className="h-10 px-5 rounded-xl bg-linear-to-r from-[#6c63ff] to-[#2589f5] text-sm font-semibold text-white hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >{submitting ? t("Saving…", "جاري الحفظ…") : t("Schedule report", "جدولة التقرير")}</button>
           </div>
         </form>
       </div>

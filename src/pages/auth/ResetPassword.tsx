@@ -40,9 +40,9 @@ export default function ResetPassword() {
     try {
       await resendMutation.mutateAsync({ phone });
       setResendCooldown(60);
-      toast.success(t("A new code was sent to your number.", "تم إرسال كود جديد لرقمك."));
+      toast.success(t("A new code was sent to your number.", "تم إرسال رمز جديد إلى رقمك."));
     } catch {
-      toast.error(t("Failed to resend the code.", "فشل إعادة إرسال الكود."));
+      toast.error(t("Failed to resend the code.", "فشل إعادة إرسال الرمز."));
     }
   };
 

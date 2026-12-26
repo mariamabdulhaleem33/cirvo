@@ -6,6 +6,7 @@ import type { ZodType } from "zod";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { authFormSignInSchema } from "@/validation/authSchemas";
 import { localizeAuthMessage } from "@/lib/authMessages";
+import { useSettings } from "@/context/SettingsContext";
 import {
   clearSavedOrgId,
   extractAuthUser,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/pendingApproval";
 import {
   useLoginMutation,
+  useResendLoginCodeMutation,
   useVerifyLoginOtpMutation,
 } from "@/hooks/queries/useAuth";
 import type { LoginResponse } from "@/types/auth";
@@ -32,6 +34,7 @@ interface SignInLocationState {
 }
 
 export default function SignIn() {
+  const { t } = useSettings();
   const navigate = useNavigate();
   const location = useLocation();
   const state = (location.state as SignInLocationState | null) ?? null;
@@ -51,15 +54,13 @@ export default function SignIn() {
       ? localizeAuthMessage(state.pendingApprovalMessage)
       : null) ??
     savedWarning;
-  const [pending2FA, setPending2FA] = useState<{
-    phone: string;
-    challenge_token?: string;
-  } | null>(null);
+  const [pending2FA, setPending2FA] = useState<{ phone: string } | null>(null);
 
   const lastCheckedPhoneRef = useRef<string>("");
 
   const loginMutation = useLoginMutation();
   const verifyOtpMutation = useVerifyLoginOtpMutation();
+  const resendCodeMutation = useResendLoginCodeMutation();
 
   const from = state?.from?.pathname;
 
@@ -142,9 +143,16 @@ export default function SignIn() {
         password,
       });
 
-      const body = data.data ?? data;
-      if (status === 202 || body.two_factor_required) {
-        setPending2FA({ phone, challenge_token: body.challenge_token });
+      // Two-step verification: the API answers 202 with
+      // { code: "two_factor_required" } and texts a 6-digit code.
+      if (status === 202 || data.code === "two_factor_required") {
+        setPending2FA({ phone });
+        toast.info(
+          t(
+            "Enter the code we sent to your phone.",
+            "أدخل الرمز المرسل إلى هاتفك."
+          )
+        );
         return;
       }
 
@@ -184,19 +192,45 @@ export default function SignIn() {
 
     try {
       const me = await verifyOtpMutation.mutateAsync({
-        phone: pending2FA.phone,
         code: values.otp ?? "",
-        challenge_token: pending2FA.challenge_token,
       });
 
       finishSignIn(me, pending2FA.phone);
     } catch (err) {
+      const apiErr = err as {
+        message?: string;
+        errors?: Record<string, string[]>;
+      };
+      const rawMsg = apiErr.errors?.code?.[0] ?? apiErr.message;
+      const msg = /code is invalid or has expired/i.test(rawMsg ?? "")
+        ? t(
+            "The code is invalid or has expired.",
+            "الرمز غير صحيح أو منتهي الصلاحية."
+          )
+        : localizeAuthMessage(
+            rawMsg,
+            t("Invalid verification code.", "رمز التحقق غير صحيح.")
+          );
+      setErrorMessage(msg);
+      toast.error(msg);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!pending2FA) return;
+    setErrorMessage(null);
+
+    try {
+      await resendCodeMutation.mutateAsync();
+      toast.success(
+        t("A new code has been sent.", "تم إرسال رمز جديد إلى هاتفك.")
+      );
+    } catch (err) {
       const apiErr = err as { message?: string };
       const msg = localizeAuthMessage(
         apiErr.message,
-        "Invalid verification code."
+        t("Couldn't resend the code. Try again shortly.", "تعذّرت إعادة إرسال الرمز. حاولي بعد قليل.")
       );
-      setErrorMessage(msg);
       toast.error(msg);
     }
   };
@@ -211,6 +245,8 @@ export default function SignIn() {
           isLoading={verifyOtpMutation.isPending}
           errorMessage={errorMessage}
           warningMessage={warningMessage}
+          onResendCode={handleResendCode}
+          resendPending={resendCodeMutation.isPending}
         />
       ) : (
         <AuthForm

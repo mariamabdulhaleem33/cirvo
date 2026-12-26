@@ -148,12 +148,12 @@ export function useScheduleExceptionsQuery(params?: { from?: string; to?: string
   });
 }
 
-export function useScheduledSessionsQuery(params?: SessionsQuery) {
+export function useScheduledSessionsQuery(params?: SessionsQuery, enabled = true) {
   const orgId = useOrgId();
   return useQuery({
     queryKey: ["scheduled-sessions", orgId, params],
     queryFn: () => scheduledSessionsService.list(orgId!, params),
-    enabled: !!orgId,
+    enabled: !!orgId && enabled,
   });
 }
 
@@ -259,11 +259,21 @@ export function useAttendanceQuery(params?: AttendanceQuery) {
   });
 }
 
-export function useAttendanceSummaryQuery(period?: string) {
+/** Authoritative outcome totals for a date range (expected, on time, late, …). */
+export function useAttendanceDashboardQuery(params?: AttendanceQuery) {
   const orgId = useOrgId();
   return useQuery({
-    queryKey: ["attendance-summary", orgId, period],
-    queryFn: () => attendanceService.summary(orgId!, period),
+    queryKey: ["attendance-dashboard", orgId, params],
+    queryFn: () => attendanceService.dashboard(orgId!, params),
+    enabled: !!orgId,
+  });
+}
+
+export function useAttendanceSummaryQuery(params: { period?: string; from: string; to: string }) {
+  const orgId = useOrgId();
+  return useQuery({
+    queryKey: ["attendance-summary", orgId, params],
+    queryFn: () => attendanceService.summary(orgId!, params),
     enabled: !!orgId,
   });
 }

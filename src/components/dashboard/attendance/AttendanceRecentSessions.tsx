@@ -5,11 +5,14 @@ import { useSettings } from "@/context/SettingsContext";
 interface AttendanceRecentSessionsProps {
   sessions: AttendanceSessionRow[];
   showReviewStatus?: boolean;
+  /** When set, rows backed by a real attendance record offer a review action. */
+  onRequestReview?: (session: AttendanceSessionRow) => void;
 }
 
 export default function AttendanceRecentSessions({
   sessions,
   showReviewStatus = false,
+  onRequestReview,
 }: AttendanceRecentSessionsProps) {
   const { t } = useSettings();
 
@@ -42,9 +45,23 @@ export default function AttendanceRecentSessions({
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eff6ff] px-2.5 py-1 text-xs font-medium text-[#2563eb]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#2563eb]" />{t("Review request sent", "تم إرسال طلب المراجعة")}</span>
               ) : (
-                !(showReviewStatus && session.status === "late") && (
-                  <AttendanceStatusBadge status={session.status} />
-                )
+                <>
+                  {!(showReviewStatus && session.status === "late") && (
+                    <AttendanceStatusBadge status={session.status} />
+                  )}
+                  {showReviewStatus &&
+                    onRequestReview &&
+                    session.adjustable !== false &&
+                    session.status !== "upcoming" && (
+                      <button
+                        type="button"
+                        onClick={() => onRequestReview(session)}
+                        className="text-xs font-medium text-[#2563eb] hover:underline cursor-pointer"
+                      >
+                        {t("Request review", "اطلب مراجعة")}
+                      </button>
+                    )}
+                </>
               )}
             </div>
           </div>

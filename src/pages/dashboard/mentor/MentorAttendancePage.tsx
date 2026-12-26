@@ -6,32 +6,46 @@ import AttendanceStatsGrid from "@/components/dashboard/attendance/AttendanceSta
 import type { AttendanceKpiItem } from "@/types/dashboard/attendance";
 import { useSettings } from "@/context/SettingsContext";
 import { useAttendanceQuery } from "@/hooks/queries/useOrgQueries";
+import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
 import { buildMonthAttendance, monthRange } from "@/lib/attendanceMapping";
 import { TablePageSkeleton } from "@/components/dashboard/skeletons";
 
 export default function MentorAttendancePage() {
   const { t, language } = useSettings();
+  const meQuery = useCurrentUserQuery();
 
   const range = useMemo(() => monthRange(0), []);
   const attendanceQuery = useAttendanceQuery({ from: range.from, to: range.to });
 
+  // This page is "My attendance": keep only the mentor's OWN rows — the
+  // attendance list for mentors also includes their students.
+  const ownMembershipId = meQuery.data?.activeMembership?.id;
   const data = useMemo(
     () =>
       buildMonthAttendance(
-        attendanceQuery.data?.data ?? [],
+        (attendanceQuery.data?.data ?? []).filter(
+          (s) => ownMembershipId && s.membership?.id === ownMembershipId,
+        ),
         range.year,
         range.month,
         language,
       ),
-    [attendanceQuery.data, range, language],
+    [attendanceQuery.data, ownMembershipId, range, language],
   );
+
+  // Punctuality = share of attended sessions joined on time (not the
+  // attendance rate); em dash when there is nothing to measure yet.
+  const punctuality = useMemo(() => {
+    const decided = data.onTime + data.late;
+    return decided > 0 ? Math.round((data.onTime / decided) * 100) : null;
+  }, [data.onTime, data.late]);
 
   const kpiItems = useMemo<AttendanceKpiItem[]>(
     () => [
       {
         id: "punctuality-rate",
         label: t("Punctuality rate", "نسبة الالتزام بالمواعيد"),
-        value: `${data.attendanceRate}%`,
+        value: punctuality === null ? "—" : `${punctuality}%`,
         featured: true,
       },
       {
@@ -55,10 +69,10 @@ export default function MentorAttendancePage() {
         value: language === "ar" ? `${data.connectedHours} س` : `${data.connectedHours}h`,
       },
     ],
-    [data, t, language],
+    [data, punctuality, t, language],
   );
 
-  if (attendanceQuery.isLoading) {
+  if (attendanceQuery.isLoading || meQuery.isLoading) {
     return <TablePageSkeleton />;
   }
 

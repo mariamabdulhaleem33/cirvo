@@ -94,7 +94,13 @@ export default function AdminAttendanceTable({
                   <button
                     type="button"
                     onClick={() => onAdjust(row)}
-                    className="h-9 px-4 rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-white/5 text-xs font-medium text-text-ink hover:bg-[#f8fafc] dark:hover:bg-white/10 transition-colors cursor-pointer"
+                    disabled={row.adjustable === false}
+                    title={
+                      row.adjustable === false
+                        ? t("Available once the session starts", "متاح بعد بدء الجلسة")
+                        : undefined
+                    }
+                    className="h-9 px-4 rounded-xl border border-[#dce3ef] dark:border-white/15 bg-white dark:bg-white/5 text-xs font-medium text-text-ink hover:bg-[#f8fafc] dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {t("Adjust", "تعديل")}
                   </button>

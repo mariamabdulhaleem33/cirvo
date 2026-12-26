@@ -14,6 +14,7 @@ import type {
 } from "@/types/dashboard/mentor/sessions";
 import { useSettings } from "@/context/SettingsContext";
 import { useScheduledSessionsQuery } from "@/hooks/queries/useOrgQueries";
+import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
 import {
   isoDay,
   localHours,
@@ -52,7 +53,14 @@ export default function MySessions() {
     return { from: isoDay(dates[0]), to: isoDay(dates[6]) };
   }, [activeRange]);
 
-  const sessionsQuery = useScheduledSessionsQuery(range);
+  // The API returns the mentor's own sessions plus their students' — this page
+  // lists only the sessions the mentor hosts, so filter by own membership.
+  const userQuery = useCurrentUserQuery();
+  const ownMembershipId = userQuery.data?.activeMembership?.id;
+
+  const sessionsQuery = useScheduledSessionsQuery(
+    ownMembershipId ? { ...range, membership_id: ownMembershipId } : range,
+  );
 
   const sessions = useMemo<MentorSessionItem[]>(() => {
     const list = [...(sessionsQuery.data?.data ?? [])].sort((a, b) =>
@@ -69,6 +77,12 @@ export default function MySessions() {
         s.membership?.name ??
         "Session";
       const roomName = s.room?.name;
+      const stateLabel =
+        s.state === "cancelled"
+          ? t("Cancelled", "ملغية")
+          : s.state === "excused"
+            ? t("Excused", "بعذر")
+            : t("Scheduled", "مجدولة");
       return {
         id: s.id,
         dayLabel: new Date(`${(s.local_date ?? "").slice(0, 10)}T00:00:00`).toLocaleDateString(
@@ -77,7 +91,7 @@ export default function MySessions() {
         ),
         title,
         scheduleMeta: `${timeRangeLabel(start, end, language)}${roomName ? `, ${roomName}` : ""}`,
-        attendanceSummary: s.state ?? "",
+        attendanceSummary: stateLabel,
         status: life,
         accent: ACCENTS[idx % ACCENTS.length],
         recordingTo:
@@ -86,7 +100,7 @@ export default function MySessions() {
           life !== "done" ? `/mentor/virtual-office?session=${s.id}` : undefined,
       };
     });
-  }, [sessionsQuery.data, language]);
+  }, [sessionsQuery.data, language, t]);
 
   if (sessionsQuery.isLoading) {
     return <ListPageSkeleton />;
@@ -97,11 +111,13 @@ export default function MySessions() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1 min-w-0">
           <h1 className="text-2xl sm:text-[1.75rem] font-bold tracking-tight text-text-ink">
-            My sessions
+            {t("My sessions", "جلساتي")}
           </h1>
           <p className="text-sm text-text-sub">
-            Sessions you host this week. Recording is available when your
-            organization allows it.
+            {t(
+              "Sessions you host this week. Recording is available when your organization allows it.",
+              "الجلسات التي تقدمها هذا الأسبوع. التسجيل متاح عندما تسمح مؤسستك بذلك.",
+            )}
           </p>
         </div>
 
@@ -115,7 +131,7 @@ export default function MySessions() {
       <section className="rounded-3xl border border-[#e5e7eb] dark:border-white/10 bg-white dark:bg-bg-secondary p-4 sm:p-6 space-y-3.5 min-w-0">
         {sessions.length === 0 ? (
           <div className="py-12 text-center text-sm text-text-sub">
-            No sessions scheduled for this range.
+            {t("No sessions scheduled for this range.", "لا توجد جلسات مجدولة في هذه الفترة.")}
           </div>
         ) : (
           sessions.map((session) => (

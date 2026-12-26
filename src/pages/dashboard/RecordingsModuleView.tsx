@@ -143,21 +143,21 @@ export default function RecordingsModuleView({ role }: RecordingsModuleViewProps
   const disconnectMutation = useMutation({
     mutationFn: () => integrationsService.disconnectDrive(orgId!),
     onSuccess: () => {
-      toast.success(t("Google Drive disconnected", "اتفصل Google Drive"));
+      toast.success(t("Google Drive disconnected", "تم قطع الاتصال بـ Google Drive"));
       queryClient.invalidateQueries({ queryKey: ["drive"] });
     },
     onError: (err: unknown) => {
       const serverMsg = (
         err as { response?: { data?: { message?: string } } }
       )?.response?.data?.message;
-      toast.error(serverMsg ?? t("Couldn't disconnect Drive.", "تعذّر فصل Drive."));
+      toast.error(serverMsg ?? t("Couldn't disconnect Drive.", "تعذّر قطع الاتصال بـ Drive."));
     },
   });
 
   const retryMutation = useMutation({
     mutationFn: (id: string) => recordingsService.retry(orgId!, id),
     onSuccess: () => {
-      toast.success(t("Upload retried", "اتعادت محاولة الرفع"));
+      toast.success(t("Upload retried", "تمت إعادة محاولة الرفع"));
       queryClient.invalidateQueries({ queryKey: ["recordings"] });
     },
     onError: (err: unknown) => {

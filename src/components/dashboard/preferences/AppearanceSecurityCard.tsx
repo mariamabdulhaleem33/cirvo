@@ -27,7 +27,7 @@ export default function AppearanceSecurityCard({
   const TOGGLE_DESCS: Record<string, [string, string]> = {
     recordingConsentNotice: ["Shown to everyone when a recording starts", "يظهر للجميع عند بدء التسجيل"],
     dailyEmailSummary: ["8:00 AM to 3 recipients", "٨:٠٠ صباحًا لـ ٣ مستلمين"],
-    twoStepVerification: ["Soon", "قريبًا"],
+    twoStepVerification: ["A 6-digit SMS code after your password at sign in", "رمز SMS من 6 أرقام بعد كلمة المرور عند تسجيل الدخول"],
   };
 
   return (

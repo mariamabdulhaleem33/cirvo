@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import CurrentPlanCard from "@/components/dashboard/admin/billing/CurrentPlanCard";
 import InvoicesTable from "@/components/dashboard/admin/billing/InvoicesTable";
@@ -8,40 +8,48 @@ import { useSettings } from "@/context/SettingsContext";
 import { useBillingQuery, useInvoicesQuery } from "@/hooks/queries/useOrgQueries";
 import { billingService } from "@/services/billing.service";
 import { getSavedOrgId } from "@/lib/auth";
-import type { InvoiceRecord, UsageMetric } from "@/types/dashboard/admin/billing";
+import type { InvoiceRecord, InvoiceStatus, UsageMetric } from "@/types/dashboard/admin/billing";
 import { useNow } from "@/hooks/useNow";
 import { ChartsPageSkeleton } from "@/components/dashboard/skeletons";
+
+const BILLING_PATH = "/admin/billing";
 
 export default function AdminPlanBillingPage() {
   const { t, language } = useSettings();
   const orgId = getSavedOrgId();
+  const queryClient = useQueryClient();
   const billingQuery = useBillingQuery();
   const invoicesQuery = useInvoicesQuery();
 
-  const billing = billingQuery.data?.data as
-    | {
-        subscription?: {
-          plan?: string;
-          plan_name?: string;
-          status?: string;
-          interval?: string;
-          seats?: number;
-          trial_ends_at?: string | null;
-          current_period_end?: string | null;
-          price_per_seat?: number;
-          card?: { brand?: string; last4?: string } | null;
-        } | null;
-        usage?: {
-          seats?: { used?: number; limit?: number | null };
-          workspaces?: { used?: number; limit?: number | null };
-          storage_bytes?: { used?: number; limit?: number | null };
-          guest_minutes?: { used?: number; limit?: number | null };
-        };
-      }
-    | undefined;
-
+  const billing = billingQuery.data?.data;
   const subscription = billing?.subscription ?? null;
   const usage = useMemo(() => billing?.usage ?? {}, [billing?.usage]);
+  const currency = billing?.currency ?? "USD";
+  const paymentsEnabled = billing?.payments_enabled !== false;
+
+  const planNames = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const plan of billing?.plans ?? []) map[plan.key] = plan.name;
+    return map;
+  }, [billing?.plans]);
+
+  const locale = language === "ar" ? "ar-EG" : "en-US";
+  const formatMoney = useCallback(
+    (minor: number) =>
+      new Intl.NumberFormat(locale, { style: "currency", currency }).format(minor / 100),
+    [locale, currency],
+  );
+  const formatDate = useCallback(
+    (iso?: string | null) =>
+      iso
+        ? new Date(iso).toLocaleDateString(locale, {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })
+        : undefined,
+    [locale],
+  );
 
   const metrics = useMemo<UsageMetric[]>(() => {
     const metric = (
@@ -54,11 +62,12 @@ export default function AdminPlanBillingPage() {
       id,
       label,
       valueLabel: `${fmt(used ?? 0)} / ${limit != null ? fmt(limit) : "∞"}`,
-      percentage: limit ? Math.round(((used ?? 0) / limit) * 100) : 0,
+      percentage: limit ? Math.min(100, Math.round(((used ?? 0) / limit) * 100)) : 0,
     });
     return [
       metric("seats", t("Seats", "المقاعد"), usage.seats?.used, usage.seats?.limit),
       metric("spaces", t("Spaces", "المساحات"), usage.workspaces?.used, usage.workspaces?.limit),
+      metric("rooms", t("Rooms", "الغرف"), usage.rooms?.used, usage.rooms?.limit),
       metric(
         "storage",
         t("Recording storage", "تخزين التسجيلات"),
@@ -72,29 +81,45 @@ export default function AdminPlanBillingPage() {
 
   const invoices = useMemo<InvoiceRecord[]>(() => {
     return (invoicesQuery.data?.data ?? []).map((inv) => {
-      const raw = inv as Record<string, unknown>;
-      const amountCents = (raw.amount as number | undefined) ?? 0;
-      const currency = (raw.currency as string | undefined) ?? "USD";
-      const periodStart = (raw.period_start as string | undefined) ?? inv.issued_at;
-      const statusRaw = (inv.status ?? "open") as string;
+      const statusRaw = inv.status ?? "open";
+      const status: InvoiceStatus =
+        statusRaw === "paid" || statusRaw === "open" || statusRaw === "trial"
+          ? statusRaw
+          : "other";
+      const planName = (key?: string | null) => (key ? (planNames[key] ?? key) : null);
+      const from = planName(inv.from_plan);
+      const to = planName(inv.plan);
       return {
         id: inv.id,
-        month: periodStart
-          ? new Date(periodStart).toLocaleDateString(language === "ar" ? "ar-EG" : "en-US", {
+        month: inv.period_start
+          ? new Date(inv.period_start).toLocaleDateString(locale, {
               month: "short",
               year: "numeric",
             })
           : (inv.number ?? "—"),
-        planTransition: `${(raw.from_plan as string | undefined) ?? inv.number ?? ""} → ${(raw.plan as string | undefined) ?? ""}`,
-        amount: new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-US", {
-          style: "currency",
-          currency,
-        }).format(amountCents / 100),
-        status: statusRaw === "paid" ? "paid" : statusRaw === "open" ? "open" : "trial",
+        planTransition: from && to && from !== to ? `${from} → ${to}` : (to ?? inv.number ?? "—"),
+        amount: formatMoney(inv.amount ?? 0),
+        status,
+        statusRaw,
+        payable: inv.payable === true,
         pdfUrl: orgId ? billingService.invoicePdfUrl(orgId, inv.id) : undefined,
       };
     });
-  }, [invoicesQuery.data, language, orgId]);
+  }, [invoicesQuery.data, planNames, locale, formatMoney, orgId]);
+
+  const invalidateBilling = () => {
+    queryClient.invalidateQueries({ queryKey: ["billing", orgId] });
+    queryClient.invalidateQueries({ queryKey: ["invoices", orgId] });
+  };
+
+  const redirectToCheckout = (
+    res: { data?: { checkout_url?: string } },
+    fallbackMessage: string,
+  ) => {
+    const url = res.data?.checkout_url;
+    if (url) window.location.href = url;
+    else toast.success(fallbackMessage);
+  };
 
   const checkoutMutation = useMutation({
     mutationFn: () =>
@@ -102,14 +127,38 @@ export default function AdminPlanBillingPage() {
         plan: subscription?.plan ?? "academy",
         interval: (subscription?.interval as "month" | "year") ?? "month",
         seats: subscription?.seats ?? 1,
+        return_path: BILLING_PATH,
       }),
-    onSuccess: (res) => {
-      const url = (res.data as { checkout_url?: string }).checkout_url;
-      if (url) window.location.href = url;
-      else toast.success(t("Request sent", "اتبعت الطلب"));
-    },
+    onSuccess: (res) => redirectToCheckout(res, t("Request sent", "تم إرسال الطلب")),
     onError: () => toast.error(t("Couldn't open checkout.", "تعذّر فتح صفحة الدفع.")),
   });
+
+  const cancelMutation = useMutation({
+    mutationFn: () => billingService.cancel(orgId!),
+    onSuccess: () => {
+      toast.success(t("Subscription will be canceled at the end of the period.", "سيُلغى الاشتراك في نهاية الفترة."));
+      invalidateBilling();
+    },
+    onError: () => toast.error(t("Couldn't cancel the subscription.", "تعذّر إلغاء الاشتراك.")),
+  });
+
+  const resumeMutation = useMutation({
+    mutationFn: () => billingService.resume(orgId!),
+    onSuccess: () => {
+      toast.success(t("Subscription resumed.", "تم استئناف الاشتراك."));
+      invalidateBilling();
+    },
+    onError: () => toast.error(t("Couldn't resume the subscription.", "تعذّر استئناف الاشتراك.")),
+  });
+
+  const payMutation = useMutation({
+    mutationFn: (invoiceId: string) => billingService.payInvoice(orgId!, invoiceId, BILLING_PATH),
+    onSuccess: (res) => redirectToCheckout(res, t("Request sent", "تم إرسال الطلب")),
+    onError: () => toast.error(t("Couldn't open payment.", "تعذّر فتح صفحة الدفع.")),
+  });
+
+  const busy =
+    checkoutMutation.isPending || cancelMutation.isPending || resumeMutation.isPending;
 
   const planTitle = subscription
     ? `${subscription.plan_name ?? subscription.plan}${subscription.status === "trialing" ? (language === "ar" ? "، تجريبية" : ", trial") : ""}`
@@ -119,7 +168,13 @@ export default function AdminPlanBillingPage() {
   const planSubtitle = (() => {
     if (!subscription) return "—";
     const parts: string[] = [];
-    if (subscription.current_period_end) {
+    if (subscription.status === "trialing" && subscription.trial_ends_at) {
+      parts.push(
+        language === "ar"
+          ? `تنتهي الفترة التجريبية في ${formatDate(subscription.trial_ends_at)}`
+          : `Trial ends on ${formatDate(subscription.trial_ends_at)}`,
+      );
+    } else if (subscription.current_period_end) {
       const days = Math.max(
         0,
         Math.ceil((new Date(subscription.current_period_end).getTime() - now) / 86400000),
@@ -133,8 +188,8 @@ export default function AdminPlanBillingPage() {
     if (subscription.price_per_seat != null) {
       parts.push(
         language === "ar"
-          ? `$${subscription.price_per_seat / 100} لكل مقعد شهريًا`
-          : `$${subscription.price_per_seat / 100} per seat per month`,
+          ? `${formatMoney(subscription.price_per_seat)} لكل مقعد شهريًا`
+          : `${formatMoney(subscription.price_per_seat)} per seat per month`,
       );
     }
     if (subscription.card?.last4) {
@@ -170,16 +225,27 @@ export default function AdminPlanBillingPage() {
           planTitle={planTitle}
           planSubtitle={planSubtitle}
           hasPaymentMethod={!!subscription?.card}
+          paymentsEnabled={paymentsEnabled}
+          cancelAtPeriodEnd={subscription?.cancel_at_period_end === true}
+          periodEndLabel={formatDate(subscription?.current_period_end)}
+          busy={busy}
           onAddPaymentMethod={() => checkoutMutation.mutate()}
           onComparePlans={() => window.open("/pricing", "_blank", "noopener")}
+          onCancelSubscription={() => cancelMutation.mutate()}
+          onResumeSubscription={() => resumeMutation.mutate()}
         />
       </div>
 
       <div className="min-w-0 overflow-x-auto">
         <InvoicesTable
           invoices={invoices}
+          payingInvoiceId={payMutation.isPending ? payMutation.variables : null}
           onDownloadPdf={(inv) => {
             if (inv.pdfUrl) window.open(inv.pdfUrl, "_blank", "noopener,noreferrer");
+          }}
+          onPay={(inv) => {
+            if (!paymentsEnabled) return;
+            payMutation.mutate(inv.id);
           }}
         />
       </div>

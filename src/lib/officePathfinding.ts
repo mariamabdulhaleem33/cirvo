@@ -63,6 +63,25 @@ function nearestWalkable(x: number, y: number) {
 }
 
 /** Straight-line walkability test (sampled). */
+/**
+ * Nearest point that the avatar (full PLAYER_RADIUS) can actually stand on.
+ * Grid cells are marked walkable leniently (radius 8 fallback) so narrow
+ * doors stay connected, which means a snapped goal cell can be unstandable
+ * at full radius — this spiral finds a truly standable target instead.
+ */
+function nearestStandable(x: number, y: number) {
+  if (isWalkable(x, y, GRID_RADIUS)) return { x, y };
+  for (let r = 4; r <= 128; r += 4) {
+    for (let a = 0; a < 16; a++) {
+      const ang = (a / 16) * Math.PI * 2;
+      const px = x + Math.cos(ang) * r;
+      const py = y + Math.sin(ang) * r;
+      if (isWalkable(px, py, GRID_RADIUS)) return { x: px, y: py };
+    }
+  }
+  return null;
+}
+
 function lineWalkable(x1: number, y1: number, x2: number, y2: number) {
   const dist = Math.hypot(x2 - x1, y2 - y1);
   const steps = Math.max(2, Math.ceil(dist / 8));
@@ -92,6 +111,13 @@ function runAStar(
   tx: number,
   ty: number,
 ): { x: number; y: number }[] | null {
+  // Normalize the target: land exactly on it when standable, otherwise aim
+  // for the nearest standable point (never an unstandable snapped cell).
+  const goalPt = nearestStandable(tx, ty);
+  if (!goalPt) return null;
+  tx = goalPt.x;
+  ty = goalPt.y;
+
   if (lineWalkable(sx, sy, tx, ty)) return [{ x: tx, y: ty }];
 
   const grid = buildGrid();
@@ -173,6 +199,8 @@ function runAStar(
     x: (idx % COLS) * CELL + CELL / 2,
     y: Math.floor(idx / COLS) * CELL + CELL / 2,
   }));
+  // tx/ty were normalized to a standable point above, so the path can end
+  // exactly on it.
   pts[pts.length - 1] = { x: tx, y: ty };
 
   // Greedy line-of-sight smoothing
@@ -235,5 +263,7 @@ export function findPath(
     cy = seg[seg.length - 1].y;
   }
 
-  return combined.length > 0 && lineWalkable(cx, cy, tx, ty) ? combined : [];
+  // Each segment's runAStar normalizes its own endpoint, so the combined
+  // path already ends on a standable point.
+  return combined;
 }

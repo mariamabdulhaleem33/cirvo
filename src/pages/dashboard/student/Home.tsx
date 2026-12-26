@@ -7,6 +7,7 @@ import Btn from "@/components/ui/Btn";
 import type { KpiCardItem, StudentScheduleItem } from "@/types/dashboard/home";
 import { useSettings } from "@/context/SettingsContext";
 import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
+import { useNow } from "@/hooks/useNow";
 import {
   useAttendanceQuery,
   useRecordingsQuery,
@@ -32,8 +33,10 @@ export default function StudentHome() {
 
   const todaySessionsQuery = useScheduledSessionsQuery({ from: todayIso, to: todayIso });
   const monthAttendanceQuery = useAttendanceQuery({ from: month.from, to: month.to });
-  const recordingsQuery = useRecordingsQuery();
+  // Only "ready" recordings are watchable (recording/failed have no file).
+  const recordingsQuery = useRecordingsQuery({ status: "ready" });
 
+  const now = useNow();
   const scheduleToday = useMemo<StudentScheduleItem[]>(() => {
     const list = [...(todaySessionsQuery.data?.data ?? [])].sort((a, b) =>
       (a.starts_at ?? "").localeCompare(b.starts_at ?? ""),
@@ -44,9 +47,12 @@ export default function StudentHome() {
       const policy = s.policy ?? {};
       const start = localHours(s.starts_at, policy.start_time);
       const end = localHours(s.ends_at, policy.end_time);
-      const life = sessionLifeStatus((s.local_date ?? "").slice(0, 10));
+      // Done = its end time already passed (not just an earlier calendar day).
+      const ended = s.ends_at
+        ? new Date(s.ends_at).getTime() <= now
+        : sessionLifeStatus((s.local_date ?? "").slice(0, 10)) === "done";
       let status: StudentScheduleItem["status"] = "upcoming";
-      if (life === "done") status = "done";
+      if (ended) status = "done";
       else if (!nextMarked) {
         status = "next";
         nextMarked = true;
@@ -63,20 +69,27 @@ export default function StudentHome() {
       });
     }
     return items;
-  }, [todaySessionsQuery.data, language, t]);
+  }, [todaySessionsQuery.data, language, now, t]);
 
   const nextSession = scheduleToday.find((s) => s.status !== "done") ?? null;
 
   const kpis = useMemo<KpiCardItem[]>(() => {
     const mine = monthAttendanceQuery.data?.data ?? [];
-    const countable = mine.filter((s) => s.status !== "pending_review");
+    // Future ("upcoming") and unverified ("pending_review") rows carry no
+    // outcome yet — they must not count for or against the rate.
+    const countable = mine.filter(
+      (s) => s.status !== "pending_review" && s.status !== "upcoming",
+    );
     const attended = countable.filter((s) => s.status !== "absent");
     const rate = countable.length > 0 ? Math.round((attended.length / countable.length) * 100) : 100;
     const late = countable.filter((s) => s.status === "late").length;
     const connectedHours = Math.round(
       mine.reduce((sum, s) => sum + (s.connected_seconds ?? 0), 0) / 3600,
     );
-    const recCount = recordingsQuery.data?.data?.length ?? 0;
+    // Total available watchable recordings (paginated list total, not just
+    // the first page's length).
+    const recTotal = (recordingsQuery.data as { meta?: { total?: number } } | undefined)?.meta?.total;
+    const recCount = recTotal ?? recordingsQuery.data?.data?.length ?? 0;
     return [
       {
         id: "attendance-rate",

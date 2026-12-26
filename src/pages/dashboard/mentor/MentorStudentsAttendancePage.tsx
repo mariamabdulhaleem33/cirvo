@@ -5,30 +5,50 @@ import { toast } from "sonner";
 import MentorAttendanceStats from "@/components/dashboard/mentor/attendance/MentorAttendanceStats";
 import MentorAttendanceTable from "@/components/dashboard/mentor/attendance/MentorAttendanceTable";
 import ReviewRequestModal from "@/components/dashboard/attendance/ReviewRequestModal";
+import { computeMentorAttendanceStats } from "@/constants/dashboard/mentor/attendanceMentorData";
 import {
-  buildMentorAttendanceCsvText,
-  computeMentorAttendanceStats,
-} from "@/constants/dashboard/mentor/attendanceMentorData";
-import { useAttendanceQuery } from "@/hooks/queries/useOrgQueries";
-import { correctionRequestsService } from "@/services/attendance.service";
+  useAttendanceQuery,
+  useCorrectionRequestsQuery,
+} from "@/hooks/queries/useOrgQueries";
+import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
+import { attendanceService, correctionRequestsService } from "@/services/attendance.service";
 import { getSavedOrgId } from "@/lib/auth";
 import { avatarColorOf, initialsOf } from "@/lib/apiAdapters";
 import { connectedLabel, fmtTime, normalizeStatus } from "@/lib/attendanceMapping";
 import type { MentorStudentAttendanceRecord } from "@/types/dashboard/attendance";
-import CsvReadyModal from "@/components/dashboard/admin/attendance/CsvReadyModal";
 import Btn from "@/components/ui/Btn";
 import { useSettings } from "@/context/SettingsContext";
 import { TablePageSkeleton } from "@/components/dashboard/skeletons";
 
+/** Local (not UTC) ISO date — UTC flips "today" hours early for EG time. */
+function localIsoDay(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export default function MentorStudentsAttendancePage() {
   const { t, language } = useSettings();
   const queryClient = useQueryClient();
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const meQuery = useCurrentUserQuery();
+  const ownMembershipId = meQuery.data?.activeMembership?.id;
+  const todayIso = localIsoDay(new Date());
   const attendanceQuery = useAttendanceQuery({ from: todayIso, to: todayIso });
+  const reviewRequestsQuery = useCorrectionRequestsQuery();
   const [requestTarget, setRequestTarget] =
     useState<MentorStudentAttendanceRecord | null>(null);
   const [requestedIds, setRequestedIds] = useState<string[]>([]);
-  const [csvModalText, setCsvModalText] = useState<string | null>(null);
+
+  // Sessions already having an open correction request show as requested.
+  const requestedSessionIds = useMemo(() => {
+    const set = new Set<string>(requestedIds);
+    for (const r of reviewRequestsQuery.data?.data ?? []) {
+      if (r.status && r.status !== "pending") continue;
+      const sessionId =
+        r.attendance_session?.id ??
+        (r as Record<string, unknown>).attendance_session_id;
+      if (typeof sessionId === "string" && sessionId) set.add(sessionId);
+    }
+    return set;
+  }, [reviewRequestsQuery.data, requestedIds]);
 
   const records = useMemo<MentorStudentAttendanceRecord[]>(() => {
     return (attendanceQuery.data?.data ?? [])
@@ -49,10 +69,14 @@ export default function MentorStudentsAttendancePage() {
           connectedLabel: connectedLabel(connected, language),
           connectedMinutes: Math.round(connected / 60),
           status: normalizeStatus(s.status),
-          editRequested: requestedIds.includes(s.attendance_session_id ?? mid),
+          // Upcoming rows have no attendance record yet — nothing to dispute.
+          adjustable: Boolean(s.attendance_session_id),
+          editRequested: s.attendance_session_id
+            ? requestedSessionIds.has(s.attendance_session_id)
+            : false,
         };
       });
-  }, [attendanceQuery.data, requestedIds, language]);
+  }, [attendanceQuery.data, requestedSessionIds, language]);
 
   const stats = useMemo(() => computeMentorAttendanceStats(records), [records]);
 
@@ -62,8 +86,12 @@ export default function MentorStudentsAttendancePage() {
         attendance_session_id: payload.sessionId,
         reason: payload.reason,
       }),
-    onSuccess: () => {
-      toast.success(t("Edit request sent", "اتبعت طلب التعديل"));
+    onSuccess: (_data, payload) => {
+      toast.success(t("Edit request sent", "تم إرسال طلب التعديل"));
+      // Mark as requested only after the server accepted it.
+      setRequestedIds((prev) =>
+        prev.includes(payload.sessionId) ? prev : [...prev, payload.sessionId],
+      );
       queryClient.invalidateQueries({ queryKey: ["correction-requests"] });
     },
     onError: () => toast.error(t("Couldn't send the request.", "تعذّر إرسال الطلب.")),
@@ -72,9 +100,6 @@ export default function MentorStudentsAttendancePage() {
   const handleSubmitEditRequest = (reason: string) => {
     if (!requestTarget) return;
     requestMutation.mutate({ sessionId: requestTarget.id, reason });
-    setRequestedIds((prev) =>
-      prev.includes(requestTarget.id) ? prev : [...prev, requestTarget.id],
-    );
     setRequestTarget(null);
   };
 
@@ -91,8 +116,8 @@ export default function MentorStudentsAttendancePage() {
           </h1>
           <p className="text-sm text-text-sub">
             {t(
-              "Frontend cohort, today. Admins make changes; you can request one with a reason.",
-              "دفعة الفرونت إند، اليوم. يعدّلها المسؤولون؛ ويمكنك طلب تعديل مع ذكر السبب."
+              "Today's attendance for your students. Admins make changes; you can request one with a reason.",
+              "حضور طلابك اليوم. يعدّلها المسؤولون؛ ويمكنك طلب تعديل مع ذكر السبب."
             )}
           </p>
         </div>
@@ -102,9 +127,20 @@ export default function MentorStudentsAttendancePage() {
             type="secondary"
             LinkLabel={t("Export CSV", "تصدير CSV")}
             ico={<Download className="w-4 h-4" />}
-            onClick={() =>
-              setCsvModalText(buildMentorAttendanceCsvText(records))
-            }
+            onClick={() => {
+              const orgId = getSavedOrgId();
+              if (!orgId) return;
+              // Server-side CSV export; mentors must pass their own
+              // membership id (the backend scopes the export to their
+              // students).
+              const params = new URLSearchParams({ from: todayIso, to: todayIso });
+              if (ownMembershipId) params.set("mentor_id", ownMembershipId);
+              window.open(
+                `${attendanceService.exportUrl(orgId)}?${params.toString()}`,
+                "_blank",
+                "noopener",
+              );
+            }}
           />
         </div>
       </div>
@@ -126,13 +162,6 @@ export default function MentorStudentsAttendancePage() {
         }
         onClose={() => setRequestTarget(null)}
         onSubmit={handleSubmitEditRequest}
-      />
-
-      <CsvReadyModal
-        open={csvModalText !== null}
-        csvText={csvModalText ?? ""}
-        fileName={`attendance-mentor.csv`}
-        onClose={() => setCsvModalText(null)}
       />
     </section>
   );

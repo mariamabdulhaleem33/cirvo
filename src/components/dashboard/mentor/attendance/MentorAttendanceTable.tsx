@@ -56,18 +56,24 @@ export default function MentorAttendanceTable({
                   <AttendanceStatusBadge status={row.status} />
                 </td>
                 <td className="py-3.5 px-4 text-end">
-                  <button
-                    type="button"
-                    disabled={row.editRequested}
-                    onClick={() => onRequestEdit(row)}
-                    className={`h-9 px-4 rounded-xl border text-xs font-medium transition-colors ${
-                      row.editRequested
-                        ? "border-[#e2e8f0] dark:border-white/15 bg-[#f8fafc] dark:bg-white/5 text-text-sub cursor-default"
-                        : "border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary text-text-ink hover:bg-[#f8fafc] dark:bg-white/5 cursor-pointer"
-                    }`}
-                  >
-                    {row.editRequested ? "Requested" : "Request edit"}
-                  </button>
+                  {row.adjustable === false ? (
+                    <span className="text-xs text-text-sub">—</span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={row.editRequested}
+                      onClick={() => onRequestEdit(row)}
+                      className={`h-9 px-4 rounded-xl border text-xs font-medium transition-colors ${
+                        row.editRequested
+                          ? "border-[#e2e8f0] dark:border-white/15 bg-[#f8fafc] dark:bg-white/5 text-text-sub cursor-default"
+                          : "border-[#dce3ef] dark:border-white/15 bg-white dark:bg-bg-secondary text-text-ink hover:bg-[#f8fafc] dark:bg-white/5 cursor-pointer"
+                      }`}
+                    >
+                      {row.editRequested
+                        ? t("Requested", "تم الطلب")
+                        : t("Request edit", "اطلب تعديل")}
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

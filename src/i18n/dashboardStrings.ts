@@ -84,6 +84,7 @@ export const ATTENDANCE_STATUS_LABELS: {
     partial: "Partial",
     excused: "Excused",
     pending_review: "Pending review",
+    upcoming: "Upcoming",
   },
   ar: {
     on_time: "في الموعد",
@@ -92,6 +93,7 @@ export const ATTENDANCE_STATUS_LABELS: {
     partial: "جزئي",
     excused: "بعذر",
     pending_review: "قيد المراجعة",
+    upcoming: "قادمة",
   },
 };
 

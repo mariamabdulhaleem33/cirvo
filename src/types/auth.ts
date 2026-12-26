@@ -90,6 +90,8 @@ export interface MeResponse {
 
 export interface LoginResponse extends MeResponse {
   message?: string;
+  /** Present on the 202 answer when two-step verification is required. */
+  code?: string;
 }
 
 export interface AuthState {

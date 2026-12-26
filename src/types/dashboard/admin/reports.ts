@@ -19,7 +19,8 @@ export interface MemberReportRow {
   track: string;
   role: "Mentor" | "Student";
   sessionsLabel: string;
-  punctuality: number;
+  /** null = no attended sessions yet in the range */
+  punctuality: number | null;
   avgLateness: string;
   connectedLabel: string;
   leftEarly: number;

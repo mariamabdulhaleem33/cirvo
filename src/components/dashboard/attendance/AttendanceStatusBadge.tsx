@@ -30,6 +30,10 @@ const STATUS_STYLES: Record<
     dotClass: "bg-[#ea580c]",
     badgeClass: "bg-[#ffedd5] text-[#c2410c] dark:bg-[#c2410c]/20 dark:text-[#fb923c]",
   },
+  upcoming: {
+    dotClass: "bg-[#64748b]",
+    badgeClass: "bg-[#f1f5f9] text-[#475569] dark:bg-white/10 dark:text-slate-300",
+  },
 };
 
 interface AttendanceStatusBadgeProps {

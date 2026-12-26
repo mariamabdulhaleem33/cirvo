@@ -21,11 +21,23 @@ export interface ScheduleEvent {
 }
 
 export interface NewSchedulePayload {
+  kind: "weekly" | "one_off";
+  /** Who the schedule belongs to: one member or one team. */
+  target: { type: "member" | "team"; id: string };
   title: string;
-  startTime: string;
-  endTime: string;
+  /** YYYY-MM-DD — for one_off this is the session date. */
+  startDate: string;
+  /** YYYY-MM-DD or "" (no end) — weekly only. */
+  endDate: string;
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm
   graceMinutes: number;
+  breakMinutes: number;
+  /** null = server default */
+  minAttendanceMinutes: number | null;
+  /** "" = organization timezone */
   timezone: string;
+  /** API weekday numbers: 1 = Monday … 7 = Sunday (weekly only). */
   days: number[];
 }
 

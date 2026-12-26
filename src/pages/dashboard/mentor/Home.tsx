@@ -12,6 +12,7 @@ import type {
 } from "@/types/dashboard/home";
 import { useSettings } from "@/context/SettingsContext";
 import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
+import { useNow } from "@/hooks/useNow";
 import {
   useAttendanceQuery,
   useRecordingsQuery,
@@ -47,9 +48,13 @@ const SESSION_BADGE: Record<
 };
 
 const FOLLOW_UP_BADGE: Record<
-  FollowUpStatus,
+  FollowUpStatus | "absent",
   { label: [string, string]; className: string }
 > = {
+  absent: {
+    label: ["Absent", "غائب"],
+    className: "bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400",
+  },
   late: {
     label: ["Late", "متأخر"],
     className: "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400",
@@ -74,15 +79,24 @@ export default function MentorHome() {
   const week = useMemo(() => weekDates(0), []);
   const month = useMemo(() => monthRange(0), []);
 
-  const todaySessionsQuery = useScheduledSessionsQuery({ from: todayIso, to: todayIso });
+  // Sessions the mentor hosts themselves — the API otherwise also returns
+  // their students' sessions (same scoping as MySessions).
+  const ownMembershipId = meQuery.data?.activeMembership?.id;
+  const todaySessionsQuery = useScheduledSessionsQuery({
+    from: todayIso,
+    to: todayIso,
+    ...(ownMembershipId ? { membership_id: ownMembershipId } : {}),
+  });
   const weekRecordingsQuery = useRecordingsQuery({
     from: isoDay(week[0]),
     to: isoDay(week[6]),
+    status: "ready",
   });
   const monthAttendanceQuery = useAttendanceQuery({ from: month.from, to: month.to });
   const todayAttendanceQuery = useAttendanceQuery({ from: todayIso, to: todayIso });
 
   // Today's sessions, sorted, with life status
+  const now = useNow();
   const todaySessions = useMemo<MentorSessionItem[]>(() => {
     const list = [...(todaySessionsQuery.data?.data ?? [])].sort((a, b) =>
       (a.starts_at ?? "").localeCompare(b.starts_at ?? ""),
@@ -93,9 +107,12 @@ export default function MentorHome() {
       const policy = s.policy ?? {};
       const start = localHours(s.starts_at, policy.start_time);
       const end = localHours(s.ends_at, policy.end_time);
-      const life = sessionLifeStatus((s.local_date ?? "").slice(0, 10));
+      // Done = its end time already passed (not just an earlier calendar day).
+      const ended = s.ends_at
+        ? new Date(s.ends_at).getTime() <= now
+        : sessionLifeStatus((s.local_date ?? "").slice(0, 10)) === "done";
       let status: MentorSessionItem["status"] = "upcoming";
-      if (life === "done") status = "done";
+      if (ended) status = "done";
       else if (!nextMarked) {
         status = "next";
         nextMarked = true;
@@ -108,7 +125,7 @@ export default function MentorHome() {
       });
     }
     return items;
-  }, [todaySessionsQuery.data, language]);
+  }, [todaySessionsQuery.data, language, now]);
 
   const nextSession = todaySessions.find((s) => s.status !== "done") ?? null;
 
@@ -130,7 +147,7 @@ export default function MentorHome() {
             s.status === "absent"
               ? t("Absent today", "غائب اليوم")
               : t(`Late ${lateMin} min`, `متأخر ${lateMin} دقيقة`),
-          status: s.status === "absent" ? "below_minimum" : "late",
+          status: s.status === "absent" ? "absent" : "late",
         };
       });
   }, [todayAttendanceQuery.data, t]);
@@ -138,13 +155,27 @@ export default function MentorHome() {
   // KPIs
   const kpis = useMemo<KpiCardItem[]>(() => {
     const todayAll = todayAttendanceQuery.data?.data ?? [];
-    const studentsToday = todayAll.filter((s) => (s.membership?.role ?? "student") === "student");
-    const presentNow = studentsToday.filter((s) => s.status && s.status !== "absent").length;
+    // Only sessions whose time came already carry a real outcome; "upcoming"
+    // rows are future expectations and must not count as present/absent.
+    const studentsToday = todayAll.filter(
+      (s) => (s.membership?.role ?? "student") === "student" && s.status !== "upcoming",
+    );
+    const presentNow = studentsToday.filter(
+      (s) => s.status === "on_time" || s.status === "late" || s.status === "partial",
+    ).length;
     const lateToday = studentsToday.filter((s) => s.status === "late").length;
-    const monthMine = monthAttendanceQuery.data?.data ?? [];
-    const attended = monthMine.filter((s) => s.status !== "absent" && s.status !== "pending_review").length;
-    const total = monthMine.filter((s) => s.status !== "pending_review").length;
-    const rate = total > 0 ? Math.round((attended / total) * 100) : 100;
+    // "Your attendance" = the mentor's OWN rows inside the visible range
+    // (mentors receive their own rows plus their students').
+    const monthMine = (monthAttendanceQuery.data?.data ?? []).filter(
+      (s) => ownMembershipId && s.membership?.id === ownMembershipId,
+    );
+    const total = monthMine.filter(
+      (s) => s.status !== "pending_review" && s.status !== "upcoming",
+    ).length;
+    const attended = monthMine.filter(
+      (s) => s.status !== "absent" && s.status !== "pending_review" && s.status !== "upcoming",
+    ).length;
+    const rate = total > 0 ? Math.round((attended / total) * 100) : null;
     const weekRecs = weekRecordingsQuery.data?.data?.length ?? 0;
     return [
       {
@@ -164,9 +195,9 @@ export default function MentorHome() {
       {
         id: "attendance-month",
         label: t("Your attendance this month", "حضورك هذا الشهر"),
-        value: `${rate}%`,
+        value: rate === null ? "—" : `${rate}%`,
         caption: t("Minimum 80%", "الحد الأدنى ٨٠٪"),
-        tone: rate >= 80 ? "success" : "danger",
+        tone: rate === null ? "muted" : rate >= 80 ? "success" : "danger",
       },
       {
         id: "recordings-week",
@@ -176,7 +207,7 @@ export default function MentorHome() {
         tone: "muted",
       },
     ];
-  }, [todayAttendanceQuery.data, monthAttendanceQuery.data, weekRecordingsQuery.data, t]);
+  }, [todayAttendanceQuery.data, monthAttendanceQuery.data, weekRecordingsQuery.data, ownMembershipId, t]);
 
   const hour = today.getHours();
   const greetingTitle = language === "ar"

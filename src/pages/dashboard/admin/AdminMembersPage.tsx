@@ -109,7 +109,7 @@ export default function AdminMembersPage() {
         role: role.toLowerCase() as "admin" | "mentor" | "student",
       }),
     onSuccess: () => {
-      toast.success(t("Role updated", "اتحدّث الدور"));
+      toast.success(t("Role updated", "تم تحديث الدور"));
       invalidate();
     },
     onError: () =>
@@ -146,7 +146,7 @@ export default function AdminMembersPage() {
   const revokeMutation = useMutation({
     mutationFn: (id: string) => membersService.revokeSessions(getSavedOrgId()!, id),
     onSuccess: () => {
-      toast.success(t("Sessions revoked", "اتسحبت الجلسات"));
+      toast.success(t("Sessions revoked", "تم إلغاء الجلسات"));
       invalidate();
     },
     onError: () =>
