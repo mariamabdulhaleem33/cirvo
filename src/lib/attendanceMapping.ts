@@ -14,7 +14,24 @@ const VALID_STATUSES: AttendanceStatus[] = [
   "partial",
   "excused",
   "pending_review",
+  "upcoming",
 ];
+
+/** When a day has several sessions, the calendar shows the worst outcome. */
+const DAY_PRIORITY: Record<AttendanceStatus, number> = {
+  absent: 6,
+  late: 5,
+  partial: 4,
+  pending_review: 3,
+  on_time: 2,
+  excused: 1,
+  upcoming: 0,
+};
+
+/** Local (not UTC) ISO date — UTC flips "today" hours early for EG time. */
+function localIsoDay(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 export function normalizeStatus(status?: string): AttendanceStatus {
   return VALID_STATUSES.includes(status as AttendanceStatus)
@@ -70,7 +87,7 @@ export function buildMonthAttendance(
   language: "en" | "ar",
 ): MonthAttendance {
   const byDate = new Map<string, AttendanceStatus>();
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = localIsoDay(new Date());
 
   let onTime = 0;
   let late = 0;
@@ -81,14 +98,21 @@ export function buildMonthAttendance(
   let lateSecondsSum = 0;
   let connectedSum = 0;
 
-  const recent: StudentSessionItem[] = [];
+  const recent: (StudentSessionItem & { sortKey: string })[] = [];
 
   for (const s of sessions) {
     const date = (s.local_date ?? s.date ?? "").slice(0, 10);
     const status = normalizeStatus(s.status);
-    if (date) byDate.set(date, status);
+    if (date) {
+      const prev = byDate.get(date);
+      if (!prev || DAY_PRIORITY[status] > DAY_PRIORITY[prev]) {
+        byDate.set(date, status);
+      }
+    }
 
-    const countable = status !== "pending_review";
+    // Only sessions that already happened carry an outcome; "upcoming"
+    // (future) and "pending_review" (unverified) rows don't count.
+    const countable = status !== "pending_review" && status !== "upcoming";
     if (countable) {
       total++;
       if (status === "on_time") onTime++;
@@ -100,15 +124,34 @@ export function buildMonthAttendance(
       connectedSum += s.connected_seconds ?? 0;
     }
 
+    const lateMin = Math.round((s.counted_late_seconds ?? 0) / 60);
     recent.push({
       id: s.attendance_session_id ?? s.id ?? `${date}-${s.schedule_name ?? ""}`,
       title: s.schedule_name ?? "Session",
       dateLabel: fmtDateLabel(s.starts_at ?? date, language),
       status,
+      badgeText:
+        status === "late" && lateMin > 0
+          ? language === "ar"
+            ? `متأخر ${lateMin} د`
+            : `Late ${lateMin} min`
+          : undefined,
+      // Only rows backed by a real attendance record can be disputed.
+      adjustable: Boolean(s.attendance_session_id ?? s.id),
+      sortKey: s.starts_at ?? (date ? `${date}T00:00:00` : ""),
     });
   }
 
-  recent.sort((a, b) => b.dateLabel.localeCompare(a.dateLabel));
+  // Newest first — by the real timestamp, not the localized label text.
+  recent.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+  const recentSessions: StudentSessionItem[] = recent.map((item) => ({
+    id: item.id,
+    title: item.title,
+    dateLabel: item.dateLabel,
+    status: item.status,
+    badgeText: item.badgeText,
+    adjustable: item.adjustable,
+  }));
 
   // Calendar: day cells for the month + trailing fillers to complete the grid
   const daysInMonth = new Date(year, month, 0).getDate();
@@ -140,9 +183,10 @@ export function buildMonthAttendance(
     attended,
     total,
     attendanceRate: expected > 0 ? Math.round(((attended - excused) / expected) * 100) : 100,
-    avgLateMin: total > 0 ? Math.round(lateSecondsSum / 60 / Math.max(1, attended)) : 0,
+    // Average lateness across the LATE sessions only (not all attended).
+    avgLateMin: late > 0 ? Math.round(lateSecondsSum / 60 / late) : 0,
     connectedHours: Math.round(connectedSum / 3600),
-    recentSessions: recent,
+    recentSessions,
   };
 }
 

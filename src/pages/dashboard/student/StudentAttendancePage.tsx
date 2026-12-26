@@ -12,7 +12,10 @@ import type {
   StudentSessionItem,
 } from "@/types/dashboard/attendance";
 import { useSettings } from "@/context/SettingsContext";
-import { useAttendanceQuery } from "@/hooks/queries/useOrgQueries";
+import {
+  useAttendanceQuery,
+  useCorrectionRequestsQuery,
+} from "@/hooks/queries/useOrgQueries";
 import { correctionRequestsService } from "@/services/attendance.service";
 import { getSavedOrgId } from "@/lib/auth";
 import { buildMonthAttendance, monthRange } from "@/lib/attendanceMapping";
@@ -20,7 +23,6 @@ import { TablePageSkeleton } from "@/components/dashboard/skeletons";
 
 type ReviewModalState =
   | { mode: "closed" }
-  | { mode: "general" }
   | { mode: "session"; session: StudentSessionItem };
 
 export default function StudentAttendancePage() {
@@ -38,6 +40,20 @@ export default function StudentAttendancePage() {
     [period],
   );
   const attendanceQuery = useAttendanceQuery({ from: range.from, to: range.to });
+  // Requests already sent (open ones) — their sessions show as "review sent".
+  const reviewRequestsQuery = useCorrectionRequestsQuery();
+
+  const requestedSessionIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const r of reviewRequestsQuery.data?.data ?? []) {
+      if (r.status && r.status !== "pending") continue;
+      const sessionId =
+        r.attendance_session?.id ??
+        (r as Record<string, unknown>).attendance_session_id;
+      if (typeof sessionId === "string" && sessionId) set.add(sessionId);
+    }
+    return set;
+  }, [reviewRequestsQuery.data]);
 
   const currentData = useMemo(
     () =>
@@ -74,9 +90,12 @@ export default function StudentAttendancePage() {
     () =>
       currentData.recentSessions.map((item) => ({
         ...item,
-        reviewSent: item.reviewSent || sentReviewIds.includes(item.id),
+        reviewSent:
+          item.reviewSent ||
+          requestedSessionIds.has(item.id) ||
+          sentReviewIds.includes(item.id),
       })),
-    [currentData.recentSessions, sentReviewIds]
+    [currentData.recentSessions, requestedSessionIds, sentReviewIds]
   );
 
   const reviewMutation = useMutation({
@@ -85,8 +104,12 @@ export default function StudentAttendancePage() {
         attendance_session_id: payload.sessionId,
         reason: payload.reason,
       }),
-    onSuccess: () => {
+    onSuccess: (_data, payload) => {
       toast.success(t("Review request sent", "اتبعت طلب المراجعة"));
+      // Mark optimistically only after the server accepted the request.
+      setSentReviewIds((prev) =>
+        prev.includes(payload.sessionId) ? prev : [...prev, payload.sessionId],
+      );
       queryClient.invalidateQueries({ queryKey: ["correction-requests"] });
     },
     onError: () => toast.error(t("Couldn't send the request.", "تعذّر إرسال الطلب.")),
@@ -94,9 +117,7 @@ export default function StudentAttendancePage() {
 
   const handleSubmitReview = (reason: string) => {
     if (modalState.mode === "session") {
-      const id = modalState.session.id;
-      reviewMutation.mutate({ sessionId: id, reason });
-      setSentReviewIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      reviewMutation.mutate({ sessionId: modalState.session.id, reason });
     }
     setModalState({ mode: "closed" });
   };
@@ -112,7 +133,6 @@ export default function StudentAttendancePage() {
         subtitle={t("If a status looks wrong, request a review with a reason and it goes to the admin.", "لو في حالة شكلها غلط، اطلب مراجعة بسبب وتوصل للأدمن.")}
         period={period}
         onPeriodChange={setPeriod}
-        onOpenReview={() => setModalState({ mode: "general" })}
       />
 
       <AttendanceStatsGrid items={kpis} />
@@ -125,6 +145,9 @@ export default function StudentAttendancePage() {
         <AttendanceRecentSessions
           sessions={sessionsWithStatus}
           showReviewStatus
+          onRequestReview={(session) =>
+            setModalState({ mode: "session", session })
+          }
         />
       </div>
 
@@ -134,7 +157,7 @@ export default function StudentAttendancePage() {
         subtitle={
           modalState.mode === "session"
             ? `${modalState.session.title} · ${modalState.session.dateLabel}`
-            : "Send a reason to the admin for review"
+            : undefined
         }
         onClose={() => setModalState({ mode: "closed" })}
         onSubmit={handleSubmitReview}

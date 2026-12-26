@@ -65,6 +65,9 @@ export interface StudentSessionItem {
   title: string;
   dateLabel: string;
   status: AttendanceStatus;
+  badgeText?: string;
+  /** False when the row has no real attendance record yet (upcoming) — nothing to dispute. */
+  adjustable?: boolean;
   reviewSent?: boolean;
 }
 
@@ -95,6 +98,8 @@ export interface AttendanceSessionRow {
   dateLabel: string;
   status: AttendanceStatus;
   badgeText?: string; // مثال: "Late 4 min" أو "On time"
+  /** False when the row has no real attendance record yet — nothing to dispute. */
+  adjustable?: boolean;
   reviewSent?: boolean;
 }
 

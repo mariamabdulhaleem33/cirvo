@@ -6,24 +6,31 @@ import AttendanceStatsGrid from "@/components/dashboard/attendance/AttendanceSta
 import type { AttendanceKpiItem } from "@/types/dashboard/attendance";
 import { useSettings } from "@/context/SettingsContext";
 import { useAttendanceQuery } from "@/hooks/queries/useOrgQueries";
+import { useCurrentUserQuery } from "@/hooks/queries/useCurrentUser";
 import { buildMonthAttendance, monthRange } from "@/lib/attendanceMapping";
 import { TablePageSkeleton } from "@/components/dashboard/skeletons";
 
 export default function MentorAttendancePage() {
   const { t, language } = useSettings();
+  const meQuery = useCurrentUserQuery();
 
   const range = useMemo(() => monthRange(0), []);
   const attendanceQuery = useAttendanceQuery({ from: range.from, to: range.to });
 
+  // This page is "My attendance": keep only the mentor's OWN rows — the
+  // attendance list for mentors also includes their students.
+  const ownMembershipId = meQuery.data?.activeMembership?.id;
   const data = useMemo(
     () =>
       buildMonthAttendance(
-        attendanceQuery.data?.data ?? [],
+        (attendanceQuery.data?.data ?? []).filter(
+          (s) => ownMembershipId && s.membership?.id === ownMembershipId,
+        ),
         range.year,
         range.month,
         language,
       ),
-    [attendanceQuery.data, range, language],
+    [attendanceQuery.data, ownMembershipId, range, language],
   );
 
   const kpiItems = useMemo<AttendanceKpiItem[]>(
@@ -58,7 +65,7 @@ export default function MentorAttendancePage() {
     [data, t, language],
   );
 
-  if (attendanceQuery.isLoading) {
+  if (attendanceQuery.isLoading || meQuery.isLoading) {
     return <TablePageSkeleton />;
   }
 
