@@ -40,13 +40,13 @@ export interface UpdateSchedulePayload {
   ends_on?: string | null;
   start_time?: string;
   end_time?: string;
-  timezone?: string;
+  timezone?: string | null;
   grace_minutes?: number;
-  min_attendance_minutes?: number;
+  min_attendance_minutes?: number | null;
   break_minutes?: number;
   breaks?: { start: string; end: string }[];
   room_id?: string | null;
-  reason?: string;
+  reason?: string | null;
 }
 
 export interface ScheduleException {
