@@ -33,12 +33,19 @@ export default function MentorAttendancePage() {
     [attendanceQuery.data, ownMembershipId, range, language],
   );
 
+  // Punctuality = share of attended sessions joined on time (not the
+  // attendance rate); em dash when there is nothing to measure yet.
+  const punctuality = useMemo(() => {
+    const decided = data.onTime + data.late;
+    return decided > 0 ? Math.round((data.onTime / decided) * 100) : null;
+  }, [data.onTime, data.late]);
+
   const kpiItems = useMemo<AttendanceKpiItem[]>(
     () => [
       {
         id: "punctuality-rate",
         label: t("Punctuality rate", "نسبة الالتزام بالمواعيد"),
-        value: `${data.attendanceRate}%`,
+        value: punctuality === null ? "—" : `${punctuality}%`,
         featured: true,
       },
       {
@@ -62,7 +69,7 @@ export default function MentorAttendancePage() {
         value: language === "ar" ? `${data.connectedHours} س` : `${data.connectedHours}h`,
       },
     ],
-    [data, t, language],
+    [data, punctuality, t, language],
   );
 
   if (attendanceQuery.isLoading || meQuery.isLoading) {

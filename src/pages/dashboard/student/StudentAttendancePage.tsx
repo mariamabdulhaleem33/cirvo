@@ -71,11 +71,14 @@ export default function StudentAttendancePage() {
       {
         id: "rate",
         label: t("Attendance rate", "نسبة الحضور"),
-        value: `${currentData.attendanceRate}%`,
+        // No countable sessions yet → show an em dash instead of a fake 100%.
+        value: currentData.total > 0 ? `${currentData.attendanceRate}%` : "—",
         note:
-          currentData.attendanceRate >= 80
-            ? t("Above minimum", "أعلى من الحد الأدنى")
-            : t("Below minimum", "أقل من الحد الأدنى"),
+          currentData.total === 0
+            ? t("No sessions yet", "لا توجد جلسات بعد")
+            : currentData.attendanceRate >= 80
+              ? t("Above minimum", "أعلى من الحد الأدنى")
+              : t("Below minimum", "أقل من الحد الأدنى"),
         featured: true,
       },
       { id: "on-time", label: t("On time", "في الموعد"), value: currentData.onTime },

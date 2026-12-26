@@ -41,6 +41,8 @@ export interface MentorStudentAttendanceRecord {
   connectedLabel: string;
   connectedMinutes: number;
   status: AttendanceStatus;
+  /** False when the row has no real attendance record yet (upcoming) — nothing to dispute. */
+  adjustable?: boolean;
   editRequested?: boolean;
 }
 
