@@ -49,10 +49,13 @@ export default function StudentSchedulesPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-[28px] font-bold text-text-ink">
-            My schedule
+            {t("My schedule", "جدولي")}
           </h1>
           <p className="text-sm text-text-sub">
-            Your weekly times in Cairo time. You’ll get a notification if anything changes.
+            {t(
+              "Your weekly times in Cairo time. You’ll get a notification if anything changes.",
+              "مواعيدك الأسبوعية بتوقيت القاهرة. سيصلك إشعار عند أي تغيير.",
+            )}
           </p>
         </div>
 

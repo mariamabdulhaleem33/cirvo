@@ -16,11 +16,21 @@ export interface SchedulesQuery {
 }
 
 export interface CreateSchedulePayload {
-  kind: "weekly" | string;
+  kind: "weekly" | "one_off";
+  /** One of membership_id / team_id — who the schedule belongs to. */
+  membership_id?: string;
+  team_id?: string;
   name: string;
+  /** Weekly only — API weekdays: 1 = Monday … 7 = Sunday. */
+  days?: number[];
   starts_on: string; // YYYY-MM-DD
-  start_time: string; // HH:mm
+  ends_on?: string | null; // empty = no end
+  start_time: string; // HH:mm (24 h, local)
   end_time: string;
+  timezone?: string | null; // empty = organization timezone
+  grace_minutes?: number; // 0–240
+  min_attendance_minutes?: number | null; // 1–1440
+  break_minutes?: number; // 0–480
 }
 
 export interface UpdateSchedulePayload {

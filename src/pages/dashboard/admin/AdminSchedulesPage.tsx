@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import NewScheduleModal from "@/components/dashboard/admin/schedules/NewScheduleModal";
 import WeeklyScheduleGrid from "@/components/dashboard/schedules/WeeklyScheduleGrid";
-import { useScheduledSessionsQuery } from "@/hooks/queries/useOrgQueries";
+import { useMembersQuery, useScheduledSessionsQuery, useTeamsQuery } from "@/hooks/queries/useOrgQueries";
 import { schedulesService } from "@/services/scheduling.service";
 import { getSavedOrgId } from "@/lib/auth";
 import { isoDay, mapSessionToGridEvent, weekDates, weekDayLabels } from "@/lib/scheduleMapping";
@@ -36,6 +36,23 @@ export default function AdminSchedulesPage() {
     from: isoDay(dates[0]),
     to: isoDay(dates[6]),
   });
+  const membersQuery = useMembersQuery();
+  const teamsQuery = useTeamsQuery();
+
+  const memberOptions = useMemo(
+    () =>
+      (membersQuery.data?.data ?? []).map((m) => ({
+        id: m.id,
+        label: `${m.user?.name ?? m.name ?? "—"} (${
+          m.role === "mentor" ? t("mentor", "منتور") : m.role === "admin" ? t("admin", "أدمن") : t("student", "طالب")
+        })`,
+      })),
+    [membersQuery.data, t],
+  );
+  const teamOptions = useMemo(
+    () => (teamsQuery.data?.data ?? []).map((team) => ({ id: team.id, label: team.name })),
+    [teamsQuery.data],
+  );
 
   const events = useMemo<ScheduleEvent[]>(
     () =>
@@ -55,24 +72,28 @@ export default function AdminSchedulesPage() {
   const createMutation = useMutation({
     mutationFn: async (payload: NewSchedulePayload) => {
       const orgId = getSavedOrgId()!;
-      const created = await schedulesService.create(orgId, {
-        kind: "weekly",
+      await schedulesService.create(orgId, {
+        kind: payload.kind,
+        ...(payload.target.type === "member"
+          ? { membership_id: payload.target.id }
+          : { team_id: payload.target.id }),
         name: payload.title,
-        starts_on: isoDay(dates[0]),
+        days: payload.kind === "weekly" ? payload.days : undefined,
+        starts_on: payload.startDate,
+        ends_on: payload.kind === "weekly" && payload.endDate ? payload.endDate : null,
         start_time: payload.startTime,
         end_time: payload.endTime,
-      });
-      const id = created.data.id;
-      await schedulesService.update(orgId, id, {
-        days: payload.days,
+        timezone: payload.timezone || null,
         grace_minutes: payload.graceMinutes,
-        timezone: payload.timezone,
+        break_minutes: payload.breakMinutes,
+        min_attendance_minutes: payload.minAttendanceMinutes,
       });
     },
     onSuccess: () => {
       toast.success(t("Schedule created", "اتعمل الجدول"));
       queryClient.invalidateQueries({ queryKey: ["scheduled-sessions"] });
       queryClient.invalidateQueries({ queryKey: ["schedules"] });
+      setModalOpen(false);
     },
     onError: () => toast.error(t("Couldn't create the schedule.", "تعذّر إنشاء الجدول.")),
   });
@@ -137,6 +158,9 @@ export default function AdminSchedulesPage() {
 
       <NewScheduleModal
         open={modalOpen}
+        submitting={createMutation.isPending}
+        memberOptions={memberOptions}
+        teamOptions={teamOptions}
         onClose={() => setModalOpen(false)}
         onCreate={handleCreateSchedule}
       />
