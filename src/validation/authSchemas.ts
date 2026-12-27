@@ -19,12 +19,9 @@ const registerCompanyBaseSchema = z.object({
   company_name: z.string().trim().min(2, "Organization name is required."),
   name: z.string().trim().min(2, "Full name is required."),
   phone: phoneSchema,
-  student_count: z
-    .string()
-    .trim()
-    .regex(/^\d+-\d+$/, {
-      error: "Student count must be in the format number-number (e.g., 10-50).",
-    }),
+  student_count: z.literal("1-20", {
+    error: "Student count must be 1-20.",
+  }),
   password: passwordSchema,
   password_confirmation: z
     .string()
