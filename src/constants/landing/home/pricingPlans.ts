@@ -1,0 +1,121 @@
+import type { PricingPlanItem } from "@/types/landing";
+
+export const PRICING_HEADER = {
+  en: {
+    title: "Priced per seat, billed simply",
+    subtitle: "Every plan includes the virtual office, attendance and audit log.",
+  },
+  ar: {
+    title: "تسعير لكل مقعد، وفوترة بسيطة",
+    subtitle: "كل خطة تشمل المكتب الافتراضي والحضور وسجل المراجعة.",
+  },
+};
+
+export const PRICING_PLANS: { en: PricingPlanItem[]; ar: PricingPlanItem[] } = {
+  en: [
+    {
+      id: "starter",
+      name: "Starter",
+      subtitle: "For a single cohort getting started.",
+      pricePerMon: "$0",
+      pricePerYear: "$0",
+      period: "/ seat / month",
+      features: [
+        "Up to 15 members",
+        "1 workspace, 4 rooms",
+        "Daily attendance report",
+        "CSV export",
+      ],
+      ctaLabel: "Start free",
+      ctaTo: "/auth/register-company",
+    },
+    {
+      id: "academy",
+      name: "Academy",
+      subtitle: "For mentors and students across several teams.",
+      badge: "Most teams",
+      pricePerMon: "$8",
+      pricePerYear: "$79",
+      period: "/ seat / month",
+      features: [
+        "Unlimited members",
+        "5 workspaces, unlimited rooms",
+        "Weekly & monthly reports",
+        "Google Drive recordings",
+        "Guest & passwordless links",
+      ],
+      ctaLabel: "Start 14-day trial",
+      ctaTo: "/auth/register-company",
+      highlighted: true,
+    },
+    {
+      id: "institution",
+      name: "Institution",
+      subtitle: "For schools and companies with compliance needs.",
+      pricePerMon: "$14",
+      pricePerYear: "$149",
+      period: "/ seat / month",
+      features: [
+        "Everything in Academy",
+        "Custom retention policies",
+        "Advanced analytics",
+        "Dedicated support",
+      ],
+      ctaLabel: "Talk to sales",
+      ctaTo: "/help",
+    },
+  ],
+  ar: [
+    {
+      id: "starter",
+      name: "البداية",
+      subtitle: "لدفعة لم تبدأ بعد.",
+      pricePerMon: "$0",
+      pricePerYear: "$0",
+      period: "/ مقعد / شهر",
+      features: [
+        "حتى 15 عضو",
+        "مساحة عمل واحدة، 4 غرف",
+        "تقرير حضور يومي",
+        "تصدير CSV",
+      ],
+      ctaLabel: "ابدأ مجانًا",
+      ctaTo: "/auth/register-company",
+    },
+    {
+      id: "academy",
+      name: "الأكاديمية",
+      subtitle: "للمنتورز والطلاب عبر عدة فرق.",
+      badge: "اختيار أغلب الفرق",
+      pricePerMon: "$8",
+      pricePerYear: "$79",
+      period: "/ مقعد / شهر",
+      features: [
+        "أعضاء غير محدودين",
+        "5 مساحات عمل، غرف غير محدودة",
+        "تقارير أسبوعية وشهرية",
+        "تسجيلات Google Drive",
+        "روابط الضيوف وبدون كلمة مرور",
+      ],
+      ctaLabel: "ابدأ تجربة 14 يوم",
+      ctaTo: "/auth/register-company",
+      highlighted: true,
+    },
+    {
+      id: "institution",
+      name: "المؤسسة",
+      subtitle: "للمدارس والشركات ذات متطلبات الامتثال.",
+      pricePerMon: "$14",
+      pricePerYear: "$149",
+      period: "/ مقعد / شهر",
+      features: [
+        "كل مميزات الأكاديمية",
+        "سياسات احتفاظ مخصصة",
+        "تحليلات متقدمة",
+        "دعم مخصص",
+      ],
+      ctaLabel: "كلم المبيعات",
+      ctaTo: "/help",
+    },
+  ],
+};

@@ -1,0 +1,144 @@
+import { req, reqCsrf, apiClient } from "@/services/http";
+import type {
+  ApiCalendar,
+  ApiData,
+  ApiDrive,
+  ApiInvoice,
+  ApiMessage,
+  ApiPlan,
+  ApiPlansMeta,
+} from "@/types/api";
+
+interface BillingUsageEntry {
+  used?: number;
+  limit?: number | null;
+}
+
+interface BillingSubscription {
+  plan?: string;
+  plan_name?: string;
+  status?: string;
+  interval?: string;
+  seats?: number;
+  trial_ends_at?: string | null;
+  current_period_start?: string | null;
+  current_period_end?: string | null;
+  grace_ends_at?: string | null;
+  cancel_at_period_end?: boolean;
+
+  price_per_seat?: number;
+  card?: { brand?: string; last4?: string } | null;
+}
+
+interface BillingPlanOption {
+  key: string;
+  name: string;
+  price_per_seat?: { month?: number; year?: number };
+  limits?: {
+    seats?: number | null;
+    workspaces?: number | null;
+    rooms?: number | null;
+    storage_gb?: number | null;
+    guest_minutes?: number | null;
+  };
+  features?: string[];
+}
+
+export interface BillingState {
+  subscription?: BillingSubscription | null;
+  usage?: {
+    seats?: BillingUsageEntry;
+    workspaces?: BillingUsageEntry;
+    rooms?: BillingUsageEntry;
+    storage_bytes?: BillingUsageEntry;
+    guest_minutes?: BillingUsageEntry;
+  };
+  plans?: BillingPlanOption[];
+  currency?: string;
+  yearly_months?: number;
+  payments_enabled?: boolean;
+}
+
+export interface CheckoutPayload {
+  plan: string;
+  interval: "month" | "year";
+  seats: number;
+  return_path?: string;
+}
+
+export const plansService = {
+  list(locale: "en" | "ar" = "en") {
+    return req(() =>
+      apiClient.get<ApiData<ApiPlan[]> & { meta?: ApiPlansMeta }>(`/api/v1/plans`, { params: { locale } }),
+    );
+  },
+};
+
+export const billingService = {
+  get(orgId: string) {
+    return req(() => apiClient.get<ApiData<BillingState>>(`/api/v1/orgs/${orgId}/billing`));
+  },
+  checkout(orgId: string, payload: CheckoutPayload) {
+    return reqCsrf(() =>
+      apiClient.post<ApiData<{ checkout_url?: string }>>(`/api/v1/orgs/${orgId}/billing/checkout`, payload),
+    );
+  },
+  cancel(orgId: string) {
+    return reqCsrf(() => apiClient.post<ApiMessage>(`/api/v1/orgs/${orgId}/billing/cancel`));
+  },
+  resume(orgId: string) {
+    return reqCsrf(() => apiClient.post<ApiMessage>(`/api/v1/orgs/${orgId}/billing/resume`));
+  },
+  invoices(orgId: string) {
+    return req(() => apiClient.get<ApiData<ApiInvoice[]>>(`/api/v1/orgs/${orgId}/billing/invoices`));
+  },
+  invoice(orgId: string, invoiceId: string) {
+    return req(() =>
+      apiClient.get<ApiData<ApiInvoice>>(`/api/v1/orgs/${orgId}/billing/invoices/${invoiceId}`),
+    );
+  },
+  invoicePdfUrl(orgId: string, invoiceId: string) {
+    return `${apiClient.defaults.baseURL}/api/v1/orgs/${orgId}/billing/invoices/${invoiceId}/pdf`;
+  },
+  payInvoice(orgId: string, invoiceId: string, returnPath: string) {
+    return reqCsrf(() =>
+      apiClient.post<ApiData<{ checkout_url?: string }>>(
+        `/api/v1/orgs/${orgId}/billing/invoices/${invoiceId}/pay`,
+        { return_path: returnPath },
+      ),
+    );
+  },
+
+  fakeCheckout(invoiceId: string) {
+    return reqCsrf(() =>
+      apiClient.post<ApiMessage>(`/api/v1/billing/fake-checkout/${invoiceId}`),
+    );
+  },
+};
+
+export const integrationsService = {
+  getDrive(orgId: string) {
+    return req(() => apiClient.get<ApiData<ApiDrive>>(`/api/v1/orgs/${orgId}/drive`));
+  },
+  connectDrive(orgId: string, payload: { folder_name?: string; return_path: string }) {
+    return reqCsrf(() =>
+      apiClient.post<ApiData<{ authorization_url: string }>>(`/api/v1/orgs/${orgId}/drive/connect`, payload),
+    );
+  },
+  disconnectDrive(orgId: string) {
+    return reqCsrf(() => apiClient.delete<ApiMessage>(`/api/v1/orgs/${orgId}/drive`));
+  },
+  getCalendar(orgId: string) {
+    return req(() => apiClient.get<ApiData<ApiCalendar>>(`/api/v1/orgs/${orgId}/calendar`));
+  },
+  connectCalendar(orgId: string, returnPath: string) {
+    return reqCsrf(() =>
+      apiClient.post<ApiData<{ authorization_url: string }>>(`/api/v1/orgs/${orgId}/calendar/connect`, {
+        return_path: returnPath,
+      }),
+    );
+  },
+  disconnectCalendar(orgId: string) {
+    return reqCsrf(() => apiClient.delete<ApiMessage>(`/api/v1/orgs/${orgId}/calendar`));
+  },
+};

@@ -1,0 +1,182 @@
+import { apiClient, req, reqCsrf } from "@/services/http";
+import type {
+  ApiData,
+  ApiMessage,
+  ApiPresence,
+  ApiRecording,
+  ApiRoom,
+  ApiWorkspace,
+  MediaToken,
+  MeetingControls,
+  OfficeMapConfig,
+  WorldToken,
+} from "@/types/api";
+
+export const workspacesService = {
+  list(orgId: string) {
+    return req(() =>
+      apiClient.get<ApiData<ApiWorkspace[]>>(`/api/v1/orgs/${orgId}/workspaces`),
+    );
+  },
+  create(orgId: string, payload: { name: string; map?: OfficeMapConfig }) {
+    return reqCsrf(() =>
+      apiClient.post<ApiData<ApiWorkspace>>(
+        `/api/v1/orgs/${orgId}/workspaces`,
+        payload,
+      ),
+    );
+  },
+  get(orgId: string, workspaceId: string) {
+    return req(() =>
+      apiClient.get<ApiData<ApiWorkspace>>(
+        `/api/v1/orgs/${orgId}/workspaces/${workspaceId}`,
+      ),
+    );
+  },
+  update(
+    orgId: string,
+    workspaceId: string,
+    payload: { name?: string; map?: OfficeMapConfig },
+  ) {
+    return reqCsrf(() =>
+      apiClient.put<ApiData<ApiWorkspace>>(
+        `/api/v1/orgs/${orgId}/workspaces/${workspaceId}`,
+        payload,
+      ),
+    );
+  },
+  remove(orgId: string, workspaceId: string) {
+    return reqCsrf(() =>
+      apiClient.delete<ApiMessage>(
+        `/api/v1/orgs/${orgId}/workspaces/${workspaceId}`,
+      ),
+    );
+  },
+};
+
+export const roomsService = {
+  create(
+    orgId: string,
+    workspaceId: string,
+    payload: { name: string; [key: string]: unknown },
+  ) {
+    return reqCsrf(() =>
+      apiClient.post<ApiData<ApiRoom>>(
+        `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/rooms`,
+        payload,
+      ),
+    );
+  },
+  update(
+    orgId: string,
+    workspaceId: string,
+    roomId: string,
+    payload: { name?: string; [key: string]: unknown },
+  ) {
+    return reqCsrf(() =>
+      apiClient.put<ApiData<ApiRoom>>(
+        `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/rooms/${roomId}`,
+        payload,
+      ),
+    );
+  },
+  remove(orgId: string, workspaceId: string, roomId: string) {
+    return reqCsrf(() =>
+      apiClient.delete<ApiMessage>(
+        `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/rooms/${roomId}`,
+      ),
+    );
+  },
+};
+
+export const liveOfficeService = {
+
+  worldToken(orgId: string, workspaceId: string) {
+    return reqCsrf(() =>
+      apiClient.post<ApiData<WorldToken>>(
+        `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/world-token`,
+      ),
+    );
+  },
+
+  mediaToken(orgId: string, workspaceId: string, roomId: string | null) {
+    return reqCsrf(() =>
+      apiClient.post<ApiData<MediaToken>>(
+        `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/media-token`,
+        { room_id: roomId },
+      ),
+    );
+  },
+  raiseHand(orgId: string, workspaceId: string, roomId: string, raised: boolean) {
+    return reqCsrf(() =>
+      apiClient.put<void>(
+        `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/rooms/${roomId}/meeting/hand`,
+        { raised },
+      ),
+    );
+  },
+
+  mute(orgId: string, workspaceId: string, roomId: string, muted: boolean, identity?: string) {
+    return reqCsrf(() =>
+      apiClient.post<ApiData<MeetingControls>>(
+        `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/rooms/${roomId}/meeting/mute`,
+        { muted, ...(identity ? { identity } : {}) },
+      ),
+    );
+  },
+
+  setScreenShare(
+    orgId: string,
+    workspaceId: string,
+    roomId: string,
+    allowed: boolean,
+    identity?: string,
+  ) {
+    return reqCsrf(() =>
+      apiClient.put<ApiData<MeetingControls>>(
+        `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/rooms/${roomId}/meeting/screen-share`,
+        { allowed, ...(identity ? { identity } : {}) },
+      ),
+    );
+  },
+
+  lowerHands(orgId: string, workspaceId: string, roomId: string, identity?: string) {
+    return reqCsrf(() =>
+      apiClient.post<void>(
+        `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/rooms/${roomId}/meeting/hands`,
+        identity ? { identity } : {},
+      ),
+    );
+  },
+
+  startRecording(orgId: string, workspaceId: string, roomId: string) {
+    return reqCsrf(() =>
+      apiClient.post<ApiData<ApiRecording>>(
+        `/api/v1/orgs/${orgId}/workspaces/${workspaceId}/rooms/${roomId}/recordings`,
+        { consent: true },
+      ),
+    );
+  },
+};
+
+export const presenceService = {
+  list(orgId: string) {
+    return req(() =>
+      apiClient.get<ApiData<ApiPresence[]>>(`/api/v1/orgs/${orgId}/presence`),
+    );
+  },
+  update(
+    orgId: string,
+    connectionId: string,
+    action: "join" | "heartbeat" | "leave" | "break_start" | "break_end",
+    place?: string | null,
+  ) {
+    return reqCsrf(() =>
+      apiClient.post<ApiMessage>(`/api/v1/orgs/${orgId}/presence`, {
+        connection_id: connectionId,
+        action,
+        ...(place !== undefined ? { place } : {}),
+      }),
+    );
+  },
+};
