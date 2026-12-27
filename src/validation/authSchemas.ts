@@ -1,10 +1,4 @@
 import { z } from "zod";
-const STUDENT_COUNT_OPTIONS = [
-  "1-20",
-  "21-50",
-  "51-100",
-  "100+",
-] as const;
 
 const phoneSchema = z
   .string()
@@ -25,9 +19,12 @@ const registerCompanyBaseSchema = z.object({
   company_name: z.string().trim().min(2, "Organization name is required."),
   name: z.string().trim().min(2, "Full name is required."),
   phone: phoneSchema,
-  student_count: z.enum(STUDENT_COUNT_OPTIONS, {
-    error: "Invalid student count value.",
-  }),
+  student_count: z
+    .string()
+    .trim()
+    .regex(/^\d+-\d+$/, {
+      error: "Student count must be in the format number-number (e.g., 10-50).",
+    }),
   password: passwordSchema,
   password_confirmation: z
     .string()
@@ -41,7 +38,7 @@ registerCompanyBaseSchema.refine(
   {
     message: "Password confirmation does not match.",
     path: ["password_confirmation"],
-  }
+  },
 );
 
 export const authFormSignInSchema = z.object({
@@ -66,23 +63,21 @@ export const authFormRegisterSchema = z
 export const authFormForgotPasswordSchema = z.object({
   "phone-number": phoneSchema,
 });
-z
-  .object({
-    code: z
-      .string()
-      .trim()
-      .min(4, "Verification code is required.")
-      .max(6, "Verification code must be at most 6 digits.")
-      .regex(/^\d+$/, "Verification code must contain digits only."),
-    password: passwordSchema,
-    password_confirmation: z
-      .string()
-      .min(1, "Password confirmation is required."),
-  })
-  .refine((data) => data.password === data.password_confirmation, {
-    message: "Password confirmation does not match.",
-    path: ["password_confirmation"],
-  });
+z.object({
+  code: z
+    .string()
+    .trim()
+    .min(4, "Verification code is required.")
+    .max(6, "Verification code must be at most 6 digits.")
+    .regex(/^\d+$/, "Verification code must contain digits only."),
+  password: passwordSchema,
+  password_confirmation: z
+    .string()
+    .min(1, "Password confirmation is required."),
+}).refine((data) => data.password === data.password_confirmation, {
+  message: "Password confirmation does not match.",
+  path: ["password_confirmation"],
+});
 
 export const authFormResetPasswordSchema = z
   .object({
